@@ -1200,7 +1200,7 @@ pub fn run() {
     }
     if args.iter().any(|a| a == "--last-connection") {
         match solo::last_connection() {
-            Ok(v) => println!("{}", serde_json::to_string_pretty(&v).unwrap()),
+            Ok((a, t, lj)) => println!("{}", serde_json::to_string_pretty(&json!({"attempt": a, "time": t, "lastJoined": lj})).unwrap()),
             Err(e) => println!("erreur : {e}"),
         }
         return;
@@ -1252,7 +1252,7 @@ pub fn run() {
         .register_uri_scheme_protocol("poster", |ctx, req| poster_response(ctx.app_handle(), req.uri().path()))
         .invoke_handler(tauri::generate_handler![
             get_state, save, steam, collection, get_conflicts, presets_get, presets_set, backups, restore, open_thing, open_url,
-            choose_server_dir, reset_server_dir, solo_state, solo_save, servers_get, servers_set, server_query, server_from_log, ftp_test, ftp_list,
+            choose_server_dir, reset_server_dir, solo_state, solo_save, servers_get, servers_set, server_query, server_from_log, server_join, server_check_join, ftp_test, ftp_list,
             ftp_pull, ftp_upload, ftp_forget_password, export_ini, update_pending, update_install
         ])
         .run(tauri::generate_context!())
@@ -1360,6 +1360,12 @@ struct ServerEntry {
     log_workshop: Vec<String>,
     #[serde(default)]
     log_time: f64,
+    /// diagnostic de la dernière tentative de connexion (journal du jeu)
+    #[serde(default)]
+    conn: Option<Value>,
+    /// date de la dernière connexion réussie
+    #[serde(default)]
+    last_ok: f64,
     #[serde(default)]
     last: Option<Value>,
 }
@@ -1533,19 +1539,86 @@ async fn server_query(app: AppHandle, id: Option<String>, host: String, port: u1
     .await
 }
 
-/// Lit la liste complète des mods dans le journal du jeu (dernière connexion) et l'enregistre pour ce serveur.
+/// Enregistre une tentative lue dans le journal du jeu pour ce serveur : listes complètes et diagnostic.
+fn apply_attempt(s: &mut ServerEntry, a: &solo::Attempt, time: f64) {
+    if !a.mods.is_empty() {
+        s.log_mods = a.mods.clone();
+    }
+    if !a.workshop.is_empty() {
+        s.log_workshop = a.workshop.clone();
+    }
+    if !a.mods.is_empty() || !a.workshop.is_empty() {
+        s.log_time = time;
+    }
+    if a.outcome == "ok" {
+        s.last_ok = time;
+    }
+    let mut v = serde_json::to_value(a).unwrap_or(Value::Null);
+    v["time"] = json!(time);
+    s.conn = Some(v);
+}
+
+/// Lit la dernière tentative dans le journal du jeu et l'enregistre pour ce serveur (bouton « Lire depuis le jeu »).
 #[tauri::command]
 async fn server_from_log(app: AppHandle, id: String) -> R<Value> {
     blocking(app, move |st| {
-        let r = solo::last_connection()?;
+        let (a, time, last_joined) = solo::last_connection()?;
         let mut list = servers_load(st);
         let s = list.iter_mut().find(|s| s.id == id).ok_or("serveur inconnu")?;
-        let strs = |v: &Value| v.as_array().map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default();
-        s.log_mods = strs(&r["mods"]);
-        s.log_workshop = strs(&r["workshop"]);
-        s.log_time = r["time"].as_f64().unwrap_or_else(now);
-        let out = json!({"server": server_public(s), "lastJoined": r["lastJoined"]});
+        apply_attempt(s, &a, time);
+        let out = json!({"server": server_public(s), "lastJoined": last_joined});
         servers_store(st, &list)?;
+        Ok(out)
+    })
+    .await
+}
+
+/// « Rejoindre » : retient le serveur et l'heure, puis lance le jeu via Steam avec +connect.
+#[tauri::command]
+async fn server_join(app: AppHandle, id: String, address: String) -> R<()> {
+    let ok = !address.is_empty() && address.chars().all(|c| c.is_ascii_alphanumeric() || ".-:[]".contains(c));
+    if !ok {
+        return Err("adresse invalide".into());
+    }
+    let a2 = app.clone();
+    blocking(app, move |st| st.save_json("join.json", &json!({"id": id, "time": now()}))).await?;
+    a2.opener().open_url(format!("steam://run/108600//+connect%20{address}/"), None::<&str>).map_err(err)
+}
+
+/// Après un « Rejoindre » : si le jeu a écrit son journal depuis, attribue la tentative à ce serveur.
+/// Renvoie le serveur mis à jour, ou null (rien de nouveau, ou tentative encore en cours).
+#[tauri::command]
+async fn server_check_join(app: AppHandle) -> R<Value> {
+    blocking(app, move |st| {
+        let j = st.load_json("join.json");
+        let (Some(id), Some(t)) = (j["id"].as_str().map(String::from), j["time"].as_f64()) else { return Ok(Value::Null) };
+        let clear = |st: &AppState| st.save_json("join.json", &json!({}));
+        if now() - t > 12.0 * 3600.0 {
+            clear(st)?;
+            return Ok(Value::Null);
+        }
+        let Ok((a, time, last_joined)) = solo::last_connection() else { return Ok(Value::Null) };
+        // tentative antérieure au clic (jeu déjà lancé, ou pas encore de nouvelle tentative), ou encore en cours
+        if time + 10.0 < t || a.outcome == "pending" {
+            return Ok(Value::Null);
+        }
+        let mut list = servers_load(st);
+        let Some(s) = list.iter_mut().find(|s| s.id == id) else {
+            clear(st)?;
+            return Ok(Value::Null);
+        };
+        // une partie enregistrée après le clic sur un autre serveur : la tentative n'est pas celle-ci
+        if let Some(lj) = last_joined {
+            let other = lj["host"].as_str() != Some(s.host.as_str()) || lj["port"].as_u64() != Some(s.port as u64);
+            if other && lj["last"].as_f64().unwrap_or(0.0) > t {
+                clear(st)?;
+                return Ok(Value::Null);
+            }
+        }
+        apply_attempt(s, &a, time);
+        let out = server_public(s);
+        servers_store(st, &list)?;
+        clear(st)?;
         Ok(out)
     })
     .await
