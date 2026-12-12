@@ -32,7 +32,13 @@ Pour développer : `npx tauri dev`.
 
 ## CI / Releases (GitHub Actions)
 - `.github/workflows/ci.yml` : à chaque push sur `main` et chaque pull request, clippy + `cargo test --lib` sous Windows.
-- `.github/workflows/release.yml` : quand un tag `vX.Y.Z` est poussé, compile l'app et publie une Release GitHub avec l'installateur NSIS et l'exe portable. Le build échoue si le tag ne correspond pas à la version de `tauri.conf.json`.
+- `.github/workflows/release.yml` : quand un tag `vX.Y.Z` est poussé, compile l'app, signe la mise à jour et publie une Release dans le dépôt **public** [project-manager-releases](https://github.com/Baptiste-Ntr/project-manager-releases) (installateur NSIS, `.sig`, `latest.json`, exe portable). Le code reste dans ce dépôt privé. Le build échoue si le tag ne correspond pas à la version de `tauri.conf.json`.
+- Secrets du dépôt : `RELEASES_TOKEN` (token GitHub, « Contents: read and write » sur project-manager-releases) et `TAURI_SIGNING_PRIVATE_KEY` (contenu de la clé privée).
+
+### Mise à jour automatique
+Au lancement, la version **installée** lit `latest.json` de la dernière Release publique, télécharge la nouvelle version en arrière-plan et l'installe (petite fenêtre de progression, puis redémarrage). S'il y a des modifications non enregistrées, elle demande d'abord. L'exe portable et `npx tauri dev` ne se mettent pas à jour. Code : `fetch_update` / `update_install` dans `lib.rs`, `onUpdateReady` dans `ui/index.html`.
+
+Clé de signature : `C:\Users\Baptiste\.tauri\project-manager.key` (privée, hors du dépôt), clé publique dans `tauri.conf.json` > `plugins.updater.pubkey`. **Sauvegarde la clé privée** (gestionnaire de mots de passe) : sans elle, les apps installées refuseront toute nouvelle mise à jour.
 
 Publier une version (arbre git propre requis) :
 

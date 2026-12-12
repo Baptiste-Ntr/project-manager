@@ -13,12 +13,20 @@
   },
   "bundle": {
     "active": true,
+    "createUpdaterArtifacts": true,
     "targets": ["nsis"],
     "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.ico"],
     "shortDescription": "Gestionnaire de mods Project Zomboid",
     "windows": {
       "webviewInstallMode": { "type": "downloadBootstrapper" },
       "nsis": { "installMode": "currentUser", "languages": ["French", "English"] }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDE4MjczRTRBMTg2NTk4NjMKUldSam1HVVlTajRuR0RPWXpCSWNhN3ppRGtPVmZhN1ViMmttRS94VDdpMW1KcUQ4OGNhUDgvN2cK",
+      "endpoints": ["https://github.com/Baptiste-Ntr/project-manager-releases/releases/latest/download/latest.json"],
+      "windows": { "installMode": "passive" }
     }
   }
 }

@@ -1205,6 +1205,26 @@ async function openFtp(s){
 }
 
 boot();
+
+// ---------------------------------------------------------------- mise à jour automatique
+// Le moteur télécharge la nouvelle version au démarrage puis envoie "update-ready".
+// Rien en cours d'édition : on installe (l'app redémarre). Sinon on demande d'abord.
+let updateAsked = false;
+async function onUpdateReady(version){
+  if(!version || updateAsked) return;
+  updateAsked = true;
+  const busy = S && mode !== "servers" && dirty();
+  if(busy && !await dialog("Mise à jour disponible",
+      `Project Manager ${esc(version)} est prêt. L'installation redémarre l'app : les modifications non enregistrées seront perdues.`,
+      [["Plus tard", null], ["Installer maintenant", true, true]])){
+    toast("La mise à jour sera installée au prochain lancement");
+    return;
+  }
+  toast(`Installation de la version ${version}…`);
+  setTimeout(() => invoke("update_install").catch(err => toast("Mise à jour impossible : " + err)), 1200);
+}
+window.__TAURI__.event.listen("update-ready", e => onUpdateReady(e.payload));
+invoke("update_pending").then(onUpdateReady).catch(() => {});
 </script>
 </body>
 </html>

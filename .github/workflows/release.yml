@@ -1,19 +1,27 @@
-# Release : construit l'installateur + la version portable et publie une Release GitHub.
+# Release : construit l'installateur + la version portable et les publie dans le dépôt PUBLIC
+# Baptiste-Ntr/project-manager-releases (le code reste privé ici).
+# Les apps installées lisent latest.json dans ce dépôt public et se mettent à jour toutes seules.
 # Se lance quand on pousse un tag "v1.2.3" (voir scripts/release.ps1).
+#
+# Secrets nécessaires (Settings > Secrets and variables > Actions) :
+#   RELEASES_TOKEN            token GitHub avec "Contents: read and write" sur project-manager-releases
+#   TAURI_SIGNING_PRIVATE_KEY contenu de la clé privée de signature (C:\Users\<toi>\.tauri\project-manager.key)
 name: Release
 
 on:
   push:
     tags: ['v*']
 
-permissions:
-  contents: write # nécessaire pour créer la Release et y joindre les fichiers
+env:
+  RELEASES_REPO: Baptiste-Ntr/project-manager-releases
 
 jobs:
   release:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # historique complet, pour écrire les notes de version
 
       # Sécurité : le tag doit correspondre à la version de tauri.conf.json.
       - name: Vérifier la version
@@ -25,7 +33,17 @@ jobs:
             exit 1
           }
 
-      - uses: actions/setup-node@v4
+      # Notes de version = liste des commits depuis le tag précédent.
+      - name: Notes de version
+        id: notes
+        shell: pwsh
+        run: |
+          $prev = git describe --tags --abbrev=0 "${{ github.ref_name }}^" 2>$null
+          $range = if ($prev) { "$prev..${{ github.ref_name }}" } else { "${{ github.ref_name }}" }
+          $log = git log $range --no-merges --pretty="- %s"
+          "body<<EOF`n$($log -join "`n")`nEOF" >> $env:GITHUB_OUTPUT
+
+      - uses: actions/setup-node@v5
         with:
           node-version: lts/*
           cache: npm
@@ -38,22 +56,29 @@ jobs:
 
       - run: npm ci
 
-      # Compile l'app, crée la Release et y joint l'installateur NSIS.
+      # Compile, signe la mise à jour, crée la Release dans le dépôt public
+      # et y joint l'installateur + latest.json (lu par l'updater des apps installées).
       - uses: tauri-apps/tauri-action@v1
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: '' # clé générée sans mot de passe
         with:
+          owner: Baptiste-Ntr
+          repo: project-manager-releases
+          releaseCommitish: main # branche du dépôt public sur laquelle poser le tag
           tagName: ${{ github.ref_name }}
           releaseName: Project Manager ${{ github.ref_name }}
-          generateReleaseNotes: true # notes générées à partir des commits / PR
+          releaseBody: ${{ steps.notes.outputs.body }}
           releaseDraft: false
+          updaterJsonPreferNsis: true
 
-      # Ajoute aussi l'exe portable (sans installation).
+      # Ajoute aussi l'exe portable (sans installation, sans mise à jour automatique).
       - name: Joindre la version portable
         shell: pwsh
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
         run: |
           $name = "Project.Manager.${{ github.ref_name }}.portable.exe"
           Copy-Item src-tauri/target/release/project-manager.exe $name
-          gh release upload "${{ github.ref_name }}" $name --clobber
+          gh release upload "${{ github.ref_name }}" $name --clobber --repo $env:RELEASES_REPO

@@ -7,9 +7,10 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::{SystemTime, UNIX_EPOCH};
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
+use tauri_plugin_updater::UpdaterExt;
 
 mod a2s;
 mod ftp;
@@ -1143,6 +1144,43 @@ fn poster_response(app: &AppHandle, path: &str) -> tauri::http::Response<Vec<u8>
         .unwrap()
 }
 
+// ---------------------------------------------------------------- mise à jour automatique
+// Au démarrage, l'app regarde latest.json dans les Releases du dépôt public (voir tauri.conf.json),
+// télécharge la nouvelle version en arrière-plan puis prévient l'interface ("update-ready").
+// L'interface installe tout de suite, ou demande d'abord s'il y a des modifications non enregistrées.
+
+/// Mise à jour téléchargée, en attente d'installation.
+#[derive(Default)]
+struct PendingUpdate(Mutex<Option<(tauri_plugin_updater::Update, Vec<u8>)>>);
+
+/// Seule la version installée se met à jour (l'exe portable n'a pas de désinstalleur à côté de lui).
+fn is_installed() -> bool {
+    std::env::current_exe().ok().and_then(|p| p.parent().map(|d| d.join("uninstall.exe").exists())).unwrap_or(false)
+}
+
+async fn fetch_update(app: AppHandle) -> tauri_plugin_updater::Result<()> {
+    let Some(update) = app.updater()?.check().await? else { return Ok(()) };
+    let bytes = update.download(|_, _| {}, || {}).await?;
+    let version = update.version.clone();
+    *app.state::<PendingUpdate>().0.lock().unwrap() = Some((update, bytes));
+    let _ = app.emit("update-ready", version);
+    Ok(())
+}
+
+/// Version téléchargée et prête à installer, s'il y en a une.
+#[tauri::command]
+fn update_pending(st: tauri::State<PendingUpdate>) -> Option<String> {
+    st.0.lock().unwrap().as_ref().map(|(u, _)| u.version.clone())
+}
+
+/// Lance l'installateur (petite fenêtre de progression, sans clic) puis redémarre l'app.
+#[tauri::command]
+fn update_install(app: AppHandle, st: tauri::State<PendingUpdate>) -> Result<(), String> {
+    let Some((update, bytes)) = st.0.lock().unwrap().take() else { return Err("aucune mise à jour en attente".into()) };
+    update.install(bytes).map_err(|e| e.to_string())?;
+    app.restart()
+}
+
 // ---------------------------------------------------------------- point d'entrée
 fn data_dir_fallback() -> PathBuf {
     std::env::var_os("APPDATA").map(PathBuf::from).unwrap_or_else(home).join("fr.pzmodmanager.app")
@@ -1195,16 +1233,27 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             let dir = app.path().app_data_dir().unwrap_or_else(|_| data_dir_fallback());
             app.manage(AppState::new(dir));
+            app.manage(PendingUpdate::default());
+            // Pas de mise à jour en développement ni pour l'exe portable.
+            if !cfg!(debug_assertions) && is_installed() {
+                let handle = app.handle().clone();
+                tauri::async_runtime::spawn(async move {
+                    if let Err(e) = fetch_update(handle).await {
+                        eprintln!("mise à jour : {e}"); // hors ligne, etc. : on réessaiera au prochain lancement
+                    }
+                });
+            }
             Ok(())
         })
         .register_uri_scheme_protocol("poster", |ctx, req| poster_response(ctx.app_handle(), req.uri().path()))
         .invoke_handler(tauri::generate_handler![
             get_state, save, steam, collection, get_conflicts, presets_get, presets_set, backups, restore, open_thing, open_url,
             choose_server_dir, reset_server_dir, solo_state, solo_save, servers_get, servers_set, server_query, server_from_log, ftp_test, ftp_list,
-            ftp_pull, ftp_upload, ftp_forget_password, export_ini
+            ftp_pull, ftp_upload, ftp_forget_password, export_ini, update_pending, update_install
         ])
         .run(tauri::generate_context!())
         .expect("erreur au lancement de Project Manager");
