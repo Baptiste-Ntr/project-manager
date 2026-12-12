@@ -23,6 +23,8 @@ Il faut Rust (stable, MSVC), Node.js et les Build Tools Visual Studio (C++). Dep
 ```powershell
 npm install
 $env:CARGO_TARGET_DIR = "C:\pzt"   # chemin court : évite les erreurs de chemins trop longs sous Windows
+$env:TAURI_SIGNING_PRIVATE_KEY = Get-Content "$HOME\.tauri\project-manager.key" -Raw   # signe la mise à jour
+$env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = ""
 npx tauri build
 ```
 
