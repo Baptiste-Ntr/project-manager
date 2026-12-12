@@ -1,0 +1,1210 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Project Manager</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{
+  --bg:#121411; --panel:#191c18; --panel2:#21251f; --panel3:#2a2f27; --line:#2f342b; --text:#e6e4d8; --muted:#979a8a;
+  --accent:#a8c256; --accent-d:#5f7330; --warn:#e0a43a; --bad:#d9573f; --info:#6fa8c9; --new:#5fc2a0;
+  --radius:7px; --head:"Bahnschrift","Segoe UI Variable Display","Segoe UI",sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:14px/1.4 "Segoe UI",system-ui,sans-serif}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--info);text-decoration:none}
+::-webkit-scrollbar{width:10px;height:10px} ::-webkit-scrollbar-thumb{background:#363c31;border-radius:6px;border:2px solid var(--bg)}
+.app{display:grid;grid-template-rows:auto auto 1fr;height:100vh}
+header{display:flex;align-items:center;gap:10px;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.brand{font-family:var(--head);font-weight:700;letter-spacing:.07em;text-transform:uppercase;font-size:17px;display:flex;align-items:center;gap:9px;margin-right:4px;white-space:nowrap}
+.brand i{width:11px;height:11px;background:var(--accent);transform:rotate(45deg);box-shadow:0 0 12px #a8c25655}
+.field{background:var(--panel2);border:1px solid var(--line);border-radius:var(--radius);padding:6px 10px}
+.field:focus{outline:1px solid var(--accent);border-color:var(--accent)}
+.searchwrap{position:relative} .searchwrap input{width:260px;padding-left:30px} .searchwrap::before{content:"⌕";position:absolute;left:10px;top:4px;color:var(--muted);font-size:17px}
+.spacer{flex:1}
+#profile{max-width:170px}
+header{flex-wrap:nowrap} header .btn{padding:6px 10px}
+@media (max-width:1450px){ #btnCollection,#btnPresets,#btnBackups,#btnExport{font-size:13px;padding:5px 8px} #modeSeg button{padding:5px 8px} }
+@media (max-width:1640px){ .brand{font-size:0;gap:0;margin-right:0} .searchwrap input{width:190px} }
+@media (max-width:1250px){ .searchwrap input{width:150px} #revert{display:none} }
+@media (max-width:1000px){ header{flex-wrap:wrap} }
+.btn{background:var(--panel2);border:1px solid var(--line);border-radius:var(--radius);padding:6px 12px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.btn:hover:not(:disabled){border-color:#4b5443;background:var(--panel3)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#16200a;font-weight:600}
+.btn.primary:disabled{background:var(--panel2);border-color:var(--line);color:var(--muted);opacity:1}
+.btn.small{padding:3px 8px;font-size:12px}
+.btn.ghost{background:transparent;border-color:transparent}
+.btn.danger:hover{border-color:var(--bad);color:var(--bad)}
+.iconbtn{width:32px;justify-content:center;padding:6px 0}
+.toolbar{display:flex;align-items:center;gap:8px;padding:8px 16px;border-bottom:1px solid var(--line);background:var(--bg);flex-wrap:wrap}
+.chips{display:flex;gap:4px;flex-wrap:wrap}
+.chip{background:transparent;border:1px solid var(--line);border-radius:20px;padding:3px 11px;color:var(--muted);font-size:13px}
+.chip.on{background:var(--panel2);color:var(--text);border-color:var(--accent-d)}
+.chip b{font-weight:600;color:var(--text);margin-left:5px}
+.chip.hot b{color:var(--warn)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.seg button{background:transparent;border:0;padding:5px 10px;color:var(--muted)} .seg button.on{background:var(--panel3);color:var(--text)}
+.stat{font-size:12px;color:var(--muted);white-space:nowrap} .stat b{color:var(--text);font-weight:600}
+.status{font-size:12px;color:var(--muted);white-space:nowrap} .status.dirty{color:var(--warn)}
+main{display:grid;grid-template-columns:1fr 400px;min-height:0}
+#gridwrap{overflow:auto;min-height:0}
+.bulk{display:none;align-items:center;gap:8px;padding:8px 16px 0;font-size:13px;color:var(--muted)} .bulk.show{display:flex}
+#grid{padding:14px 16px 24px;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;align-content:start;grid-auto-rows:max-content}
+#grid.list{grid-template-columns:1fr;gap:4px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);display:flex;flex-direction:column;overflow:hidden;transition:border-color .15s,transform .15s}
+.card:hover{border-color:#454c3d}
+.card.active{border-color:var(--accent-d)}
+.card.problem{border-color:#8a6524}
+.card.flash{animation:flash 1.2s}
+@keyframes flash{0%,40%{box-shadow:0 0 0 3px var(--accent)}100%{box-shadow:0 0 0 0 transparent}}
+.thumb{position:relative;aspect-ratio:16/9;background:#0d0f0c;cursor:pointer;overflow:hidden}
+.thumb::before{content:"";position:absolute;inset:-24px;background:var(--img) center/cover no-repeat;filter:blur(20px) brightness(.4) saturate(1.2)}
+.thumb img{position:absolute;inset:6px;width:calc(100% - 12px);height:calc(100% - 12px);object-fit:contain;transition:transform .25s}
+.card:hover .thumb img{transform:scale(1.03)}
+.thumb .noimg{position:absolute;inset:0;display:grid;place-items:center;color:#3c4236;font-family:var(--head);font-size:30px;letter-spacing:.1em}
+.badges{position:absolute;top:8px;left:8px;right:8px;display:flex;gap:5px;flex-wrap:wrap;z-index:1}
+.badge{font-size:10.5px;padding:2px 7px;border-radius:3px;background:#000b;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
+.badge.on{color:var(--accent)} .badge.off{color:var(--muted)} .badge.part{color:var(--warn)} .badge.new{color:var(--new)} .badge.bad{color:var(--bad)} .badge.map{color:var(--info)}
+.body{padding:10px 12px;display:flex;flex-direction:column;gap:6px;flex:1}
+.title{font-family:var(--head);font-weight:600;font-size:15px;line-height:1.2;cursor:pointer}
+.title:hover{color:#fff}
+.meta{color:var(--muted);font-size:12px;display:flex;gap:4px 10px;flex-wrap:wrap}
+.tags{display:flex;gap:4px;flex-wrap:wrap} .tag{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:3px;padding:0 5px}
+.modrow{display:flex;align-items:center;gap:8px;padding:4px 0;border-top:1px dashed var(--line);cursor:pointer}
+.modrow:first-of-type{border-top:0}
+.modrow .nm{flex:1;min-width:0;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.modrow .nm code{color:var(--muted);font-size:11px}
+.warnline{font-size:12px;color:var(--warn)} .warnline.bad{color:var(--bad)}
+.foot{display:flex;gap:6px;padding:8px 12px;border-top:1px solid var(--line);align-items:center}
+.foot .keep{margin-left:auto;font-size:12px;color:var(--muted);display:flex;align-items:center;gap:4px;cursor:pointer}
+/* vue liste */
+#grid.list .card{flex-direction:row;align-items:center}
+#grid.list .thumb{width:96px;flex:none;aspect-ratio:16/10}
+#grid.list .thumb img{inset:3px;width:calc(100% - 6px);height:calc(100% - 6px)}
+#grid.list .badges,#grid.list .tags,#grid.list .warnline{display:none}
+#grid.list .body{flex-direction:row;align-items:center;gap:14px;padding:6px 12px}
+#grid.list .body .tt{flex:1;min-width:0}
+#grid.list .modrows{width:300px;flex:none}
+#grid.list .foot{border-top:0;padding:6px 12px}
+#grid.list .foot .keep{margin-left:0}
+.listflag{display:none} #grid.list .listflag{display:inline}
+.sw{appearance:none;width:34px;height:18px;border-radius:10px;background:#3a4034;position:relative;cursor:pointer;flex:none;transition:background .15s;margin:0}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#cfcdbf;transition:left .15s}
+.sw:checked{background:var(--accent-d)} .sw:checked::after{left:18px;background:#f2f6e4}
+aside{border-left:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;min-height:0}
+.tabs{display:flex;border-bottom:1px solid var(--line)}
+.tabs button{flex:1;background:none;border:0;border-bottom:2px solid transparent;padding:11px 4px 9px;font-family:var(--head);font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.tabs button.on{color:var(--text);border-bottom-color:var(--accent)}
+.tabs button .n{font-family:"Segoe UI",sans-serif;font-size:11px;margin-left:4px;padding:0 5px;border-radius:8px;background:var(--panel3);color:var(--text)}
+.tabs button .n.warn{background:#5c4314;color:#ffd58a} .tabs button .n.bad{background:#5e2418;color:#ffb3a3}
+.pane{display:none;flex-direction:column;min-height:0;flex:1} .pane.on{display:flex}
+.panetools{display:flex;gap:6px;padding:10px;flex-wrap:wrap;align-items:center}
+.panetools .field{flex:1;min-width:120px;padding:4px 8px}
+.hint{font-size:12px;color:var(--muted);padding:0 12px 8px}
+.scroll{overflow:auto;flex:1;min-height:0}
+#order{list-style:none;margin:0;padding:0 6px 16px;counter-reset:n}
+#order li{display:flex;align-items:center;gap:6px;padding:4px 6px 4px 4px;border-radius:4px;cursor:grab;font-size:13px;border:1px solid transparent;user-select:none}
+#order li:hover{background:var(--panel2)}
+#order li .num{color:var(--muted);font-size:11px;width:28px;text-align:right;font-variant-numeric:tabular-nums;flex:none}
+#order li .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+#order li .nm:hover{text-decoration:underline}
+#order li .flag{width:8px;height:8px;border-radius:50%;background:var(--warn);flex:none} #order li .flag.bad{background:var(--bad)}
+#order li .acts{display:none;gap:1px} #order li:hover .acts{display:flex}
+#order li .acts button{border:0;background:none;color:var(--muted);padding:0 4px;font-size:12px} #order li .acts button:hover{color:var(--text)}
+#order li.drag{opacity:.35} #order li.over-top{border-top-color:var(--accent)} #order li.over-bottom{border-bottom-color:var(--accent)}
+#order li.flash{background:#2e3a1d} #order li.dim{display:none}
+.issue{display:flex;gap:9px;align-items:flex-start;padding:8px 12px;font-size:13px;border-top:1px solid var(--line)}
+.issue .dot{width:8px;height:8px;border-radius:50%;flex:none;background:var(--warn);margin-top:6px} .issue.bad .dot{background:var(--bad)} .issue.info .dot{background:var(--info)}
+.issue .tx{flex:1}
+.group{padding:8px 12px 2px;font-family:var(--head);font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+details.cf{border-top:1px solid var(--line);padding:7px 12px;font-size:13px}
+details.cf summary{cursor:pointer;list-style:none} details.cf summary::-webkit-details-marker{display:none}
+details.cf summary::before{content:"▸ ";color:var(--muted)} details.cf[open] summary::before{content:"▾ "}
+details.cf .files{margin:6px 0 2px 14px;font:12px Consolas,monospace;color:var(--muted);word-break:break-all}
+.win{color:var(--accent)} .lose{color:var(--muted)}
+#maplist{list-style:none;margin:0;padding:0 8px}
+#maplist li{display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--line);border-radius:5px;margin-bottom:5px;background:var(--panel2);cursor:grab}
+#maplist li .nm{flex:1}
+.empty{color:var(--muted);padding:40px;text-align:center;grid-column:1/-1}
+.empty.small{padding:20px 12px;font-size:13px}
+dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:0;max-width:720px;width:94vw;box-shadow:0 20px 60px #000a}
+dialog::backdrop{background:#000b;backdrop-filter:blur(2px)}
+dialog .dh{padding:14px 18px;border-bottom:1px solid var(--line);font-family:var(--head);font-size:17px;font-weight:600;display:flex;align-items:center;gap:10px}
+dialog .db{padding:14px 18px;max-height:68vh;overflow:auto}
+dialog .df{padding:12px 18px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px}
+.difflist{margin:4px 0 12px;padding-left:18px} .difflist li{font-size:13px}
+.plus{color:var(--accent)} .minus{color:var(--bad)} .muted{color:var(--muted)}
+.row{display:flex;gap:8px;align-items:center;padding:7px 0;border-top:1px solid var(--line)} .row:first-child{border-top:0}
+.row .grow{flex:1;min-width:0}
+.hero{display:grid;grid-template-columns:240px 1fr;gap:16px;margin-bottom:14px}
+.hero img{width:100%;border-radius:6px;background:#0d0f0c;aspect-ratio:1;object-fit:contain}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:13px} .kv span:nth-child(odd){color:var(--muted)}
+.desc{white-space:pre-wrap;font-size:13px;background:var(--panel2);border-radius:6px;padding:10px 12px;max-height:280px;overflow:auto;margin-top:6px}
+textarea.field{width:100%;min-height:90px;font:12px Consolas,monospace}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%) translateY(10px);background:var(--panel3);border:1px solid var(--accent-d);padding:10px 16px;border-radius:7px;opacity:0;transition:.2s;pointer-events:none;max-width:80vw;z-index:10}
+#toast.show{opacity:1;transform:translateX(-50%)}
+kbd{font:11px Consolas,monospace;border:1px solid var(--line);border-bottom-width:2px;border-radius:3px;padding:0 4px;color:var(--muted)}
+/* modes */
+#modeSeg button{padding:5px 11px;font-size:13px;white-space:nowrap}
+#modeSeg button.on{background:var(--accent-d);color:#f2f6e4}
+body.mode-solo .keep, body.mode-solo #btnCollection{display:none}
+body.mode-servers .toolbar, body.mode-servers main, body.mode-servers .editonly{display:none!important}
+body.mode-servers .app{grid-template-rows:auto 1fr}
+#serversView{display:none;overflow:auto;min-height:0}
+body.mode-servers #serversView{display:block}
+.svwrap{max-width:1180px;margin:0 auto;padding:18px 20px 40px}
+.svhead{display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap;margin-bottom:14px}
+.svhead h2{font-family:var(--head);font-size:20px;margin:0 0 4px;letter-spacing:.03em}
+.svform{display:flex;gap:6px;align-items:center;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:10px}
+.svform input{width:160px} .svform input.port{width:80px}
+.sugg{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--muted);margin:-4px 0 14px}
+.srv{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);margin-bottom:12px;overflow:hidden}
+.srv.ok{border-color:var(--accent-d)} .srv.warn{border-color:#8a6524} .srv.bad{border-color:#8a3424}
+.srvtop{display:flex;align-items:center;gap:12px;padding:12px 14px;flex-wrap:wrap}
+.srvtop .nm{font-family:var(--head);font-size:16px;font-weight:600}
+.pill{font-size:11.5px;padding:2px 9px;border-radius:20px;background:var(--panel3);color:var(--muted);white-space:nowrap}
+.pill.ok{background:#2b3a17;color:#cfe79a} .pill.warn{background:#4a3712;color:#ffd58a} .pill.bad{background:#4d1f15;color:#ffb3a3} .pill.info{background:#1d3442;color:#a9d6ef}
+.srvbody{padding:2px 14px 12px;display:grid;grid-template-columns:1fr 1fr;gap:4px 24px}
+.srvbody .full{grid-column:1/-1}
+.chk{display:flex;gap:8px;align-items:flex-start;font-size:13px;padding:5px 0}
+.chk .ic{width:18px;flex:none;text-align:center;font-weight:700}
+.chk.ok .ic{color:var(--accent)} .chk.warn .ic{color:var(--warn)} .chk.bad .ic{color:var(--bad)} .chk.info .ic{color:var(--info)}
+.chk ul{margin:4px 0 0;padding-left:16px;max-height:180px;overflow:auto} .chk li{margin:2px 0}
+details.raw{font-size:12px} details.raw summary{cursor:pointer;color:var(--muted)}
+details.raw table{border-collapse:collapse;margin-top:6px;width:100%} details.raw td{border-top:1px solid var(--line);padding:3px 6px;vertical-align:top;font:12px Consolas,monospace;word-break:break-all} details.raw td:first-child{color:var(--muted);white-space:nowrap;word-break:normal}
+.ftpls{border:1px solid var(--line);border-radius:6px;max-height:240px;overflow:auto;margin-top:8px}
+.ftpls div{padding:4px 10px;cursor:pointer;font-size:13px;display:flex;gap:8px} .ftpls div:hover{background:var(--panel2)} .ftpls .sz{margin-left:auto;color:var(--muted);font-size:12px}
+.frm{display:grid;grid-template-columns:150px 1fr;gap:8px 12px;align-items:center} .frm label{color:var(--muted);font-size:13px}
+.note{background:var(--panel2);border-left:3px solid var(--warn);padding:8px 12px;border-radius:4px;font-size:13px;margin:8px 0}
+.note.info{border-left-color:var(--info)} .note.bad{border-left-color:var(--bad)}
+@media (max-width:900px){ .srvbody{grid-template-columns:1fr} }
+@media (max-width:1100px){ main{grid-template-columns:1fr 330px} .searchwrap input{width:180px} #grid{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))} #grid.list .modrows{width:200px} .hero{grid-template-columns:1fr} .hero img{max-height:220px} }
+@media (max-width:760px){ main{grid-template-columns:1fr} aside{display:none} }
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <div class="brand"><i></i>Project Manager</div>
+  <div class="seg" id="modeSeg"><button data-m="server" title="Mods d'un serveur (fichier .ini)">Serveur</button><button data-m="solo" title="Mods du jeu en solo (menu Mods, parties)">Solo</button><button data-m="servers" title="Serveurs en ligne : compatibilité des mods et de la version, accès FTP">En ligne</button></div>
+  <select id="profile" class="field editonly" title="Fichier édité"></select>
+  <div class="searchwrap editonly"><input id="search" class="field" placeholder="Rechercher…  ( / )" autocomplete="off"></div>
+  <button class="btn iconbtn editonly" id="undo" title="Annuler la dernière action (Ctrl+Z)" disabled>↶</button>
+  <button class="btn iconbtn editonly" id="redo" title="Rétablir (Ctrl+Y)" disabled>↷</button>
+  <div class="spacer"></div>
+  <button class="btn editonly" id="btnCollection" title="Importer une collection Steam">Collection</button>
+  <button class="btn" id="btnPresets" title="Listes de mods enregistrées">Presets</button>
+  <button class="btn editonly" id="btnBackups" title="Restaurer une ancienne version du fichier">Sauvegardes</button>
+  <button class="btn editonly" id="btnExport" title="Enregistrer une copie du fichier où tu veux">⇩ Exporter</button>
+  <a class="btn" href="steam://rungameid/108600" title="Lancer Project Zomboid via Steam">▶ Jouer</a>
+  <button class="btn editonly" id="revert" disabled title="Revenir à ce qui est enregistré">Tout annuler</button>
+  <button class="btn primary editonly" id="saveBtn" disabled title="Ctrl+S">Enregistrer</button>
+</header>
+<div class="toolbar">
+  <div class="chips" id="chips"></div>
+  <select id="cat" class="field" style="padding:4px 8px"></select>
+  <select id="sort" class="field" style="padding:4px 8px">
+    <option value="active">Actifs d'abord</option><option value="name">Nom</option><option value="updated">Mis à jour récemment</option>
+    <option value="size">Taille</option><option value="subs">Popularité</option><option value="order">Ordre de chargement</option>
+  </select>
+  <div class="seg" id="view"><button data-v="grid" class="on" title="Grille">▦</button><button data-v="list" title="Liste">☰</button></div>
+  <div class="spacer"></div>
+  <span class="status" id="status"></span>
+  <span class="stat" id="stats"></span>
+  <button class="btn small ghost" id="rescan" title="Relire le workshop et les infos Steam">↻ Relire</button>
+</div>
+<section id="serversView"><div class="svwrap" id="svWrap"></div></section>
+<main>
+  <section id="gridwrap">
+    <div class="bulk" id="bulk"></div>
+    <div id="grid"></div>
+  </section>
+  <aside>
+    <div class="tabs" id="tabs">
+      <button data-t="order" class="on">Ordre<span class="n" id="nOrder"></span></button>
+      <button data-t="issues">Problèmes<span class="n" id="nIssues"></span></button>
+      <button data-t="conflicts">Conflits<span class="n" id="nConf"></span></button>
+      <button data-t="maps">Maps<span class="n" id="nMaps"></span></button>
+    </div>
+    <div class="pane on" id="p-order">
+      <div class="panetools">
+        <input class="field" id="orderFilter" placeholder="Filtrer la liste…">
+        <button class="btn small" id="sortDeps" title="Chaque dépendance passe avant le mod qui en a besoin">Trier selon dépendances</button>
+      </div>
+      <div class="hint">Glisse pour réordonner. Les mods en bas de liste sont chargés en dernier et écrasent ceux du dessus.</div>
+      <div class="scroll"><ol id="order"></ol></div>
+    </div>
+    <div class="pane" id="p-issues">
+      <div class="panetools"><button class="btn small" id="fixAll">Tout corriger automatiquement</button></div>
+      <div class="scroll" id="issues"></div>
+    </div>
+    <div class="pane" id="p-conflicts">
+      <div class="hint" style="padding-top:10px">Fichiers présents dans plusieurs mods actifs : c'est le mod chargé <b>en dernier</b> qui l'emporte. Souvent voulu (patchs, correctifs), à vérifier si un mod semble ne pas marcher.</div>
+      <div class="scroll" id="conflicts"></div>
+    </div>
+    <div class="pane" id="p-maps">
+      <div class="hint" style="padding-top:10px" id="mapsHint">Ligne <code>Map=</code> du serveur. Les maps de mods doivent être <b>avant</b> la map de base (Muldraugh, KY).</div>
+      <div class="scroll"><ul id="maplist"></ul><div id="mapsuggest"></div></div>
+    </div>
+  </aside>
+</main>
+</div>
+
+<dialog id="dlg"><div class="dh" id="dlgH"></div><div class="db" id="dlgB"></div><div class="df" id="dlgF"></div></dialog>
+<div id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const VANILLA_MAP = "Muldraugh, KY";
+const DAY = 86400;
+
+let S = null, order = [], keep = new Set(), maps = [], saved = null;
+let steam = {}, conflictList = [], conflictKey = "";
+let filter = "all", cat = "", sortBy = localStorage.pzmmSort || "active", view = localStorage.pzmmView || "grid", tab = "order";
+let modIndex = {}, history = [], future = [];
+let mode = ["server","solo","servers"].includes(localStorage.pzmmMode) ? localStorage.pzmmMode : "server";
+const isSolo = () => mode === "solo";
+const isFtp = () => mode === "server" && S?.profile?.startsWith("ftp:");
+const label = p => S?.profileLabels?.[p] || p;
+
+// ---------------------------------------------------------------- utilitaires
+// Pont vers le moteur Rust (Tauri) : mêmes chemins que la version web, routés vers les commandes natives
+const invoke = window.__TAURI__.core.invoke;
+async function api(path, body){
+  const [p, qs] = path.split("?");
+  const q = Object.fromEntries(new URLSearchParams(qs || ""));
+  const routes = {
+    "/api/state": () => isSolo() ? invoke("solo_state", {target: q.profile || null, rescan: !!q.rescan}) : invoke("get_state", {profile: q.profile || null, rescan: !!q.rescan}),
+    "/api/save": () => isSolo() ? invoke("solo_save", {target: body.profile, mods: body.mods, map: body.map, dryRun: !!body.dryRun}) : invoke("save", body),
+    "/api/steam": () => invoke("steam", body),
+    "/api/collection": () => invoke("collection", body),
+    "/api/conflicts": () => invoke("get_conflicts", body),
+    "/api/presets": () => body ? invoke("presets_set", body) : invoke("presets_get"),
+    "/api/backups": () => invoke("backups", {mode, profile: S.profile}),
+    "/api/restore": () => invoke("restore", {mode, ...body}),
+    "/api/open": () => invoke("open_thing", body),
+  };
+  try{ return await routes[p](); }
+  catch(e){ throw new Error(typeof e === "string" ? e : (e?.message || String(e))); }
+}
+// liens steam:// et pages web : ouverts par Windows (Steam / navigateur), pas dans la fenêtre
+document.addEventListener("click", e => {
+  const a = e.target.closest("a[href]"); if(!a) return;
+  const href = a.getAttribute("href");
+  if(/^(steam:|https?:)/i.test(href)){ e.preventDefault(); e.stopPropagation(); invoke("open_url", {url: href}).catch(err => toast(String(err))); }
+}, true);
+function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("show"),2800); }
+const fmtSize = b => !b ? "" : b > 1e9 ? (b/1e9).toFixed(1)+" Go" : b > 1e6 ? Math.round(b/1e6)+" Mo" : Math.max(1,Math.round(b/1e3))+" Ko";
+const fmtNum = n => n >= 1e6 ? (n/1e6).toFixed(1)+" M" : n >= 1e3 ? Math.round(n/1e3)+" k" : String(n||0);
+function ago(ts){
+  if(!ts) return ""; const s = Date.now()/1000 - ts;
+  if(s < 3600) return "il y a quelques minutes"; if(s < DAY) return `il y a ${Math.round(s/3600)} h`;
+  if(s < 30*DAY) return `il y a ${Math.round(s/DAY)} j`; if(s < 365*DAY) return `il y a ${Math.round(s/30/DAY)} mois`;
+  return `il y a ${(s/365/DAY).toFixed(1).replace(".0","")} an(s)`;
+}
+const fmtDate = ts => ts ? new Date(ts*1000).toLocaleString("fr-FR",{dateStyle:"medium",timeStyle:"short"}) : "";
+const itemById = w => S.items.find(i => i.wid === w);
+const name = id => modIndex[id]?.mod.name || id;
+const title = it => steam[it.wid]?.title || it.mods[0]?.name || `Item ${it.wid}`;
+const snapshot = () => JSON.stringify([order, [...keep].sort(), maps]);
+const dirty = () => saved !== snapshot();
+
+// ---------------------------------------------------------------- historique (annuler / rétablir)
+function mutate(fn){
+  const before = snapshot();
+  fn();
+  if(snapshot() !== before){ history.push(before); if(history.length > 200) history.shift(); future = []; }
+  render();
+}
+function restoreSnap(s){ const [o,k,m] = JSON.parse(s); order=o; keep=new Set(k); maps=m; }
+function undo(){ if(!history.length) return; future.push(snapshot()); restoreSnap(history.pop()); render(); }
+function redo(){ if(!future.length) return; history.push(snapshot()); restoreSnap(future.pop()); render(); }
+
+// ---------------------------------------------------------------- chargement
+async function load(profile, rescan){
+  const q = new URLSearchParams(); if(profile) q.set("profile", profile); if(rescan) q.set("rescan","1");
+  S = await api("/api/state?"+q);
+  rebuildIndex();
+  order = [...S.mods];
+  maps = [...S.map];
+  const enabled = new Set(order);
+  keep = new Set(S.workshop.filter(w => { const it = itemById(w); return it && !it.mods.some(m => enabled.has(m.id)); }));
+  saved = snapshot(); history = []; future = [];
+  $("#profile").innerHTML = S.profiles.map(p => `<option value="${esc(p)}" ${p===S.profile?"selected":""}>${esc(label(p))}</option>`).join("")
+    + (isSolo() ? "" : `<option value="__dir">📁 Changer de dossier serveur…</option><option value="__ftp">🌐 Serveur distant (FTP)…</option>`);
+  $("#profile").title = S.iniPath;
+  $("#mapsHint").innerHTML = isSolo() ? "Section <code>maps</code> du fichier de mods. Laisse vide si tu ne sais pas : le jeu choisit la map à la création de la partie." : "Ligne <code>Map=</code> du serveur. Les maps de mods doivent être <b>avant</b> la map de base (Muldraugh, KY).";
+  render();
+  loadSteam(rescan);
+}
+function rebuildIndex(){
+  modIndex = {};
+  for(const it of S.items) for(const m of it.mods) if(!modIndex[m.id]) modIndex[m.id] = {mod:m, wid:it.wid};
+}
+async function loadSteam(force){
+  const ids = [...new Set([...S.items.map(i=>i.wid), ...S.workshop])];
+  try{
+    const r = await api("/api/steam", {ids, force:!!force});
+    steam = r.details || {};
+    if(r.error) toast("Infos Steam indisponibles (hors ligne ?)");
+    buildCats(); render();
+  }catch(e){ toast("Infos Steam indisponibles : "+e.message); }
+}
+function buildCats(){
+  const c = {};
+  for(const it of S.items) itemTags(it).forEach(t => { if(!/^build|^mod$/i.test(t)) c[t]=(c[t]||0)+1; });
+  const opts = Object.entries(c).sort((a,b)=>b[1]-a[1]);
+  $("#cat").innerHTML = `<option value="">Toutes catégories</option>` + opts.map(([t,n])=>`<option value="${esc(t)}" ${t===cat?"selected":""}>${esc(t)} (${n})</option>`).join("");
+}
+// tags Steam si disponibles, sinon la catégorie du mod.info (normalisée)
+const TAG_ALIAS = {qol:"QOL", vehicle:"Vehicles", weapon:"Weapons", item:"Items", map:"Map", clothing:"Clothing/Armor", interface:"Interface", framework:"Framework"};
+const itemTags = it => {
+  const st = steam[it.wid]?.tags;
+  if(st?.length) return new Set(st.map(t => TAG_ALIAS[t.toLowerCase()] || t));
+  return new Set(it.mods.map(m=>m.category).filter(Boolean).map(x => TAG_ALIAS[x.toLowerCase()] || x[0].toUpperCase()+x.slice(1)));
+};
+
+// ---------------------------------------------------------------- analyse
+function analyse(){
+  const pos = new Map(order.map((m,i)=>[m,i]));
+  const out = [];
+  for(const id of order){
+    const info = modIndex[id];
+    if(!info){ out.push(isFtp() ? {mod:id, kind:"notinstalled", sev:"warn", group:"Mods", text:`<b>${esc(id)}</b> n'est pas installé sur ce PC : le serveur l'a peut-être, mais ses dépendances ne peuvent pas être vérifiées d'ici`}
+                         : {mod:id, kind:"notinstalled", sev:"bad", group:"Mods", text:`<b>${esc(id)}</b> est activé mais n'est pas installé (désabonné ou mod local)`}); continue; }
+    for(const dep of info.mod.require){
+      if(!pos.has(dep)){
+        if(modIndex[dep]) out.push({mod:id, dep, kind:"depoff", sev:"warn", group:"Dépendances", text:`<b>${esc(name(id))}</b> a besoin de <b>${esc(name(dep))}</b>, qui est désactivé`});
+        else out.push({mod:id, dep, kind:"depmissing", sev:"bad", group:"Dépendances", text:`<b>${esc(name(id))}</b> a besoin de <b>${esc(dep)}</b>, qui n'est pas installé`});
+      } else if(pos.get(dep) > pos.get(id)){
+        out.push({mod:id, dep, kind:"order", sev:"warn", group:"Ordre de chargement", text:`<b>${esc(name(dep))}</b> doit être chargé avant <b>${esc(name(id))}</b>`});
+      }
+    }
+    if(info.mod.compat === "tooNew") out.push({mod:id, kind:"toonew", sev:"bad", group:"Version du jeu", text:`<b>${esc(name(id))}</b> demande une version du jeu plus récente (${esc(info.mod.versions.join(", "))}) que la tienne (${esc(S.gameVersion||"?")})`});
+    else if(info.mod.compat === "legacy") out.push({mod:id, kind:"legacy", sev:"warn", group:"Version du jeu", text:`<b>${esc(name(id))}</b> est au format Build 41 : le jeu en Build 42 l'ignorera probablement`});
+    for(const mp of isSolo() ? [] : info.mod.maps){
+      if(!maps.includes(mp)) out.push({mod:id, map:mp, kind:"mapmissing", sev:"warn", group:"Maps", text:`La map <b>${esc(mp)}</b> de <b>${esc(name(id))}</b> n'est pas dans <code>Map=</code>`});
+    }
+  }
+  const vi = isSolo() ? -1 : maps.indexOf(VANILLA_MAP);
+  if(vi >= 0) maps.forEach((m,i) => { if(i > vi && mapOwner(m)) out.push({kind:"maporder", map:m, sev:"warn", group:"Maps", text:`La map <b>${esc(m)}</b> est après ${VANILLA_MAP} : elle doit passer avant`}); });
+  const enabled = new Set(order);
+  for(const w of S.items.map(i=>i.wid)){
+    const st = steam[w];
+    if(!st) continue;
+    const it = itemById(w);
+    const used = it.mods.some(m=>enabled.has(m.id)) || keep.has(w);
+    if(used && st.missing) out.push({wid:w, kind:"removed", sev:"bad", group:"Workshop", text:`<b>${esc(title(it))}</b> a été retiré du workshop (ou est privé) : les joueurs ne pourront pas le télécharger`});
+    else if(used && st.banned) out.push({wid:w, kind:"removed", sev:"bad", group:"Workshop", text:`<b>${esc(title(it))}</b> est banni du workshop`});
+  }
+  return out;
+}
+const mapOwner = m => Object.values(modIndex).find(x => x.mod.maps.includes(m));
+
+// ---------------------------------------------------------------- actions
+function enableWithDeps(id, seen=new Set()){
+  if(seen.has(id)) return; seen.add(id);
+  const info = modIndex[id]; if(!info) return;
+  for(const d of info.mod.require) if(modIndex[d]) enableWithDeps(d, seen);
+  if(!order.includes(id)) order.push(id);
+  for(const mp of info.mod.maps) addMap(mp);
+}
+function addMap(mp){ if(maps.includes(mp)) return; const vi = maps.indexOf(VANILLA_MAP); vi >= 0 ? maps.splice(vi,0,mp) : maps.push(mp); }
+function disableMod(id){
+  const i = order.indexOf(id); if(i>=0) order.splice(i,1);
+  const info = modIndex[id];
+  // retire ses maps si plus aucun mod actif ne les fournit
+  for(const mp of info?.mod.maps || []) if(!order.some(o => modIndex[o]?.mod.maps.includes(mp))) maps = maps.filter(x => x!==mp);
+}
+function sortByDeps(){
+  const set = new Set(order), out = [], done = new Set(), visiting = new Set();
+  const visit = id => {
+    if(done.has(id) || visiting.has(id)) return;
+    visiting.add(id);
+    for(const d of (modIndex[id]?.mod.require || [])) if(set.has(d)) visit(d);
+    visiting.delete(id); done.add(id); out.push(id);
+  };
+  order.forEach(visit); order = out;
+}
+function fixMaps(){
+  for(const id of order) for(const mp of modIndex[id]?.mod.maps || []) addMap(mp);
+  const vi = maps.indexOf(VANILLA_MAP);
+  if(vi >= 0){ const modded = maps.filter((m,i)=>i>vi && mapOwner(m)); maps = maps.filter(m=>!modded.includes(m)); maps.splice(maps.indexOf(VANILLA_MAP),0,...modded); }
+}
+function fixAll(){
+  for(const is of analyse()) if(is.kind==="depoff") enableWithDeps(is.dep);
+  sortByDeps(); fixMaps();
+}
+function focusCard(wid){
+  filter="all"; $("#search").value=""; render();
+  const el = document.querySelector(`.card[data-wid="${wid}"]`);
+  if(el){ el.scrollIntoView({behavior:"smooth", block:"center"}); el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash"); }
+}
+
+// ---------------------------------------------------------------- rendu
+function render(){
+  const issues = analyse();
+  const byMod = {}, byWid = {};
+  for(const is of issues){ if(is.mod) (byMod[is.mod] ||= []).push(is); if(is.wid) (byWid[is.wid] ||= []).push(is); }
+  const enabled = new Set(order);
+  const q = $("#search").value.trim().toLowerCase();
+  const now = Date.now()/1000;
+  const since = S.lastSave || now - 7*DAY;
+
+  const rows = S.items.map(it => {
+    const on = it.mods.filter(m=>enabled.has(m.id)).length;
+    const prob = it.mods.some(m => byMod[m.id]) || !!byWid[it.wid];
+    const st = on===0 ? "off" : on===it.mods.length ? "on" : "part";
+    const upd = steam[it.wid]?.updated || 0;
+    return {it, on, prob, st, upd, recent: upd > since, map: it.mods.some(m=>m.maps.length),
+            minPos: Math.min(...it.mods.map(m => enabled.has(m.id) ? order.indexOf(m.id) : 1e9), 1e9)};
+  });
+  const counts = {all:rows.length, on:0, off:0, problem:0, recent:0, map:0};
+  rows.forEach(r => { r.on ? counts.on++ : counts.off++; if(r.prob) counts.problem++; if(r.recent && r.on) counts.recent++; if(r.map) counts.map++; });
+  const chipDefs = [["all","Tous"],["on","Actifs"],["off","Inactifs"],["problem","Problèmes"],["recent","Mis à jour"],["map","Maps"]];
+  $("#chips").innerHTML = chipDefs.map(([k,l]) => `<button class="chip ${filter===k?"on":""} ${k==="problem"&&counts.problem?"hot":""}" data-f="${k}" ${k==="recent"?`title="Mods actifs mis à jour depuis ton dernier enregistrement"`:""}>${l}<b>${counts[k]}</b></button>`).join("");
+
+  let list = rows.filter(r =>
+    (filter==="all" || (filter==="on" && r.on) || (filter==="off" && !r.on) || (filter==="problem" && r.prob) || (filter==="recent" && r.recent && r.on) || (filter==="map" && r.map)) &&
+    (!cat || itemTags(r.it).has(cat)) &&
+    (!q || r.it.wid.includes(q) || title(r.it).toLowerCase().includes(q) || r.it.mods.some(m => (m.name+" "+m.id+" "+m.author).toLowerCase().includes(q)))
+  );
+  const cmp = {
+    active:(a,b)=>(b.on>0)-(a.on>0) || title(a.it).localeCompare(title(b.it)),
+    name:(a,b)=>title(a.it).localeCompare(title(b.it)),
+    updated:(a,b)=>b.upd-a.upd,
+    size:(a,b)=>(steam[b.it.wid]?.size||b.it.size)-(steam[a.it.wid]?.size||a.it.size),
+    subs:(a,b)=>(steam[b.it.wid]?.subs||0)-(steam[a.it.wid]?.subs||0),
+    order:(a,b)=>a.minPos-b.minPos || title(a.it).localeCompare(title(b.it)),
+  }[sortBy];
+  list.sort(cmp);
+
+  $("#grid").className = view==="list" ? "list" : "";
+  $("#grid").innerHTML = list.length ? list.map(r => card(r, byMod, byWid)).join("") : `<div class="empty">Aucun mod ne correspond.</div>`;
+
+  // actions groupées
+  const narrowed = (filter!=="all" || cat || q) && list.length;
+  const offN = list.reduce((n,r)=>n + r.it.mods.filter(m=>!enabled.has(m.id)).length, 0);
+  const onN = list.reduce((n,r)=>n + r.it.mods.filter(m=>enabled.has(m.id)).length, 0);
+  $("#bulk").className = "bulk" + (narrowed ? " show" : "");
+  $("#bulk").innerHTML = narrowed ? `${list.length} item(s) affiché(s) ·
+    <button class="btn small" data-act="bulkOn" ${offN?"":"disabled"}>Activer les ${offN} mods affichés</button>
+    <button class="btn small" data-act="bulkOff" ${onN?"":"disabled"}>Désactiver les ${onN} mods affichés</button>` : "";
+
+  // stats
+  const activeItems = rows.filter(r=>r.on || keep.has(r.it.wid));
+  const total = activeItems.reduce((s,r)=>s + (steam[r.it.wid]?.size || r.it.size || 0), 0);
+  $("#stats").innerHTML = `<b>${order.length}</b> mods · <b>${activeItems.length}</b> items · <b title="Taille totale que les joueurs doivent télécharger">${fmtSize(total)}</b>`;
+
+  renderOrder(byMod);
+  renderIssues(issues);
+  renderMaps();
+  scheduleConflicts();
+
+  $("#nOrder").textContent = order.length;
+  const nb = issues.filter(i=>i.sev==="bad").length;
+  $("#nIssues").textContent = issues.length || ""; $("#nIssues").className = "n " + (nb ? "bad" : issues.length ? "warn" : "");
+  $("#nMaps").textContent = maps.length;
+
+  const d = dirty();
+  $("#saveBtn").disabled = !d; $("#revert").disabled = !d;
+  $("#undo").disabled = !history.length; $("#redo").disabled = !future.length;
+  $("#status").textContent = d ? "● Modifications non enregistrées" : isSolo() ? `${label(S.profile)} à jour` : isFtp() ? `${label(S.profile)} · copie locale à jour` : `${S.profile}.ini à jour`;
+  $("#status").className = "status" + (d ? " dirty" : "");
+}
+
+function card({it, on, prob, st, recent, map}, byMod, byWid){
+  const enabled = new Set(order);
+  const sd = steam[it.wid] || {};
+  const local = it.mods.find(m=>m.poster)?.poster;
+  const img = sd.preview || local;
+  const m0 = it.mods[0] || {};
+  const warns = [...it.mods.flatMap(m => byMod[m.id] || []), ...(byWid[it.wid] || [])];
+  const fallback = local && sd.preview ? `onerror="this.onerror=null;this.src='${local}'"` : "";
+  return `<article class="card ${on?"active":""} ${prob?"problem":""}" data-wid="${it.wid}">
+    <div class="thumb" data-act="info" data-wid="${it.wid}" ${img?`style="--img:url('${local||img}')"`:""}>
+      ${img?`<img loading="lazy" src="${esc(img)}" ${fallback} alt="">`:`<div class="noimg">PZ</div>`}
+      <div class="badges">
+        <span class="badge ${st}">${st==="on"?"Actif":st==="part"?`${on}/${it.mods.length} actifs`:"Inactif"}</span>
+        ${recent?`<span class="badge new" title="Mis à jour ${esc(fmtDate(sd.updated))}">MAJ récente</span>`:""}
+        ${map?`<span class="badge map">Map</span>`:""}
+        ${sd.missing?`<span class="badge bad">Retiré du workshop</span>`:""}
+        ${it.mods.some(m=>m.compat==="tooNew")?`<span class="badge bad" title="Demande une version plus récente du jeu">Jeu trop ancien</span>`:""}
+        ${it.mods.length && it.mods.every(m=>m.compat==="legacy")?`<span class="badge part" title="Format Build 41">B41</span>`:""}
+        ${pendingUpdate(it)?`<span class="badge new" title="Steam téléchargera la mise à jour au prochain lancement">MAJ en attente</span>`:""}
+      </div>
+    </div>
+    <div class="body">
+      <div class="tt">
+        <div class="title" data-act="info" data-wid="${it.wid}">${prob?`<span class="listflag" style="color:var(--warn)">⚠ </span>`:""}${esc(title(it))}</div>
+        <div class="meta"><span>#${it.wid}</span>${m0.author?`<span>${esc(m0.author)}</span>`:""}${sd.updated?`<span title="${esc(fmtDate(sd.updated))}">MAJ ${ago(sd.updated)}</span>`:""}<span>${fmtSize(sd.size||it.size)}</span>${sd.subs?`<span>${fmtNum(sd.subs)} abonnés</span>`:""}</div>
+      </div>
+      <div class="tags">${[...itemTags(it)].filter(t=>!/^build|^mod$/i.test(t)).slice(0,4).map(t=>`<span class="tag">${esc(t)}</span>`).join("")}</div>
+      <div class="modrows">${it.mods.length ? it.mods.map(m => `<label class="modrow"><input type="checkbox" class="sw" data-mod="${esc(m.id)}" ${enabled.has(m.id)?"checked":""}><span class="nm" title="${esc(m.name)} (${esc(m.id)})">${it.mods.length>1?esc(m.name)+" ":""}<code>${esc(m.id)}</code></span></label>`).join("")
+        : `<div class="warnline">Aucun mod.info (contenu sans mod)</div>`}</div>
+      ${warns.slice(0,3).map(w=>`<div class="warnline ${w.sev==="bad"?"bad":""}">⚠ ${w.text.replace(/<[^>]+>/g,"")}</div>`).join("")}
+    </div>
+    <div class="foot">
+      <a class="btn small" href="steam://url/CommunityFilePage/${it.wid}" title="Ouvrir dans Steam">Steam</a>
+      <button class="btn small" data-act="folder" data-wid="${it.wid}">Dossier</button>
+      ${!on ? `<label class="keep" title="Garder cet item dans WorkshopItems même si aucun de ses mods n'est actif"><input type="checkbox" data-keep="${it.wid}" ${keep.has(it.wid)?"checked":""}> garder</label>` : ""}
+    </div>
+  </article>`;
+}
+
+function renderOrder(byMod){
+  const f = $("#orderFilter").value.trim().toLowerCase();
+  $("#order").innerHTML = order.map((id,i) => {
+    const p = byMod[id];
+    const hide = f && !(name(id)+" "+id).toLowerCase().includes(f);
+    return `<li draggable="true" data-id="${esc(id)}" class="${hide?"dim":""}" title="${esc(id)}"><span class="num">${i+1}</span>${p?`<span class="flag ${p.some(x=>x.sev==="bad")?"bad":""}" title="${esc(p.map(x=>x.text.replace(/<[^>]+>/g,"")).join("\n"))}"></span>`:""}<span class="nm" data-act="goto" data-id="${esc(id)}">${esc(name(id))}</span>
+      <span class="acts"><button data-act="top" data-id="${esc(id)}" title="Tout en haut">⤒</button><button data-act="up" data-id="${esc(id)}" title="Monter">↑</button><button data-act="down" data-id="${esc(id)}" title="Descendre">↓</button><button data-act="bottom" data-id="${esc(id)}" title="Tout en bas">⤓</button><button data-act="disable" data-id="${esc(id)}" title="Désactiver">✕</button></span></li>`;
+  }).join("");
+}
+
+function renderIssues(issues){
+  if(!issues.length){ $("#issues").innerHTML = `<div class="empty small">✓ Aucun problème détecté.</div>`; return; }
+  const groups = {};
+  issues.forEach(is => (groups[is.group] ||= []).push(is));
+  $("#issues").innerHTML = Object.entries(groups).map(([g, arr]) => `<div class="group">${esc(g)} · ${arr.length}</div>` + arr.map(is => `<div class="issue ${is.sev}"><span class="dot"></span><span class="tx">${is.text}</span>${
+    is.kind==="depoff" ? `<button class="btn small" data-act="enable" data-id="${esc(is.dep)}">Activer</button>` :
+    is.kind==="order" ? `<button class="btn small" data-act="sort">Trier</button>` :
+    is.kind==="depmissing" ? `<a class="btn small" href="https://steamcommunity.com/workshop/browse/?appid=108600&searchtext=${encodeURIComponent(is.dep)}" target="_blank">Chercher</a>` :
+    is.kind==="mapmissing" || is.kind==="maporder" ? `<button class="btn small" data-act="fixmaps">Corriger</button>` :
+    is.kind==="removed" ? `<button class="btn small" data-act="goto-wid" data-wid="${is.wid}">Voir</button>` :
+    `<button class="btn small" data-act="disable" data-id="${esc(is.mod)}">Retirer</button>`}</div>`).join("")).join("");
+}
+
+function renderMaps(){
+  $("#maplist").innerHTML = maps.map(m => {
+    const o = mapOwner(m);
+    return `<li draggable="true" data-map="${esc(m)}"><span class="nm">${esc(m)}<br><span class="muted" style="font-size:12px">${o ? "fournie par "+esc(o.mod.name) : m===VANILLA_MAP ? "map de base" : "map vanilla ou inconnue"}</span></span><button class="btn small danger" data-act="rmmap" data-map="${esc(m)}">Retirer</button></li>`;
+  }).join("") || `<div class="empty small">Map= est vide.</div>`;
+  const avail = [];
+  for(const x of Object.values(modIndex)) for(const mp of x.mod.maps) if(!maps.includes(mp)) avail.push([mp, x]);
+  if(!maps.includes(VANILLA_MAP)) avail.push([VANILLA_MAP, null]);
+  $("#mapsuggest").innerHTML = avail.length ? `<div class="group">Maps disponibles</div>` + avail.map(([mp,x]) => `<div class="issue info"><span class="dot"></span><span class="tx"><b>${esc(mp)}</b><br><span class="muted">${x ? esc(x.mod.name) + (order.includes(x.mod.id) ? "" : " (mod inactif)") : "map de base"}</span></span><button class="btn small" data-act="addmap" data-map="${esc(mp)}" ${x?`data-id="${esc(x.mod.id)}"`:""}>Ajouter</button></div>`).join("") : "";
+}
+
+// conflits (calculés côté serveur, en différé)
+let cfTimer;
+function scheduleConflicts(){
+  const key = order.join("|");
+  if(key === conflictKey) return;
+  clearTimeout(cfTimer);
+  cfTimer = setTimeout(async () => {
+    try{ conflictList = await api("/api/conflicts", {mods:order}); conflictKey = key; renderConflicts(); }catch(e){}
+  }, 500);
+}
+function renderConflicts(){
+  $("#nConf").textContent = conflictList.length || "";
+  if(!conflictList.length){ $("#conflicts").innerHTML = `<div class="empty small">✓ Aucun fichier en double entre les mods actifs.</div>`; return; }
+  const groups = {};
+  for(const c of conflictList){ const k = c.mods.join(" > "); (groups[k] ||= {mods:c.mods, files:[]}).files.push(c.path); }
+  const arr = Object.values(groups).sort((a,b)=>b.files.length-a.files.length);
+  $("#conflicts").innerHTML = arr.map(g => {
+    const win = g.mods[g.mods.length-1];
+    return `<details class="cf"><summary><b class="win">${esc(name(win))}</b> écrase ${g.mods.slice(0,-1).map(m=>`<span class="lose">${esc(name(m))}</span>`).join(", ")} <span class="muted">· ${g.files.length} fichier(s)</span></summary><div class="files">${g.files.slice(0,40).map(esc).join("<br>")}${g.files.length>40?`<br>… +${g.files.length-40}`:""}</div></details>`;
+  }).join("");
+}
+
+// ---------------------------------------------------------------- dialogues
+function dialog(h, body, buttons, wide){
+  return new Promise(res => {
+    const d = $("#dlg");
+    d.style.maxWidth = wide ? "920px" : "720px";
+    $("#dlgH").innerHTML = h; $("#dlgB").innerHTML = body; $("#dlgB").onclick = null;
+    $("#dlgF").innerHTML = buttons.map(([l,v,p],i)=>`<button class="btn ${p?"primary":""}" data-i="${i}">${l}</button>`).join("");
+    $("#dlgF").onclick = e => { const b = e.target.closest("button"); if(!b) return; d._v = buttons[+b.dataset.i][1]; d.close(); };
+    d._v = null;
+    d.onclose = () => res(d._v);
+    d.showModal();
+  });
+}
+
+function showInfo(wid){
+  const it = itemById(wid), sd = steam[wid] || {};
+  const enabled = new Set(order);
+  const img = sd.preview || it.mods.find(m=>m.poster)?.poster;
+  const body = `<div class="hero">${img?`<img src="${esc(img)}" alt="">`:"<div></div>"}<div>
+      <div class="kv">
+        <span>Workshop</span><span>#${wid} · <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=${wid}" target="_blank">page web ↗</a> · <a href="steam://url/CommunityFilePage/${wid}">ouvrir dans Steam</a></span>
+        ${it.mods[0]?.author?`<span>Auteur</span><span>${esc(it.mods[0].author)}</span>`:""}
+        ${sd.updated?`<span>Mis à jour</span><span>${esc(fmtDate(sd.updated))} (${ago(sd.updated)})</span>`:""}
+        ${sd.created?`<span>Publié</span><span>${esc(fmtDate(sd.created))}</span>`:""}
+        <span>Taille</span><span>${fmtSize(sd.size || it.size)}</span>
+        ${sd.subs?`<span>Abonnés</span><span>${Number(sd.subs).toLocaleString("fr-FR")}</span>`:""}
+        ${sd.tags?.length?`<span>Tags</span><span>${sd.tags.map(esc).join(", ")}</span>`:""}
+      </div></div></div>`
+    + it.mods.map(m => `<div style="margin-bottom:16px">
+      <div style="display:flex;align-items:center;gap:10px"><input type="checkbox" class="sw" data-mod="${esc(m.id)}" ${enabled.has(m.id)?"checked":""}><b>${esc(m.name)}</b> <code class="muted">${esc(m.id)}</code></div>
+      ${m.require.length?`<div style="font-size:12px;margin-top:4px" class="muted">Dépend de : ${m.require.map(r=>`<span class="${enabled.has(r)?"plus":modIndex[r]?"":"minus"}">${esc(name(r))}${enabled.has(r)?" ✓":modIndex[r]?" (désactivé)":" (non installé)"}</span>`).join(", ")}</div>`:""}
+      ${dependents(m.id).length?`<div style="font-size:12px" class="muted">Requis par : ${dependents(m.id).map(d=>`<span class="${enabled.has(d)?"plus":""}">${esc(name(d))}</span>`).join(", ")}</div>`:""}
+      ${m.maps.length?`<div style="font-size:12px" class="muted">Maps : ${m.maps.map(esc).join(", ")}</div>`:""}
+      ${m.versionMin?`<div style="font-size:12px" class="muted">Version min. du jeu : ${esc(m.versionMin)}</div>`:""}
+      <div style="font-size:12px" class="${m.compat==="ok"?"muted":"minus"}">${m.versions.length?`Dossiers de version : ${m.versions.map(esc).join(", ")} · `:""}${{ok:"compatible avec ta version ("+esc(S.gameVersion||"?")+")", tooNew:"aucun dossier pour ta version ("+esc(S.gameVersion||"?")+")", legacy:"format Build 41"}[m.compat]||""}</div>
+      <div class="desc">${esc(m.description||"(pas de description)")}</div></div>`).join("");
+  dialog(esc(title(it)), body, [["Fermer", null]], true);
+}
+const pendingUpdate = it => it.installedUpdated && steam[it.wid]?.updated > it.installedUpdated + 60;
+const dependents = id => Object.values(modIndex).filter(x => x.mod.require.includes(id)).map(x=>x.mod.id);
+
+async function doSave(){
+  const body = {profile:S.profile, mods:order, keep:[...keep], map:maps};
+  if(isSolo() && S.profile==="default" && S.gameRunning) S.gameRunning = (await invoke("solo_state",{target:"default",rescan:false})).gameRunning;
+  const {diff} = await api("/api/save", {...body, dryRun:true});
+  const li = (arr, cls, sign, fmt) => arr.length ? `<ul class="difflist">${arr.map(x=>`<li class="${cls}">${sign} ${esc(fmt(x))}</li>`).join("")}</ul>` : "";
+  const wsName = w => { const it = itemById(w); return it ? `${title(it)} (#${w})` : `#${w} (non installé)`; };
+  const issues = analyse();
+  const mapChanged = diff.mapOld.join(";") !== diff.mapNew.join(";");
+  const nothing = !diff.modsAdded.length&&!diff.modsRemoved.length&&!diff.workshopAdded.length&&!diff.workshopRemoved.length&&!diff.orderChanged&&!mapChanged;
+  const html = `
+    <p><b>Mods=</b> ${diff.modsCount} mods${diff.orderChanged?" · <span style='color:var(--warn)'>ordre modifié</span>":""}</p>
+    ${li(diff.modsAdded,"plus","+",name)}${li(diff.modsRemoved,"minus","−",name)}
+    ${isSolo() ? "" : `<p><b>WorkshopItems=</b> ${diff.workshopCount} items</p>
+    ${li(diff.workshopAdded,"plus","+",wsName)}${li(diff.workshopRemoved,"minus","−",wsName)}`}
+    ${mapChanged?`<p><b>${isSolo()?"maps":"Map="}</b> <span class="minus">${esc(diff.mapOld.join(";"))}</span> → <span class="plus">${esc(diff.mapNew.join(";"))}</span></p>`:""}
+    ${nothing?"<p>Aucun changement.</p>":""}
+    ${issues.length?`<p class="warnline">⚠ ${issues.length} problème(s) restent non résolus (onglet Problèmes).</p>`:""}
+    ${isSolo() && S.profile.startsWith("save:") && diff.modsRemoved.length ? `<div class="note bad">Tu retires des mods d'une <b>partie existante</b> : les objets, véhicules ou bâtiments qu'ils ajoutaient peuvent disparaître ou corrompre la sauvegarde. Seul le fichier de mods est sauvegardé, pas la partie.</div>` : ""}
+    ${isSolo() && S.profile==="default" && S.gameRunning ? `<div class="note bad">Project Zomboid est ouvert : ferme le jeu avant d'enregistrer (il réécrit cette liste en quittant).</div>` : ""}
+    ${isFtp() ? `<div class="note info">Le fichier sera aussi <b>envoyé sur le serveur</b> par FTP. La version actuellement sur le serveur est sauvegardée avant d'être remplacée. Redémarre le serveur pour appliquer.</div>` : ""}
+    <p class="muted" style="font-size:12px">Une sauvegarde de l'ancien fichier sera créée (${isSolo() ? "Zomboid\\pzmm_backups\\solo" : "Zomboid\\Server\\pzmm_backups"}).</p>`;
+  if(await dialog(`Enregistrer ${esc(isSolo()||isFtp() ? "« "+label(S.profile)+" »" : S.profile+".ini")} ?`, html, [["Annuler",null],["Enregistrer",true,true]])){
+    const r = await api("/api/save", body);
+    if(r.upload && !r.upload.ok) await ftpFailed(r.upload.error);
+    else toast((r.upload ? "Enregistré et envoyé sur le serveur ✓" : "Enregistré ✓") + "  Sauvegarde : " + r.backup.split("\\").pop());
+    await load(S.profile);
+  }
+}
+
+async function openCollection(){
+  const body = `<p class="muted">Colle le lien d'une collection Steam (ou son ID). Pratique pour reproduire la liste de mods d'un serveur ou d'un ami.</p>
+    <div style="display:flex;gap:8px"><input class="field" id="colUrl" style="flex:1" placeholder="https://steamcommunity.com/sharedfiles/filedetails/?id=…"><button class="btn primary" id="colGo">Charger</button></div>
+    <div id="colRes" style="margin-top:12px"></div>`;
+  const p = dialog("Importer une collection Steam", body, [["Fermer", null]], true);
+  $("#colUrl").focus();
+  const go = async () => {
+    $("#colRes").innerHTML = `<p class="muted">Chargement…</p>`;
+    try{
+      const c = await api("/api/collection", {url: $("#colUrl").value});
+      const inst = c.items.filter(w => itemById(w)), miss = c.items.filter(w => !itemById(w));
+      const colMods = inst.flatMap(w => itemById(w).mods.map(m=>m.id));
+      $("#colRes").innerHTML = `<p><b>${esc(c.title)}</b> · ${c.items.length} items · <span class="plus">${inst.length} installés</span> · <span class="${miss.length?"minus":""}">${miss.length} à installer</span></p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+          <button class="btn" data-col="add">Activer les mods de la collection</button>
+          <button class="btn" data-col="exact" title="Active la collection et désactive tout le reste">Utiliser exactement cette collection</button>
+        </div>
+        ${miss.length?`<div class="group" style="padding-left:0">À installer (abonne-toi dans Steam, puis clique « Relire »)</div>`+miss.map(w=>`<div class="row"><span class="grow">${esc(c.details[w]?.title || "#"+w)} <span class="muted">#${w}</span></span><a class="btn small" href="steam://url/CommunityFilePage/${w}">S'abonner dans Steam</a></div>`).join(""):""}
+        <div class="group" style="padding-left:0">Installés</div>${inst.map(w=>`<div class="row"><span class="grow">${esc(title(itemById(w)))} <span class="muted">#${w}</span></span><span class="muted">${itemById(w).mods.length} mod(s)</span></div>`).join("")}`;
+      $("#colRes").onclick = e => {
+        const b = e.target.closest("[data-col]"); if(!b) return;
+        mutate(() => {
+          if(b.dataset.col==="exact"){ order = order.filter(id => colMods.includes(id)); keep = new Set([...keep].filter(w=>inst.includes(w))); }
+          for(const w of inst){ const it = itemById(w); if(it.mods.length) enableWithDeps(it.mods[0].id); else keep.add(w); }
+          sortByDeps();
+        });
+        toast(b.dataset.col==="exact" ? "Liste remplacée par la collection (pense à enregistrer)" : "Mods de la collection activés (pense à enregistrer)");
+        $("#dlg").close();
+      };
+    }catch(e){ $("#colRes").innerHTML = `<p class="minus">${esc(e.message)}</p>`; }
+  };
+  $("#colGo").onclick = go; $("#colUrl").onkeydown = e => { if(e.key==="Enter") go(); };
+  await p;
+}
+
+async function openPresets(){
+  const presets = await api("/api/presets");
+  const names = Object.keys(presets).sort((a,b)=>presets[b].time-presets[a].time);
+  const body = `<p class="muted">Enregistre la sélection actuelle sous un nom, pour basculer entre plusieurs configurations (ex : « Vanilla+ », « Full Viewpoint »).</p>
+    <div style="display:flex;gap:8px;margin-bottom:12px"><input class="field" id="prName" style="flex:1" placeholder="Nom du preset" maxlength="60"><button class="btn primary" id="prSave">Enregistrer la sélection actuelle</button></div>
+    ${names.length ? names.map(n => `<div class="row"><span class="grow"><b>${esc(n)}</b> <span class="muted">· ${presets[n].mods.length} mods · ${esc(fmtDate(presets[n].time))}</span></span>
+      <button class="btn small" data-pr="apply" data-n="${esc(n)}">Appliquer</button><button class="btn small" data-pr="export" data-n="${esc(n)}">Copier le code</button><button class="btn small danger" data-pr="del" data-n="${esc(n)}">Supprimer</button></div>`).join("") : `<p class="muted">Aucun preset pour l'instant.</p>`}
+    <div class="group" style="padding-left:0;margin-top:14px">Partager</div>
+    <p class="muted" style="margin-top:0">« Copier le code » donne un texte à envoyer à un ami ; colle ici un code reçu pour l'appliquer.</p>
+    <div style="display:flex;gap:8px"><button class="btn" id="prExportCur">Copier le code de la sélection actuelle</button></div>
+    <textarea class="field" id="prImport" placeholder="Colle un code PZMM ici…" style="margin-top:8px"></textarea>
+    <button class="btn" id="prImportGo" style="margin-top:6px">Appliquer ce code</button>`;
+  const p = dialog("Presets", body, [["Fermer", null]], true);
+  const code = o => "PZMM1:" + btoa(unescape(encodeURIComponent(JSON.stringify(o))));
+  const copy = async t => { try{ await navigator.clipboard.writeText(t); toast("Code copié dans le presse-papier"); }catch{ $("#prImport").value = t; toast("Code affiché ci-dessous, copie-le"); } };
+  const apply = o => { mutate(() => { order = o.mods.slice(); keep = new Set(o.keep||[]); if(o.map?.length) maps = o.map.slice(); }); $("#dlg").close();
+    const miss = o.mods.filter(m=>!modIndex[m]); toast(miss.length ? `Appliqué · ${miss.length} mod(s) non installé(s), voir Problèmes` : "Preset appliqué (pense à enregistrer)"); };
+  $("#prSave").onclick = async () => { const n = $("#prName").value.trim(); if(!n) return $("#prName").focus();
+    await api("/api/presets", {name:n, mods:order, keep:[...keep], map:maps}); toast(`Preset « ${n} » enregistré`); $("#dlg").close(); openPresets(); };
+  $("#prExportCur").onclick = () => copy(code({mods:order, keep:[...keep], map:maps}));
+  $("#prImportGo").onclick = () => {
+    try{ const t = $("#prImport").value.trim(); const o = JSON.parse(decodeURIComponent(escape(atob(t.replace(/^PZMM1:/,""))))); if(!Array.isArray(o.mods)) throw 0; apply(o); }
+    catch{ toast("Code invalide"); }
+  };
+  $("#dlgB").onclick = async e => {
+    const b = e.target.closest("[data-pr]"); if(!b) return; const n = b.dataset.n, pr = presets[n];
+    if(b.dataset.pr==="apply") apply(pr);
+    else if(b.dataset.pr==="export") copy(code(pr));
+    else if(b.dataset.pr==="del"){ await api("/api/presets", {name:n, delete:true}); $("#dlg").close(); openPresets(); }
+  };
+  await p;
+}
+
+async function openBackups(){
+  const list = await api("/api/backups");
+  const body = `<p class="muted">Chaque enregistrement crée une sauvegarde. Restaurer remplace « ${esc(label(S.profile))} » (qui est lui-même sauvegardé avant).${isFtp() ? " La restauration modifie la copie locale ; enregistre ensuite pour l'envoyer au serveur." : ""}</p>
+    ${list.length ? list.map(b => `<div class="row"><span class="grow">${esc(fmtDate(b.time))} <span class="muted">· ${b.mods} mods · ${esc(b.name)}</span></span><button class="btn small" data-bk="${esc(b.name)}">Restaurer</button></div>`).join("") : `<p class="muted">Aucune sauvegarde.</p>`}`;
+  const p = dialog("Sauvegardes", body, [["Ouvrir le dossier", "folder"], ["Fermer", null]], true);
+  $("#dlgB").onclick = async e => {
+    const b = e.target.closest("[data-bk]"); if(!b) return;
+    if(b.dataset.confirm !== "1"){ b.dataset.confirm = "1"; b.textContent = "Confirmer ?"; b.classList.add("primary"); return; }
+    await api("/api/restore", {profile:S.profile, name:b.dataset.bk});
+    if(isFtp()){ $("#dlg").close(); await load(S.profile); saved = "restored"; render(); toast("Copie locale restaurée : enregistre pour l'envoyer au serveur"); return; }
+    $("#dlg").close(); toast("Sauvegarde restaurée"); await load(S.profile);
+  };
+  if(await p === "folder") api("/api/open", {what: isSolo() ? "solobackups" : "backups"});
+}
+
+// ---------------------------------------------------------------- évènements
+document.addEventListener("change", e => {
+  const t = e.target;
+  if(t.dataset.mod){ const id = t.dataset.mod; mutate(() => t.checked ? enableWithDeps(id) : disableMod(id));
+    if(t.checked){ const deps = (modIndex[id]?.mod.require||[]).filter(d=>modIndex[d]); if(deps.length) toast(`Dépendances activées : ${deps.map(name).join(", ")}`); } }
+  else if(t.dataset.keep){ mutate(() => t.checked ? keep.add(t.dataset.keep) : keep.delete(t.dataset.keep)); }
+});
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-act],[data-f],[data-t],[data-v]"); if(!b) return;
+  if(b.dataset.f){ filter = b.dataset.f; return render(); }
+  if(b.dataset.t){ tab = b.dataset.t; document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("on", x===b)); document.querySelectorAll(".pane").forEach(p=>p.classList.toggle("on", p.id==="p-"+tab)); return; }
+  if(b.dataset.v){ view = localStorage.pzmmView = b.dataset.v; document.querySelectorAll("#view button").forEach(x=>x.classList.toggle("on", x===b)); return render(); }
+  const {act, id, wid} = b.dataset;
+  const move = to => mutate(() => { const i = order.indexOf(id); order.splice(i,1); order.splice(to(i),0,id); });
+  switch(act){
+    case "enable": mutate(() => { enableWithDeps(id); sortByDeps(); }); break;
+    case "disable": mutate(() => disableMod(id)); break;
+    case "sort": mutate(sortByDeps); break;
+    case "fixmaps": mutate(fixMaps); break;
+    case "info": showInfo(wid); break;
+    case "folder": api("/api/open",{what:"folder", wid}); break;
+    case "goto": focusCard(modIndex[id]?.wid); break;
+    case "goto-wid": focusCard(wid); break;
+    case "top": move(() => 0); break;
+    case "bottom": move(() => order.length); break;
+    case "up": move(i => Math.max(0, i-1)); break;
+    case "down": move(i => Math.min(order.length, i+1)); break;
+    case "rmmap": mutate(() => maps = maps.filter(m => m !== b.dataset.map)); break;
+    case "addmap": mutate(() => { if(id && !order.includes(id)) enableWithDeps(id); addMap(b.dataset.map); }); break;
+    case "bulkOn": case "bulkOff": {
+      const ids = [...document.querySelectorAll("#grid [data-mod]")].map(x=>x.dataset.mod);
+      mutate(() => { ids.forEach(m => act==="bulkOn" ? enableWithDeps(m) : disableMod(m)); if(act==="bulkOn") sortByDeps(); });
+      toast(act==="bulkOn" ? "Mods affichés activés" : "Mods affichés désactivés"); break;
+    }
+  }
+});
+$("#search").addEventListener("input", render);
+$("#orderFilter").addEventListener("input", render);
+$("#cat").onchange = e => { cat = e.target.value; render(); };
+$("#sort").value = sortBy; $("#sort").onchange = e => { sortBy = localStorage.pzmmSort = e.target.value; render(); };
+document.querySelectorAll("#view button").forEach(x=>x.classList.toggle("on", x.dataset.v===view));
+$("#saveBtn").onclick = () => doSave().catch(err => toast("Erreur : "+err.message));
+$("#revert").onclick = async () => { if(await dialog("Tout annuler ?","Revenir à ce qui est enregistré dans le fichier ? Les modifications en cours seront perdues.",[["Non",null],["Tout annuler",true,true]])) load(S.profile); };
+$("#undo").onclick = undo; $("#redo").onclick = redo;
+$("#rescan").onclick = async () => { if(dirty() && !await dialog("Relire ?","Les modifications non enregistrées seront perdues.",[["Annuler",null],["Relire",true,true]])) return; await load(S.profile,true); toast("Workshop relu"); };
+$("#profile").onchange = async e => {
+  if(e.target.value === "__ftp"){ e.target.value = S.profile; return setMode("servers"); }
+  if(e.target.value === "__dir"){ e.target.value = S.profile; if(dirty() && !await dialog("Changer de dossier ?","Les modifications non enregistrées seront perdues.",[["Annuler",null],["Continuer",true,true]])) return; return chooseServerDir(); }
+  if(dirty() && !await dialog("Changer de profil ?","Les modifications non enregistrées seront perdues.",[["Annuler",null],["Continuer",true,true]])){ e.target.value=S.profile; return; } load(e.target.value); };
+$("#fixAll").onclick = () => { mutate(fixAll); toast("Corrigé (pense à enregistrer)"); };
+$("#sortDeps").onclick = () => { const before = order.join(); mutate(sortByDeps); toast(before===order.join() ? "Ordre déjà correct" : "Ordre réorganisé"); };
+$("#btnCollection").onclick = () => openCollection().catch(err => toast(err.message));
+$("#btnPresets").onclick = () => openPresets().catch(err => toast(err.message));
+$("#btnBackups").onclick = () => openBackups().catch(err => toast(err.message));
+document.addEventListener("keydown", e => {
+  if($("#dlg").open) return;
+  const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+  if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==="s"){ e.preventDefault(); if(dirty()) doSave().catch(err=>toast(err.message)); }
+  else if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==="z" && !typing){ e.preventDefault(); e.shiftKey ? redo() : undo(); }
+  else if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==="y" && !typing){ e.preventDefault(); redo(); }
+  else if(e.key==="/" && !typing){ e.preventDefault(); $("#search").focus(); }
+  else if(e.key==="Escape" && document.activeElement===$("#search")){ $("#search").value=""; render(); $("#search").blur(); }
+});
+// avertit à la fermeture de la fenêtre s'il reste des modifications non enregistrées
+const appWin = window.__TAURI__.window.getCurrentWindow();
+appWin.onCloseRequested(async e => {
+  if(!S || mode === "servers" || !dirty()) return;
+  e.preventDefault();
+  const r = await dialog("Quitter sans enregistrer ?", "Des modifications ne sont pas enregistrées.", [["Rester", null], ["Enregistrer", "save", true], ["Quitter sans enregistrer", "quit"]]);
+  if(r === "quit") appWin.destroy();
+  else if(r === "save"){ await doSave().catch(err => toast(err.message)); if(!dirty()) appWin.destroy(); }
+});
+async function chooseServerDir(){
+  const p = await invoke("choose_server_dir");
+  if(p){ toast("Dossier serveur : " + p); await boot(); }
+}
+async function boot(){
+  document.body.className = "mode-" + mode;
+  document.querySelectorAll("#modeSeg button").forEach(x => x.classList.toggle("on", x.dataset.m === mode));
+  if(mode === "servers") return openServers().catch(err => $("#svWrap").innerHTML = `<div class="empty">Erreur : ${esc(err.message||err)}</div>`);
+  try{ await load(); }
+  catch(err){
+    const m = String(err.message || err);
+    if(m.startsWith("NO_INI:")){
+      $("#grid").innerHTML = `<div class="empty" style="max-width:560px;margin:60px auto;line-height:1.6">
+        <div style="font-family:var(--head);font-size:20px;color:var(--text);margin-bottom:8px">Aucun fichier .ini de serveur trouvé</div>
+        Dossier cherché : <code>${esc(m.slice(7))}</code><br>
+        Lance une fois un serveur (Héberger dans le jeu) pour créer <code>servertest.ini</code>, ou indique le dossier qui contient tes .ini.<br><br>
+        <button class="btn primary" onclick="chooseServerDir()">Choisir le dossier…</button> <button class="btn" onclick="boot()">Réessayer</button> <button class="btn" onclick="setMode('solo')">Gérer les mods en solo</button> <button class="btn" onclick="setMode('servers')">Serveur distant (FTP)</button></div>`;
+    } else $("#grid").innerHTML = `<div class="empty">Erreur : ${esc(m)}</div>`;
+  }
+}
+
+// glisser-déposer : ordre de chargement et maps
+function dnd(listSel, attr, getArr, setArr){
+  const ol = $(listSel); let dragV = null;
+  ol.addEventListener("dragstart", e => { const li = e.target.closest("li"); if(!li) return; dragV = li.dataset[attr]; li.classList.add("drag"); e.dataTransfer.effectAllowed="move"; });
+  ol.addEventListener("dragend", () => { dragV=null; render(); });
+  ol.addEventListener("dragover", e => {
+    e.preventDefault(); const li = e.target.closest("li"); if(!li) return;
+    ol.querySelectorAll(".over-top,.over-bottom").forEach(x=>x.classList.remove("over-top","over-bottom"));
+    const r = li.getBoundingClientRect(); li.classList.add(e.clientY < r.top + r.height/2 ? "over-top" : "over-bottom");
+  });
+  ol.addEventListener("drop", e => {
+    e.preventDefault(); const li = e.target.closest("li"); if(!li || dragV==null || li.dataset[attr]===dragV) return;
+    const after = e.clientY >= li.getBoundingClientRect().top + li.getBoundingClientRect().height/2;
+    const v = dragV; dragV = null;
+    mutate(() => { const a = getArr().slice(); a.splice(a.indexOf(v),1); a.splice(a.indexOf(li.dataset[attr]) + (after?1:0), 0, v); setArr(a); });
+    ol.querySelector(`li[data-${attr}="${CSS.escape(v)}"]`)?.classList.add("flash");
+  });
+}
+dnd("#order", "id", () => order, a => order = a);
+dnd("#maplist", "map", () => maps, a => maps = a);
+
+// ================================================================ modes
+async function setMode(m){
+  if(m === mode && m !== "servers") return;
+  if(S && mode !== "servers" && dirty() && !await dialog("Changer de mode ?","Les modifications non enregistrées seront perdues.",[["Annuler",null],["Continuer",true,true]])) return;
+  if(S){ saved = snapshot(); history = []; future = []; }
+  mode = localStorage.pzmmMode = m;
+  S = mode === "servers" ? S : null;
+  await boot();
+}
+document.getElementById("modeSeg").onclick = e => { const b = e.target.closest("[data-m]"); if(b) setMode(b.dataset.m); };
+$("#btnExport").onclick = async () => {
+  try{
+    const p = await invoke("export_ini", {mode, profile: S.profile});
+    if(p) toast("Exporté : " + p + (dirty() ? " (version enregistrée, sans tes modifications en cours)" : ""));
+  }catch(err){ toast("Export impossible : " + (err.message || err)); }
+};
+async function ftpFailed(msg, id){
+  id ||= S.profile.slice(4);
+  const r = await dialog("Envoi FTP échoué", `<p>Le fichier est bien enregistré sur ton PC (copie locale), mais il n'a pas pu être envoyé au serveur :</p><p class="minus">${esc(msg)}</p>`, [["Plus tard", null], ["Réessayer l'envoi", "retry", true]]);
+  if(r === "retry"){
+    try{ toast(await invoke("ftp_upload", {id})); }catch(err){ await ftpFailed(String(err.message||err), id); }
+  }
+}
+
+// ================================================================ serveurs en ligne
+let SV = {servers: [], history: [], gameVersion: null}, svSteam = {}, svBusy = new Set();
+const vkey = v => /^\d+(\.\d+)*$/.test(String(v||"")) ? String(v).split(".").map(Number) : null;
+const vcmp = (a, b) => { for(let i = 0; i < Math.max(a.length, b.length); i++){ const d = (a[i]||0) - (b[i]||0); if(d) return d; } return 0; };
+const clean = arr => (arr||[]).map(x => String(x).trim().replace(/^\\/, "")).filter(Boolean);
+const newId = () => "s" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+
+async function openServers(){
+  if(!S){ S = await invoke("solo_state", {target: null, rescan: false}); rebuildIndex(); saved = snapshot(); if(!Object.keys(steam).length) loadSteam(false).then(renderServers); }
+  SV = await invoke("servers_get");
+  renderServers();
+  fetchServerSteam();
+}
+async function storeServers(extra){
+  const r = await invoke("servers_set", {servers: SV.servers, ...extra});
+  SV.servers = r;
+}
+async function fetchServerSteam(){
+  const ids = [...new Set(SV.servers.flatMap(s => clean(srvLists(s)?.ws)))].filter(w => /^\d+$/.test(w) && !svSteam[w]);
+  if(!ids.length) return;
+  try{ const r = await api("/api/steam", {ids, force:false}); Object.assign(svSteam, r.details || {}); renderServers(); }catch{}
+}
+function srvLists(s){
+  const l = s.last;
+  const pub = l?.online && (l.mods?.length || l.workshop?.length);
+  // le jeu tronque la liste publiée (≈120 caractères) : n'est complète que si modCount le confirme
+  if(pub && !l.modsTruncated) return {src:"annoncée par le serveur", mods:clean(l.mods), ws:clean(l.workshop)};
+  if(s.iniMods?.length || s.iniWorkshop?.length) return {src:`lue dans le .ini (FTP, ${fmtDate(s.iniTime)})`, mods:clean(s.iniMods), ws:clean(s.iniWorkshop)};
+  if(s.logMods?.length || s.logWorkshop?.length) return {src:`lue dans le journal du jeu (connexion du ${fmtDate(s.logTime)})`, mods:clean(s.logMods), ws:clean(s.logWorkshop)};
+  if(s.manualMods?.length || s.manualWorkshop?.length) return {src:"collée à la main", mods:clean(s.manualMods), ws:clean(s.manualWorkshop)};
+  if(pub) return {src:`annoncée par le serveur (extrait : ${clean(l.mods).length} sur ${l.modCount})`, mods:clean(l.mods), ws:clean(l.workshop), partial:true};
+  return null;
+}
+// compare la liste d'un serveur à ce qui est installé ici
+function verdict(s){
+  const l = s.last, lists = srvLists(s), checks = [];
+  let level = "ok";
+  const bump = lv => { const r = {ok:0, info:0, warn:1, bad:2}; if(r[lv] > r[level]) level = lv; };
+  const sv = l?.online ? l.version : null, mine = SV.gameVersion || S?.gameVersion;
+  // n'accepte comme version du jeu qu'un numéro de build PZ plausible (41.x … 49.x)
+  const pz = k => k && k[0] >= 41 && k[0] <= 49 ? k : null;
+  const sk = pz(vkey(sv)), mk = vkey(mine);
+  if(sk && mk){
+    // le serveur publie « 42.22 » (majeur.mineur) : on compare à la même précision (42.22.2 ≙ 42.22)
+    const d = vcmp(sk, mk.slice(0, sk.length));
+    if(d === 0) checks.push(["ok", `Même version du jeu que toi (serveur <b>${esc(sv)}</b>, toi <b>${esc(mine)}</b>)`]);
+    else { bump("bad"); checks.push(["bad", `Version différente : serveur <b>${esc(sv)}</b>, toi <b>${esc(mine)}</b>. Le jeu refusera la connexion : ${d > 0 ? "mets ton jeu à jour (Steam)" : "le serveur doit être mis à jour, ou passe sur la branche bêta correspondante dans Steam"}.`]); }
+  } else if(l?.online) checks.push(["info", sv ? `Version publiée par le serveur non reconnue (<b>${esc(sv)}</b>) : compare-la à la tienne (<b>${esc(mine || "?")}</b>) dans le menu du jeu.` : `Le serveur ne publie pas sa version · la tienne : <b>${esc(mine || "?")}</b>`]);
+  if(!lists){
+    checks.push(["info", l?.online ? "Le serveur ne publie pas sa liste de mods. Récupère son .ini par FTP ou colle sa liste ci-dessous." : "Aucune liste de mods connue pour ce serveur pour l'instant."]);
+    return {level: level === "ok" && !l?.online ? "none" : level, checks, lists};
+  }
+  if(lists.partial){
+    bump("warn");
+    checks.push(["warn", `Le jeu ne publie qu'un <b>extrait</b> de la liste du serveur (${lists.mods.length} mods sur <b>${l.modCount}</b>). Pour la liste complète : connecte-toi une fois au serveur avec le jeu (même si ça échoue), quitte, puis clique <b>« Lire depuis le jeu »</b>. Tu peux aussi passer par le FTP ou coller la liste ci-dessous.`]);
+  }
+  const installed = new Set(S.items.map(i => i.wid));
+  const missWs = lists.ws.filter(w => !installed.has(w));
+  const wsOfMod = id => modIndex[id]?.wid;
+  const missMods = lists.mods.filter(id => !modIndex[id]);
+  if(missWs.length){
+    bump("bad");
+    checks.push(["bad", `<b>${missWs.length}</b> item(s) du workshop à installer${missMods.length ? ` (${missMods.length} mod(s) manquants)` : ""} : abonne-toi, puis laisse Steam les télécharger.<ul>${missWs.map(w => `<li>${svSteam[w]?.title ? `${esc(svSteam[w].title)} <span class="muted">#${w}</span>` : `Item #${w}`} · <a href="steam://url/CommunityFilePage/${w}">s'abonner dans Steam</a></li>`).join("")}</ul>`]);
+  }
+  if(missMods.length && !missWs.length){
+    bump(lists.ws.length ? "warn" : "bad");
+    checks.push([lists.ws.length ? "warn" : "bad", `<b>${missMods.length}</b> mod(s) introuvable(s) dans tes items installés${lists.ws.length ? " (souvent un item pas encore téléchargé ou un mod local du serveur)" : ""} :<ul>${missMods.slice(0, 60).map(id => `<li><code>${esc(id)}</code> · <a href="https://steamcommunity.com/workshop/browse/?appid=108600&searchtext=${encodeURIComponent(id)}">chercher</a></li>`).join("")}${missMods.length > 60 ? `<li>… +${missMods.length - 60}</li>` : ""}</ul>`]);
+  }
+  const outdated = lists.ws.filter(w => installed.has(w)).map(itemById).filter(pendingUpdateSv);
+  if(outdated.length){
+    bump("warn");
+    checks.push(["warn", `<b>${outdated.length}</b> mod(s) pas à jour chez toi : Steam les mettra à jour au lancement du jeu (sinon la connexion peut échouer) :<ul>${outdated.map(it => `<li>${esc(title(it))} <span class="muted">· mis à jour ${ago(svSteam[it.wid]?.updated || steam[it.wid]?.updated)}</span></li>`).join("")}</ul>`]);
+  }
+  // compatibilité des mods avec la version du serveur (dossiers 42.x des mods)
+  const target = sk || mk;
+  const bad = [];
+  for(const id of lists.mods){
+    const m = modIndex[id]?.mod; if(!m) continue;
+    if(m.compat === "legacy" && target && target[0] >= 42) bad.push([m, "format Build 41"]);
+    else if(m.versions.length && target && !m.versions.some(v => { const k = vkey(v); return k && vcmp(k, target) <= 0; })) bad.push([m, `dossiers ${m.versions.join(", ")}`]);
+  }
+  if(bad.length){
+    bump("warn");
+    checks.push(["warn", `<b>${bad.length}</b> mod(s) sans dossier pour la version ${esc((target||[]).join("."))} :<ul>${bad.map(([m, why]) => `<li>${esc(m.name)} <span class="muted">· ${esc(why)}</span></li>`).join("")}</ul>`]);
+  }
+  const okMods = lists.mods.length - missMods.length;
+  checks.unshift([missWs.length || missMods.length ? "info" : "ok", `Liste de mods ${esc(lists.src)} : <b>${lists.mods.length}</b> mods, <b>${lists.ws.length}</b> items workshop · <b>${okMods}</b> mods présents chez toi`]);
+  return {level, checks, lists};
+}
+const pendingUpdateSv = it => it && it.installedUpdated && (svSteam[it.wid]?.updated || steam[it.wid]?.updated || 0) > it.installedUpdated + 60;
+
+function renderServers(){
+  if(mode !== "servers") return;
+  const known = new Set(SV.servers.map(s => `${s.host}:${s.port}`));
+  const sugg = [...SV.history.map(h => ({host:h.host, port:h.port, label:`${h.host}:${h.port}`, title:`Déjà rejoint ${fmtDate(h.last)}`})),
+                {host:"127.0.0.1", port:16261, label:"Mon serveur local", title:"Serveur hébergé sur ce PC (127.0.0.1:16261)"}]
+                .filter(x => !known.has(`${x.host}:${x.port}`));
+  $("#svWrap").innerHTML = `
+    <div class="svhead">
+      <div style="flex:1;min-width:280px"><h2>Serveurs en ligne</h2>
+        <div class="muted" style="font-size:13px">Vérifie avant de te connecter que tu as les bons mods et la bonne version du jeu (la tienne : <b style="color:var(--text)">${esc(SV.gameVersion || "?")}</b>).<br>
+        Pour <b style="color:var(--text)">modifier</b> le .ini d'un serveur hébergé ailleurs, configure son accès FTP.</div></div>
+      <form class="svform" id="svAdd" autocomplete="off">
+        <input class="field" name="name" placeholder="Nom (optionnel)" maxlength="60">
+        <input class="field" name="host" placeholder="IP ou adresse" required>
+        <input class="field port" name="port" placeholder="16261" inputmode="numeric">
+        <button class="btn primary">Ajouter</button>
+      </form>
+    </div>
+    ${sugg.length ? `<div class="sugg">Suggestions : ${sugg.map(x => `<button class="chip" data-sv="fill" data-host="${esc(x.host)}" data-port="${x.port}" title="${esc(x.title)}">${esc(x.label)}</button>`).join("")}</div>` : ""}
+    ${SV.servers.length ? `<div style="display:flex;justify-content:flex-end;margin-bottom:8px"><button class="btn small" data-sv="queryall">↻ Tout interroger</button></div>` : ""}
+    ${SV.servers.map(srvCard).join("") || `<div class="empty">Ajoute un serveur avec son IP et son port (16261 par défaut) pour vérifier sa compatibilité.</div>`}`;
+}
+function srvCard(s){
+  const l = s.last, v = verdict(s), busy = svBusy.has(s.id);
+  const pill = busy ? `<span class="pill info">Interrogation…</span>`
+    : !l ? `<span class="pill">Jamais interrogé</span>`
+    : !l.online ? `<span class="pill bad" title="Ports essayés : ${esc((l.tried||[]).join(", "))}">Hors ligne ou injoignable</span>`
+    : `<span class="pill ok">En ligne · ${l.info.players}/${l.info.maxPlayers} joueurs · ${l.ping} ms</span>`;
+  const vp = {ok:`<span class="pill ok">✓ Compatible</span>`, warn:`<span class="pill warn">À vérifier</span>`, bad:`<span class="pill bad">✕ Incompatible</span>`}[v.level] || "";
+  const info = l?.online ? `<div class="full muted" style="font-size:12px">${esc(l.info.name)} · map ${esc(l.info.map)} · ${esc(l.info.os)}${l.info.password ? " · 🔒 mot de passe" : ""} · port de requête ${l.queryPort}${l.info.keywords ? " · " + esc(l.info.keywords) : ""} · ${ago(l.time)}</div>` : "";
+  const rules = l?.online && l.rules ? Object.entries(l.rules) : [];
+  return `<article class="srv ${v.level}" data-id="${esc(s.id)}">
+    <div class="srvtop">
+      <div style="flex:1;min-width:200px"><div class="nm">${esc(s.name || s.host)}</div><div class="muted" style="font-size:12px">${esc(s.host)}:${s.port}${s.ftp ? ` · FTP ${esc(s.ftp.user)}@${esc(s.ftp.host)}` : ""}</div></div>
+      ${pill} ${vp}
+      <a class="btn small primary" href="steam://run/108600//+connect%20${encodeURIComponent((l?.online && l.ip) || s.host)}:${s.port}/" title="Lancer Project Zomboid via Steam et se connecter directement à ${esc(s.host)}:${s.port} (le mot de passe éventuel sera demandé en jeu). Ne marche que si le jeu n'est pas déjà lancé.">▶ Rejoindre</a>
+      <button class="btn small" data-sv="query" ${busy ? "disabled" : ""}>Interroger</button>
+      <button class="btn small" data-sv="fromlog" title="Lire la liste complète des mods dans le journal du jeu (console.txt), après t'être connecté à ce serveur">Lire depuis le jeu</button>
+      <button class="btn small" data-sv="ftp" title="Lire et modifier le .ini du serveur via FTP">${s.ftp ? "FTP ✓" : "FTP…"}</button>
+      ${s.ftp && s.iniTime ? `<button class="btn small primary" data-sv="editini" title="Ouvrir la copie locale du .ini dans l'éditeur">Modifier le .ini</button>` : ""}
+      ${v.lists ? `<button class="btn small" data-sv="preset" title="Enregistrer la liste de mods du serveur comme preset">→ Preset</button>` : ""}
+      <button class="btn small ghost" data-sv="edit" title="Renommer / changer l'adresse">✎</button>
+      <button class="btn small ghost danger" data-sv="del" title="Retirer de la liste">✕</button>
+    </div>
+    <div class="srvbody">
+      ${info}
+      <div class="full">${v.checks.map(([lv, t]) => `<div class="chk ${lv}"><span class="ic">${{ok:"✓", warn:"!", bad:"✕", info:"i"}[lv]}</span><span>${t}</span></div>`).join("")}</div>
+      ${rules.length ? `<details class="raw full"><summary>Données brutes publiées par le serveur (${rules.length})</summary><table>${rules.map(([k, val]) => `<tr><td>${esc(k)}</td><td>${esc(String(val).slice(0, 2000))}</td></tr>`).join("")}</table></details>` : ""}
+      ${l?.online && !l.rulesAvailable ? `<div class="full muted" style="font-size:12px">Le serveur ne répond pas aux requêtes de règles (A2S_RULES).</div>` : ""}
+      <details class="raw full"><summary>Coller la liste de mods à la main (lignes Mods= / WorkshopItems= du .ini, IDs, ou lien de collection Steam)</summary>
+        <textarea class="field" data-paste placeholder="Mods=ModA;ModB&#10;WorkshopItems=123;456">${esc([s.manualMods?.length ? "Mods=" + s.manualMods.join(";") : "", s.manualWorkshop?.length ? "WorkshopItems=" + s.manualWorkshop.join(";") : ""].filter(Boolean).join("\n"))}</textarea>
+        <button class="btn small" data-sv="paste" style="margin-top:6px">Utiliser cette liste</button></details>
+    </div></article>`;
+}
+async function queryServer(s){
+  svBusy.add(s.id); renderServers();
+  try{
+    s.last = await invoke("server_query", {id: s.id, host: s.host, port: s.port});
+  }catch(err){ toast("Interrogation impossible : " + (err.message || err)); }
+  svBusy.delete(s.id); renderServers(); fetchServerSteam();
+}
+async function parsePaste(txt){
+  let mods = [], ws = [];
+  const col = /steamcommunity\.com/.test(txt) && !/=/.test(txt);
+  if(col){
+    const c = await api("/api/collection", {url: txt.trim()});
+    ws = c.items; mods = ws.flatMap(w => itemById(w)?.mods.map(m => m.id) || []);
+    return {mods, ws};
+  }
+  for(const line of txt.split(/\r?\n/)){
+    const m = line.match(/^\s*(Mods|WorkshopItems)\s*=\s*(.*)$/i);
+    if(m){ const vals = clean(m[2].split(";")); (m[1].toLowerCase() === "mods" ? mods : ws).push(...vals); continue; }
+    for(const tok of clean(line.split(/[;,\s]+/))) (/^\d{6,}$/.test(tok) ? ws : mods).push(tok);
+  }
+  return {mods:[...new Set(mods)], ws:[...new Set(ws)]};
+}
+document.getElementById("svWrap").addEventListener("submit", async e => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  const host = String(f.get("host")).trim().replace(/^.*:\/\//, "");
+  let [h, pt] = host.includes(":") && !host.includes("]") ? host.split(":") : [host, f.get("port")];
+  const port = parseInt(pt) || 16261;
+  if(!h) return;
+  const s = {id: newId(), name: String(f.get("name")).trim(), host: h, port};
+  SV.servers.push(s);
+  await storeServers();
+  queryServer(SV.servers.find(x => x.id === s.id));
+});
+document.getElementById("svWrap").addEventListener("click", async e => {
+  const b = e.target.closest("[data-sv]"); if(!b) return;
+  const act = b.dataset.sv, card = b.closest(".srv"), s = card && SV.servers.find(x => x.id === card.dataset.id);
+  try{
+    if(act === "fill"){ const f = $("#svAdd"); f.host.value = b.dataset.host; f.port.value = b.dataset.port; f.name.focus(); }
+    else if(act === "queryall") SV.servers.forEach(queryServer);
+    else if(act === "query") queryServer(s);
+    else if(act === "fromlog"){
+      const r = await invoke("server_from_log", {id: s.id});
+      const lj = r.lastJoined;
+      if(lj && `${lj.host}:${lj.port}` !== `${s.host}:${s.port}` && !await dialog("Autre serveur ?",
+        `<p>La dernière partie en ligne enregistrée par le jeu est <b>${esc(lj.host)}:${lj.port}</b>, pas <b>${esc(s.host)}:${s.port}</b>.</p><p>Le journal du jeu ne contient que la <b>dernière</b> connexion depuis son lancement : si elle concernait un autre serveur, cette liste est fausse.</p>`,
+        [["Annuler", null], ["Garder cette liste", true, true]])){
+        const t = SV.servers.find(x => x.id === s.id); t.logMods = []; t.logWorkshop = []; t.logTime = 0; await storeServers(); renderServers(); return;
+      }
+      Object.assign(s, r.server); renderServers(); fetchServerSteam();
+      toast(`${r.server.logMods.length} mods, ${r.server.logWorkshop.length} items lus dans le journal du jeu`);
+    }
+    else if(act === "del"){
+      if(b.dataset.confirm !== "1"){ b.dataset.confirm = "1"; b.textContent = "Retirer ?"; b.classList.remove("ghost"); return; }
+      SV.servers = SV.servers.filter(x => x !== s); await storeServers(); renderServers();
+    }
+    else if(act === "edit") editServer(s);
+    else if(act === "paste"){
+      const {mods, ws} = await parsePaste(card.querySelector("[data-paste]").value);
+      s.manualMods = mods; s.manualWorkshop = ws; await storeServers(); renderServers(); fetchServerSteam();
+      toast(`${mods.length} mods, ${ws.length} items enregistrés pour ce serveur`);
+    }
+    else if(act === "preset"){
+      const v = verdict(s), set = new Set(v.lists.mods);
+      const keepWs = v.lists.ws.filter(w => !(itemById(w)?.mods || []).some(m => set.has(m.id)));
+      const n = (s.name || s.host).slice(0, 60);
+      await api("/api/presets", {name: n, mods: v.lists.mods, keep: keepWs, map: []});
+      toast(`Preset « ${n} » créé : applique-le en mode Serveur ou Solo (bouton Presets)`);
+    }
+    else if(act === "ftp") openFtp(s);
+    else if(act === "editini"){ await setModeFtp(s.id); }
+  }catch(err){ toast(err.message || String(err)); }
+});
+async function editServer(s){
+  const body = `<div class="frm"><label>Nom</label><input class="field" id="esName" value="${esc(s.name)}" maxlength="60">
+    <label>Adresse</label><input class="field" id="esHost" value="${esc(s.host)}"><label>Port du jeu</label><input class="field" id="esPort" value="${s.port}" inputmode="numeric"></div>`;
+  if(await dialog("Modifier le serveur", body, [["Annuler", null], ["Enregistrer", true, true]])){
+    s.name = $("#esName").value.trim(); s.host = $("#esHost").value.trim() || s.host; s.port = parseInt($("#esPort").value) || s.port;
+    await storeServers(); renderServers();
+  }
+}
+async function setModeFtp(id){
+  mode = localStorage.pzmmMode = "server"; S = null;
+  document.body.className = "mode-server";
+  document.querySelectorAll("#modeSeg button").forEach(x => x.classList.toggle("on", x.dataset.m === "server"));
+  await load("ftp:" + id);
+}
+
+// ---------------------------------------------------------------- FTP
+async function openFtp(s){
+  const c = s.ftp || {host: s.host, port: 21, user: "", security: "ftps", insecure: false, iniPath: ""};
+  const body = `
+    <p class="muted" style="margin-top:0">Les accès FTP sont donnés par ton hébergeur (panneau de gestion du serveur). Le mot de passe est chiffré par Windows sur ce PC et n'est jamais affiché.</p>
+    <div class="frm">
+      <label>Adresse FTP</label><input class="field" id="fHost" value="${esc(c.host)}">
+      <label>Port</label><input class="field" id="fPort" value="${c.port || 21}" inputmode="numeric" style="width:100px">
+      <label>Utilisateur</label><input class="field" id="fUser" value="${esc(c.user)}" autocomplete="off">
+      <label>Mot de passe</label><div style="display:flex;gap:8px;align-items:center"><input class="field" id="fPass" type="password" autocomplete="new-password" placeholder="${c.hasPassword ? "•••••• (enregistré, laisse vide pour le garder)" : ""}" style="flex:1">${c.hasPassword ? `<button class="btn small" id="fForget">Oublier</button>` : ""}</div>
+      <label>Sécurité</label><div><select class="field" id="fSec"><option value="ftps" ${c.security === "ftps" ? "selected" : ""}>FTPS – chiffré (recommandé)</option><option value="ftp" ${c.security === "ftp" ? "selected" : ""}>FTP – non chiffré</option></select>
+        <label style="display:inline-flex;gap:6px;align-items:center;margin-left:10px;font-size:13px"><input type="checkbox" id="fInsecure" ${c.insecure ? "checked" : ""}> accepter un certificat auto-signé</label></div>
+      <label>Fichier .ini</label><div style="display:flex;gap:8px"><input class="field" id="fPath" value="${esc(c.iniPath)}" placeholder="/Zomboid/Server/servertest.ini" style="flex:1"><button class="btn" id="fBrowse">Tester et parcourir</button></div>
+    </div>
+    <div id="fRes"></div>`;
+  const p = dialog(`Accès FTP · ${esc(s.name || s.host)}`, body, [["Fermer", null], ["Enregistrer", "save"], ["Télécharger le .ini et le modifier", "pull", true]], true);
+  const cfg = () => ({host: $("#fHost").value.trim(), port: parseInt($("#fPort").value) || 21, user: $("#fUser").value.trim(), security: $("#fSec").value, insecure: $("#fInsecure").checked, iniPath: $("#fPath").value.trim()});
+  const persist = async () => {
+    const pw = $("#fPass").value;
+    s.ftp = cfg();
+    await storeServers(pw ? {passwordFor: s.id, password: pw} : {});
+    $("#fPass").value = ""; $("#fPass").placeholder = (SV.servers.find(x => x.id === s.id)?.ftp?.hasPassword) ? "•••••• (enregistré, laisse vide pour le garder)" : "";
+    s = SV.servers.find(x => x.id === s.id);
+  };
+  let cwd = "/";
+  const showDir = (dir, entries) => {
+    cwd = dir;
+    const up = dir.replace(/\/[^/]+\/?$/, "") || "/";
+    entries.sort((a, b) => (b.dir - a.dir) || a.name.localeCompare(b.name));
+    $("#fRes").innerHTML = `<div class="muted" style="margin-top:12px;font-size:13px">Dossier : <code>${esc(dir)}</code> · clique sur le fichier <code>.ini</code> du serveur (souvent dans <code>Zomboid/Server</code>)</div>
+      <div class="ftpls">${dir !== "/" ? `<div data-dir="${esc(up)}">⬑ ..</div>` : ""}${entries.map(en => en.dir ? `<div data-dir="${esc((dir === "/" ? "" : dir.replace(/\/$/, "")) + "/" + en.name)}">📁 ${esc(en.name)}</div>` : `<div data-file="${esc((dir === "/" ? "" : dir.replace(/\/$/, "")) + "/" + en.name)}" ${/\.ini$/i.test(en.name) ? `style="color:var(--accent)"` : ""}>📄 ${esc(en.name)}<span class="sz">${fmtSize(en.size)}</span></div>`).join("") || `<div class="muted">(vide)</div>`}</div>`;
+  };
+  $("#fBrowse").onclick = async () => {
+    $("#fRes").innerHTML = `<p class="muted">Connexion…</p>`;
+    try{
+      await persist();
+      const r = await invoke("ftp_test", {id: s.id, config: {...s.ftp, passwordEnc: ""}, password: null});
+      toast("Connexion FTP réussie ✓");
+      if(r.iniFound === false) toast("Connexion OK, mais le fichier .ini indiqué est introuvable");
+      const startDir = s.ftp.iniPath ? s.ftp.iniPath.replace(/\/[^/]*$/, "") || "/" : r.pwd;
+      const entries = startDir === r.pwd ? r.entries : await invoke("ftp_list", {id: s.id, dir: startDir}).catch(() => r.entries);
+      showDir(startDir === r.pwd || entries !== r.entries ? startDir : r.pwd, entries);
+    }catch(err){ $("#fRes").innerHTML = `<div class="note bad">${esc(err.message || err)}</div>`; }
+  };
+  $("#fRes").onclick = async e => {
+    const d = e.target.closest("[data-dir],[data-file]"); if(!d) return;
+    if(d.dataset.file){ $("#fPath").value = d.dataset.file; $("#fRes").querySelectorAll("[data-file]").forEach(x => x.style.background = x === d ? "var(--panel3)" : ""); return; }
+    try{ showDir(d.dataset.dir, await invoke("ftp_list", {id: s.id, dir: d.dataset.dir})); }catch(err){ toast(err.message || String(err)); }
+  };
+  if($("#fForget")) $("#fForget").onclick = async () => { await invoke("ftp_forget_password", {id: s.id}); SV = await invoke("servers_get"); s = SV.servers.find(x => x.id === s.id); $("#fForget").remove(); $("#fPass").placeholder = ""; toast("Mot de passe oublié"); };
+  // les boutons du bas ferment la fenêtre : on agit après
+  const r = await p;
+  if(r === "save" || r === "pull"){
+    try{
+      if($("#fPass").value || JSON.stringify(cfg()) !== JSON.stringify(s.ftp && {host:s.ftp.host, port:s.ftp.port, user:s.ftp.user, security:s.ftp.security, insecure:s.ftp.insecure, iniPath:s.ftp.iniPath})) await persist();
+      renderServers();
+      if(r === "pull"){
+        if(!s.ftp?.iniPath) return toast("Indique le chemin du fichier .ini (bouton « Tester et parcourir »)");
+        toast("Téléchargement du .ini…");
+        await invoke("ftp_pull", {id: s.id});
+        SV = await invoke("servers_get");
+        await setModeFtp(s.id);
+        toast("Copie locale du .ini ouverte : modifie puis Enregistrer pour l'envoyer au serveur");
+      } else toast("Accès FTP enregistré");
+    }catch(err){ await dialog("FTP", `<div class="note bad">${esc(err.message || err)}</div>`, [["OK", null]]); }
+  }
+}
+
+boot();
+</script>
+</body>
+</html>

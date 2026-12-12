@@ -1,0 +1,40 @@
+# CI : vérifie que le code compile et que les tests passent.
+# Se lance à chaque push sur main et sur chaque pull request.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Si on pousse deux fois de suite, on annule l'ancienne exécution.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: windows-latest # l'app dépend de winreg / DPAPI : Windows obligatoire
+    defaults:
+      run:
+        working-directory: src-tauri
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Installer Rust stable
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      # Garde en cache les dépendances compilées : ~1-2 min au lieu de ~8 min.
+      - name: Cache Rust
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      # Pas de -D warnings : les avertissements s'affichent sans bloquer.
+      - name: Clippy
+        run: cargo clippy --all-targets
+
+      - name: Tests
+        run: cargo test --lib

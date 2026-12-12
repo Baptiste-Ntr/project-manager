@@ -1,0 +1,59 @@
+# Release : construit l'installateur + la version portable et publie une Release GitHub.
+# Se lance quand on pousse un tag "v1.2.3" (voir scripts/release.ps1).
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write # nécessaire pour créer la Release et y joindre les fichiers
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Sécurité : le tag doit correspondre à la version de tauri.conf.json.
+      - name: Vérifier la version
+        shell: pwsh
+        run: |
+          $version = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
+          if ("v$version" -ne "${{ github.ref_name }}") {
+            Write-Error "Le tag ${{ github.ref_name }} ne correspond pas à la version $version de tauri.conf.json"
+            exit 1
+          }
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - run: npm ci
+
+      # Compile l'app, crée la Release et y joint l'installateur NSIS.
+      - uses: tauri-apps/tauri-action@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: ${{ github.ref_name }}
+          releaseName: Project Manager ${{ github.ref_name }}
+          generateReleaseNotes: true # notes générées à partir des commits / PR
+          releaseDraft: false
+
+      # Ajoute aussi l'exe portable (sans installation).
+      - name: Joindre la version portable
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $name = "Project.Manager.${{ github.ref_name }}.portable.exe"
+          Copy-Item src-tauri/target/release/project-manager.exe $name
+          gh release upload "${{ github.ref_name }}" $name --clobber

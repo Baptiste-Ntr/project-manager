@@ -1,0 +1,59 @@
+# Project Manager (app Windows)
+
+Gestionnaire de mods Project Zomboid : moteur en Rust (Tauri 2) et interface HTML (`ui/index.html`) affichée par WebView2.
+
+## Modes
+- **Serveur** : édite `Mods=`, `WorkshopItems=` et `Map=` d'un .ini de `Zomboid\Server`, ou la copie locale d'un .ini distant récupéré par FTP (envoyée au serveur à l'enregistrement).
+- **Solo** : édite `Zomboid\mods\default.txt` (liste du menu Mods) ou le `mods.txt` d'une partie existante.
+- **En ligne** : liste de serveurs (IP + port). L'app interroge chaque serveur (protocole Steam A2S, avec recherche du port de requête via l'API Steam) et compare sa liste de mods et sa version à ce qui est installé ici. Le jeu ne publie qu'un extrait de la liste (≈120 caractères, avec le total dans `modCount`) : pour la liste complète, « Lire depuis le jeu » lit les mods chargés lors de la dernière connexion dans `Zomboid\console.txt`, sinon .ini par FTP, ou liste collée à la main. Le bouton « Rejoindre » lance le jeu via Steam avec `+connect ip:port`.
+
+Pour chaque mod, l'app choisit le dossier de version comme le jeu (`common` + le plus haut dossier `42.x` ≤ version du jeu, lue dans `Zomboid\version.txt`) et signale les mods trop récents ou au format Build 41.
+
+## Structure
+- `ui/index.html` : toute l'interface (pas de bundler).
+- `src-tauri/src/lib.rs` : le moteur (lecture du workshop et des mod.info, .ini serveur, API Steam publique, conflits, presets, sauvegardes, serveurs).
+- `src-tauri/src/solo.rs` : fichiers de mods du solo (format exact conservé, fins de ligne CRLF).
+- `src-tauri/src/a2s.rs` : requêtes A2S_INFO / A2S_RULES (challenge, réponses en plusieurs paquets).
+- `src-tauri/src/ftp.rs` : FTP / FTPS (TLS explicite), envoi via fichier temporaire puis renommage, mot de passe chiffré par DPAPI.
+- `src-tauri/tauri.conf.json` : fenêtre, installateur NSIS (installation par utilisateur, sans droits admin).
+
+## Compiler
+Il faut Rust (stable, MSVC), Node.js et les Build Tools Visual Studio (C++). Depuis ce dossier :
+
+```powershell
+npm install
+$env:CARGO_TARGET_DIR = "C:\pzt"   # chemin court : évite les erreurs de chemins trop longs sous Windows
+npx tauri build
+```
+
+Résultat : `C:\pzt\release\bundle\nsis\Project Manager_<version>_x64-setup.exe` (installateur) et `C:\pzt\release\project-manager.exe` (portable).
+
+Pour développer : `npx tauri dev`.
+
+## CI / Releases (GitHub Actions)
+- `.github/workflows/ci.yml` : à chaque push sur `main` et chaque pull request, clippy + `cargo test --lib` sous Windows.
+- `.github/workflows/release.yml` : quand un tag `vX.Y.Z` est poussé, compile l'app et publie une Release GitHub avec l'installateur NSIS et l'exe portable. Le build échoue si le tag ne correspond pas à la version de `tauri.conf.json`.
+
+Publier une version (arbre git propre requis) :
+
+```powershell
+.\scripts\release.ps1 1.3.0
+```
+
+Le script met la version dans `package.json`, `tauri.conf.json` et `Cargo.toml` (et les lockfiles), commite, crée le tag `v1.3.0` et pousse. Suivi : `gh run watch`.
+
+## Diagnostic
+Avec une version debug (qui a une console) :
+- `project-manager.exe --dump-state servertest` : état du mode Serveur, en JSON.
+- `project-manager.exe --dump-solo [cible]` : état du mode Solo.
+- `project-manager.exe --query 1.2.3.4:16261` : interroge un serveur et affiche la réponse brute.
+- `project-manager.exe --last-connection` : mods et items workshop de la dernière connexion, lus dans `console.txt`.
+
+Tests : `cargo test --lib` (le test FTP réel est ignoré par défaut : `cargo test -- --ignored` avec un serveur FTP local sur 2121 et FTPS sur 2990, utilisateur `pz`).
+
+## Données
+Presets, cache Steam, réglages, serveurs (`servers.json`) et copies locales des .ini distants (`remote\`) : `%APPDATA%\fr.pzmodmanager.app`.
+Sauvegardes des .ini : `Zomboid\Server\pzmm_backups` (pour un serveur FTP, la version distante est aussi sauvegardée avant chaque envoi). Sauvegardes du solo : `Zomboid\pzmm_backups\solo`.
+
+## Distribution
+L'exe n'est pas signé : Windows SmartScreen affiche « Windows a protégé votre ordinateur » au premier lancement (Informations complémentaires → Exécuter quand même). Seul un certificat de signature de code supprime ce message.
