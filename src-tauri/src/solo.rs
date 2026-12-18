@@ -137,15 +137,9 @@ pub fn read(p: &Path) -> Result<ModsFile, String> {
     Ok(parse(&String::from_utf8_lossy(&raw)))
 }
 
-/// Le jeu réécrit default.txt en quittant : on refuse d'écrire pendant qu'il tourne.
-pub fn game_running() -> bool {
-    use std::os::windows::process::CommandExt;
-    std::process::Command::new("tasklist")
-        .args(["/FI", "IMAGENAME eq ProjectZomboid64.exe", "/NH"])
-        .creation_flags(0x0800_0000) // CREATE_NO_WINDOW
-        .output()
-        .map(|o| String::from_utf8_lossy(&o.stdout).to_lowercase().contains("projectzomboid64.exe"))
-        .unwrap_or(false)
+/// Le jeu peut réécrire les listes solo en quittant : on refuse toute modification pendant qu'il tourne.
+pub fn runtime_state() -> crate::runtime::RuntimeState {
+    crate::runtime::solo_process_state()
 }
 
 fn safe(id: &str) -> String {
@@ -162,9 +156,7 @@ pub fn backup(id: &str, p: &Path, tag: &str) -> Result<PathBuf, String> {
 
 pub fn write(id: &str, mods: Vec<String>, maps: Vec<String>) -> Result<PathBuf, String> {
     let p = target_path(id)?;
-    if id == "default" && game_running() {
-        return Err("Project Zomboid est ouvert : ferme le jeu avant de modifier la liste par défaut (il la réécrit en quittant).".into());
-    }
+    crate::runtime::ensure_solo_write_allowed(&runtime_state(), id)?;
     let old = read(&p)?;
     let bak = backup(id, &p, "")?;
     let f = ModsFile { nl: old.nl, mods, maps, backslash: old.backslash };
@@ -202,9 +194,7 @@ pub fn restore(id: &str, name: &str) -> Result<PathBuf, String> {
         return Err("sauvegarde introuvable".into());
     }
     let p = target_path(id)?;
-    if id == "default" && game_running() {
-        return Err("Ferme Project Zomboid avant de restaurer la liste par défaut.".into());
-    }
+    crate::runtime::ensure_solo_write_allowed(&runtime_state(), id)?;
     let bak = backup(id, &p, "-avant-restauration")?;
     fs::copy(&src, &p).map_err(|e| e.to_string())?;
     Ok(bak)

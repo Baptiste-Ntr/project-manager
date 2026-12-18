@@ -15,6 +15,7 @@ use tauri_plugin_updater::UpdaterExt;
 mod a2s;
 mod ftp;
 mod solo;
+mod runtime;
 
 const APP_ID: &str = "108600";
 const STEAM_API: &str = "https://api.steampowered.com/ISteamRemoteStorage/";
@@ -677,8 +678,15 @@ pub fn build_state(st: &AppState, profile: Option<String>, rescan: bool) -> R<Va
     let items = scan_all(st, rescan);
     let path = ini_path(st, &profile)?;
     let ini = Ini::read(&path)?;
+    let runtime_state = if profile.starts_with("ftp:") {
+        runtime::RuntimeState::Unknown(
+            "Profil FTP : l’état du serveur distant ne peut pas être vérifié depuis cet ordinateur.".into(),
+        )
+    } else {
+        runtime::local_server_process_state()
+    };
     let last_save = st.load_json("meta.json").get("lastSave").and_then(|l| l.get(&profile)).cloned().unwrap_or(Value::Null);
-    Ok(json!({
+    let mut state = json!({
         "profile": profile,
         "profileLabels": profile_labels(st, &profiles),
         "profiles": profiles,
@@ -692,15 +700,34 @@ pub fn build_state(st: &AppState, profile: Option<String>, rescan: bool) -> R<Va
         "lastSave": last_save,
         "gameVersion": game_version(),
         "mode": "server",
-    }))
+        "runtimeState": runtime_state.as_str(),
+    });
+    if let Some(reason) = runtime_state.reason() {
+        state["runtimeReason"] = json!(reason);
+    }
+    Ok(state)
 }
 
-pub fn do_save(st: &AppState, profile: &str, mods: Vec<String>, keep: Vec<String>, map: Option<Vec<String>>, dry_run: bool) -> R<Value> {
+pub fn do_save(
+    st: &AppState,
+    profile: &str,
+    mods: Vec<String>,
+    keep: Vec<String>,
+    map: Option<Vec<String>>,
+    dry_run: bool,
+    confirm_remote_server_stopped: Option<bool>,
+) -> R<Value> {
     check_ids(&mods, false)?;
     check_ids(&keep, true)?;
     if let Some(m) = &map {
         check_ids(m, false)?;
     }
+    runtime::ensure_remote_confirmation(
+        profile,
+        runtime::RemoteOperation::Save,
+        dry_run,
+        confirm_remote_server_stopped,
+    )?;
     let _g = st.ini_lock.lock().unwrap();
     let path = ini_path(st, profile)?;
     let ini = Ini::read(&path)?;
@@ -727,6 +754,7 @@ pub fn do_save(st: &AppState, profile: &str, mods: Vec<String>, keep: Vec<String
     if dry_run {
         return Ok(json!({ "diff": diff }));
     }
+    runtime::ensure_server_write_allowed(&runtime::local_server_process_state(), profile)?;
     let mods_out: Vec<String> = mods.iter().map(|m| if prefix { format!("\\{m}") } else { m.clone() }).collect();
     let mut values: Vec<(&str, Vec<String>)> = vec![("Mods", mods_out), ("WorkshopItems", ws)];
     if let Some(m) = map {
@@ -734,7 +762,7 @@ pub fn do_save(st: &AppState, profile: &str, mods: Vec<String>, keep: Vec<String
     }
     let bak = write_ini(st, profile, &values)?;
     let upload = match profile.strip_prefix("ftp:") {
-        Some(id) => Some(ftp_push(st, id)),
+        Some(id) => Some(ftp_push(st, id, confirm_remote_server_stopped)),
         None => None,
     };
     let mut meta = st.load_json("meta.json");
@@ -959,12 +987,19 @@ fn list_backups(st: &AppState, profile: &str) -> Vec<Value> {
 }
 
 fn restore_backup(st: &AppState, profile: &str, name: &str) -> R<PathBuf> {
+    runtime::ensure_remote_confirmation(
+        profile,
+        runtime::RemoteOperation::RestoreLocal,
+        false,
+        None,
+    )?;
     let name = Path::new(name).file_name().ok_or("nom invalide")?.to_string_lossy().to_string();
     if !name.starts_with(&format!("{}.ini", safe_name(profile))) {
         return Err("sauvegarde introuvable pour ce profil".into());
     }
     let src = [st.backup_dir().join(&name), st.server_dir().join(&name)].into_iter().find(|p| p.is_file()).ok_or("sauvegarde introuvable")?;
     let _g = st.ini_lock.lock().unwrap();
+    runtime::ensure_server_write_allowed(&runtime::local_server_process_state(), profile)?;
     let bak = backup(st, profile, "-avant-restauration")?;
     fs::copy(&src, ini_path(st, profile)?).map_err(err)?;
     Ok(bak)
@@ -983,8 +1018,19 @@ async fn get_state(app: AppHandle, profile: Option<String>, rescan: Option<bool>
 }
 
 #[tauri::command]
-async fn save(app: AppHandle, profile: String, mods: Vec<String>, keep: Vec<String>, map: Option<Vec<String>>, dry_run: Option<bool>) -> R<Value> {
-    blocking(app, move |st| do_save(st, &profile, mods, keep, map, dry_run.unwrap_or(false))).await
+async fn save(
+    app: AppHandle,
+    profile: String,
+    mods: Vec<String>,
+    keep: Vec<String>,
+    map: Option<Vec<String>>,
+    dry_run: Option<bool>,
+    confirm_remote_server_stopped: Option<bool>,
+) -> R<Value> {
+    blocking(app, move |st| {
+        do_save(st, &profile, mods, keep, map, dry_run.unwrap_or(false), confirm_remote_server_stopped)
+    })
+    .await
 }
 
 #[tauri::command]
@@ -1048,7 +1094,11 @@ async fn backups(app: AppHandle, mode: Option<String>, profile: String) -> R<Val
 #[tauri::command]
 async fn restore(app: AppHandle, mode: Option<String>, profile: String, name: String) -> R<Value> {
     blocking(app, move |st| {
-        let bak = if mode.as_deref() == Some("solo") { solo::restore(&profile, &name)? } else { restore_backup(st, &profile, &name)? };
+        let bak = if mode.as_deref() == Some("solo") {
+            solo::restore(&profile, &name)?
+        } else {
+            restore_backup(st, &profile, &name)?
+        };
         Ok(json!({"backup": bak}))
     })
     .await
@@ -1225,7 +1275,7 @@ pub fn run() {
             let ws: Vec<String> = serde_json::from_value(v["workshop"].clone()).unwrap();
             let enabled: HashSet<&String> = mods.iter().collect();
             let keep: Vec<String> = ws.iter().filter(|w| items.get(*w).map_or(false, |it| !it.mods.iter().any(|m| enabled.contains(&m.id)))).cloned().collect();
-            eprintln!("{}", do_save(&st, &prof, mods, keep, None, true).unwrap());
+            eprintln!("{}", do_save(&st, &prof, mods, keep, None, true, None).unwrap());
         }
         return;
     }
@@ -1284,7 +1334,8 @@ pub fn build_solo_state(st: &AppState, target: Option<String>, rescan: bool) -> 
     for t in &targets {
         labels.insert(t["id"].as_str().unwrap_or("").to_string(), t["label"].clone());
     }
-    Ok(json!({
+    let runtime_state = solo::runtime_state();
+    let mut state = json!({
         "mode": "solo",
         "profile": target,
         "profiles": ids,
@@ -1296,8 +1347,13 @@ pub fn build_solo_state(st: &AppState, target: Option<String>, rescan: bool) -> 
         "map": f.maps,
         "lastSave": Value::Null,
         "gameVersion": game_version(),
-        "gameRunning": solo::game_running(),
-    }))
+        "gameRunning": runtime_state.is_running(),
+        "runtimeState": runtime_state.as_str(),
+    });
+    if let Some(reason) = runtime_state.reason() {
+        state["runtimeReason"] = json!(reason);
+    }
+    Ok(state)
 }
 
 #[tauri::command]
@@ -1664,6 +1720,12 @@ async fn ftp_list(app: AppHandle, id: String, dir: String) -> R<Value> {
 #[tauri::command]
 async fn ftp_pull(app: AppHandle, id: String) -> R<Value> {
     blocking(app, move |st| {
+        runtime::ensure_remote_confirmation(
+            &format!("ftp:{id}"),
+            runtime::RemoteOperation::PullLocal,
+            false,
+            None,
+        )?;
         let cfg = ftp_of(st, &id)?;
         if cfg.ini_path.trim().is_empty() {
             return Err("indique le chemin du .ini sur le serveur".into());
@@ -1702,7 +1764,13 @@ fn refresh_ini_lists(st: &AppState, id: &str) {
 }
 
 /// Envoie la copie locale vers le serveur, après avoir sauvegardé la version distante actuelle.
-fn ftp_push(st: &AppState, id: &str) -> R<String> {
+fn ftp_push(st: &AppState, id: &str, confirm_remote_server_stopped: Option<bool>) -> R<String> {
+    runtime::ensure_remote_confirmation(
+        &format!("ftp:{id}"),
+        runtime::RemoteOperation::Upload,
+        false,
+        confirm_remote_server_stopped,
+    )?;
     let cfg = ftp_of(st, id)?;
     let profile = format!("ftp:{id}");
     let data = fs::read(ini_path(st, &profile)?).map_err(err)?;
@@ -1719,8 +1787,8 @@ fn ftp_push(st: &AppState, id: &str) -> R<String> {
 }
 
 #[tauri::command]
-async fn ftp_upload(app: AppHandle, id: String) -> R<String> {
-    blocking(app, move |st| ftp_push(st, &id)).await
+async fn ftp_upload(app: AppHandle, id: String, confirm_remote_server_stopped: Option<bool>) -> R<String> {
+    blocking(app, move |st| ftp_push(st, &id, confirm_remote_server_stopped)).await
 }
 
 #[tauri::command]

@@ -180,6 +180,12 @@ details.raw table{border-collapse:collapse;margin-top:6px;width:100%} details.ra
 .frm{display:grid;grid-template-columns:150px 1fr;gap:8px 12px;align-items:center} .frm label{color:var(--muted);font-size:13px}
 .note{background:var(--panel2);border-left:3px solid var(--warn);padding:8px 12px;border-radius:4px;font-size:13px;margin:8px 0}
 .note.info{border-left-color:var(--info)} .note.bad{border-left-color:var(--bad)}
+#saveNotice{display:none;align-items:flex-start;gap:10px;margin:12px 16px 0;padding:10px 12px;border-radius:10px;background:#1d3442;border:1px solid #33586d;color:#c6e4f2;font-size:13px;line-height:1.45}
+#saveNotice.show{display:flex} #saveNotice.warn{background:#2b2412;border-color:#6a5220;color:#f1dfb5} #saveNotice.bad{background:#2e1d17;border-color:#6a2e21;color:#f3cfc6}
+#saveNotice .tx{flex:1;min-width:0}
+.saveack{display:flex;align-items:flex-start;gap:10px;padding:11px 12px;margin:14px 0 4px;border:1px solid #6a5220;border-radius:7px;background:#2b2412;color:#f1dfb5;line-height:1.45}
+.saveack input{margin:3px 0 0;flex:none;accent-color:var(--accent)}
+.saveack span{display:flex;flex-direction:column;gap:3px}
 @media (max-width:900px){ .srvbody{grid-template-columns:1fr} }
 @media (max-width:1100px){ main{grid-template-columns:1fr 330px} .searchwrap input{width:180px} #grid{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))} #grid.list .modrows{width:200px} .hero{grid-template-columns:1fr} .hero img{max-height:220px} }
 @media (max-width:760px){ main{grid-template-columns:1fr} aside{display:none} }
@@ -379,6 +385,7 @@ aside.detail #p-detail{display:flex}
 <section id="serversView"><div class="svwrap" id="svWrap"></div></section>
 <main>
   <section id="gridwrap">
+    <div id="saveNotice" role="status" aria-live="polite" aria-atomic="true"></div>
     <div id="banner"></div>
     <div class="bulk" id="bulk"></div>
     <div id="grid"></div>
@@ -415,7 +422,7 @@ aside.detail #p-detail{display:flex}
 </main>
 </div>
 
-<dialog id="dlg"><div class="dh" id="dlgH"></div><div class="db" id="dlgB"></div><div class="df" id="dlgF"></div></dialog>
+<dialog id="dlg" aria-labelledby="dlgH"><div class="dh" id="dlgH"></div><div class="db" id="dlgB"></div><div class="df" id="dlgF"></div></dialog>
 <div id="toast"></div>
 
 <script>
@@ -425,6 +432,7 @@ const VANILLA_MAP = "Muldraugh, KY";
 const DAY = 86400;
 
 let S = null, order = [], keep = new Set(), maps = [], saved = null;
+let saveInProgress = false, saveProgressLabel = "";
 let steam = {}, conflictList = [], conflictKey = "";
 let filter = "all", cat = "", sortBy = localStorage.pzmmSort || "active", view = localStorage.pzmmView || "grid", tab = "order";
 let modIndex = {}, history = [], future = [], detailWid = null;
@@ -490,6 +498,7 @@ function redo(){ if(!future.length) return; history.push(snapshot()); restoreSna
 async function load(profile, rescan){
   const q = new URLSearchParams(); if(profile) q.set("profile", profile); if(rescan) q.set("rescan","1");
   S = await api("/api/state?"+q);
+  showSaveNotice("");
   rebuildIndex();
   order = [...S.mods];
   maps = [...S.map];
@@ -678,8 +687,8 @@ function render(){
 
   const d = dirty();
   const nChg = d ? changeCount() : 0;
-  $("#saveBtn").disabled = !d; $("#revert").disabled = !d;
-  $("#saveBtn").textContent = d ? (nChg ? `Enregistrer (${nChg})` : "Enregistrer") : "Enregistré";
+  $("#saveBtn").disabled = !d || saveInProgress; $("#revert").disabled = !d;
+  $("#saveBtn").textContent = saveProgressLabel || (d ? (nChg ? `Enregistrer (${nChg})` : "Enregistrer") : "Enregistré");
   $("#undo").disabled = !history.length; $("#redo").disabled = !future.length;
   $("#status").textContent = d ? "● Modifications non enregistrées" : isSolo() ? `${label(S.profile)} à jour` : isFtp() ? `${label(S.profile)} · copie locale à jour` : `${S.profile}.ini à jour`;
   $("#status").className = "status" + (d ? " dirty" : "");
@@ -857,6 +866,21 @@ function dialog(h, body, buttons, wide){
   });
 }
 
+async function confirmDirectFtpUpload(){
+  const body = `<div class="note">L'application ne peut pas vérifier automatiquement l'état du processus distant. Arrête le serveur depuis le panneau de ton hébergeur avant d'envoyer le fichier.</div>
+    <label class="saveack" for="confirmDirectFtpUpload">
+      <input type="checkbox" id="confirmDirectFtpUpload" aria-describedby="directFtpUploadHelp">
+      <span><b>Je confirme avoir arrêté le serveur distant.</b><span id="directFtpUploadHelp">L'envoi FTP remplacera le fichier .ini du serveur. Le bouton d'envoi reste désactivé tant que cette case n'est pas cochée.</span></span>
+    </label>`;
+  const confirmation = dialog("Confirmer l'envoi FTP", body, [["Annuler", null], ["Envoyer au serveur", true, true]]);
+  const ack = $("#confirmDirectFtpUpload");
+  const confirmButton = $("#dlgF button[data-i='1']");
+  confirmButton.disabled = true;
+  ack.addEventListener("change", () => { confirmButton.disabled = !ack.checked; });
+  ack.focus();
+  return (await confirmation) === true && ack.checked;
+}
+
 function showInfo(wid){
   const it = itemById(wid), sd = steam[wid] || {};
   const enabled = new Set(order);
@@ -884,35 +908,146 @@ function showInfo(wid){
 const pendingUpdate = it => it.installedUpdated && steam[it.wid]?.updated > it.installedUpdated + 60;
 const dependents = id => Object.values(modIndex).filter(x => x.mod.require.includes(id)).map(x=>x.mod.id);
 
-async function doSave(){
-  const body = {profile:S.profile, mods:order, keep:[...keep], map:maps};
-  if(isSolo() && S.profile==="default" && S.gameRunning) S.gameRunning = (await invoke("solo_state",{target:"default",rescan:false})).gameRunning;
-  const {diff} = await api("/api/save", {...body, dryRun:true});
-  const li = (arr, cls, sign, fmt) => arr.length ? `<ul class="difflist">${arr.map(x=>`<li class="${cls}">${sign} ${esc(fmt(x))}</li>`).join("")}</ul>` : "";
-  const wsName = w => { const it = itemById(w); return it ? `${title(it)} (#${w})` : `#${w} (non installé)`; };
-  const issues = analyse();
-  const mapChanged = diff.mapOld.join(";") !== diff.mapNew.join(";");
-  const nothing = !diff.modsAdded.length&&!diff.modsRemoved.length&&!diff.workshopAdded.length&&!diff.workshopRemoved.length&&!diff.orderChanged&&!mapChanged;
-  const html = `
-    <p><b>Mods=</b> ${diff.modsCount} mods${diff.orderChanged?" · <span style='color:var(--warn)'>ordre modifié</span>":""}</p>
-    ${li(diff.modsAdded,"plus","+",name)}${li(diff.modsRemoved,"minus","−",name)}
-    ${isSolo() ? "" : `<p><b>WorkshopItems=</b> ${diff.workshopCount} items</p>
-    ${li(diff.workshopAdded,"plus","+",wsName)}${li(diff.workshopRemoved,"minus","−",wsName)}`}
-    ${mapChanged?`<p><b>${isSolo()?"maps":"Map="}</b> <span class="minus">${esc(diff.mapOld.join(";"))}</span> → <span class="plus">${esc(diff.mapNew.join(";"))}</span></p>`:""}
-    ${nothing?"<p>Aucun changement.</p>":""}
-    ${issues.length?`<p class="warnline">⚠ ${issues.length} problème(s) restent non résolus (onglet Problèmes).</p>`:""}
-    ${isSolo() && S.profile.startsWith("save:") && diff.modsRemoved.length ? `<div class="note bad">Tu retires des mods d'une <b>partie existante</b> : les objets, véhicules ou bâtiments qu'ils ajoutaient peuvent disparaître ou corrompre la sauvegarde. Seul le fichier de mods est sauvegardé, pas la partie.</div>` : ""}
-    ${isSolo() && S.profile==="default" && S.gameRunning ? `<div class="note bad">Project Zomboid est ouvert : ferme le jeu avant d'enregistrer (il réécrit cette liste en quittant).</div>` : ""}
-    ${isFtp() ? `<div class="note info">Le fichier sera aussi <b>envoyé sur le serveur</b> par FTP. La version actuellement sur le serveur est sauvegardée avant d'être remplacée. Redémarre le serveur pour appliquer.</div>` : ""}
-    <p class="muted" style="font-size:12px">Une sauvegarde de l'ancien fichier sera créée (${isSolo() ? "Zomboid\\pzmm_backups\\solo" : "Zomboid\\Server\\pzmm_backups"}).</p>`;
-  if(await dialog(`Enregistrer ${esc(isSolo()||isFtp() ? "« "+label(S.profile)+" »" : S.profile+".ini")} ?`, html, [["Annuler",null],["Enregistrer",true,true]])){
-    const r = await api("/api/save", body);
-    if(r.upload && !r.upload.ok) await ftpFailed(r.upload.error);
-    else toast((r.upload ? "Enregistré et envoyé sur le serveur ✓" : "Enregistré ✓") + "  Sauvegarde : " + r.backup.split("\\").pop());
-    await load(S.profile);
+function showSaveNotice(message, tone="info"){
+  const el = $("#saveNotice");
+  el.className = message ? `show ${tone}` : "";
+  el.innerHTML = message ? `<span class="tx">${esc(message)}</span>` : "";
+}
+async function refreshRuntimeStatus(targetMode, profile){
+  try{
+    const state = targetMode === "solo"
+      ? await invoke("solo_state", {target:profile, rescan:false})
+      : await invoke("get_state", {profile, rescan:false});
+    const runtimeState = ["stopped","running","unknown"].includes(state?.runtimeState) ? state.runtimeState : "unknown";
+    return {runtimeState, runtimeReason:state?.runtimeReason == null ? "" : String(state.runtimeReason)};
+  }catch(err){
+    return {runtimeState:"unknown", runtimeReason:String(err?.message || err)};
   }
 }
+function runtimePendingMessage(targetMode, status){
+  const subject = targetMode === "solo" ? "Project Zomboid" : "le serveur dédié local";
+  if(status.runtimeState === "running"){
+    return `En attente — ${subject} est en cours d'exécution. Ferme complètement ${targetMode === "solo" ? "le jeu" : "le serveur"}, puis clique à nouveau sur Enregistrer. Tes changements restent dans l'éditeur : rien n'a été écrit.`;
+  }
+  const reason = status.runtimeReason ? ` Détail : ${status.runtimeReason}.` : "";
+  return `En attente — impossible de vérifier l'état de ${subject}.${reason} Pour éviter d'écraser ses changements, arrête ${targetMode === "solo" ? "le jeu" : "le serveur"} puis réessaie. Tes changements restent dans l'éditeur : rien n'a été écrit.`;
+}
+async function showRuntimePending(targetMode, status){
+  const message = runtimePendingMessage(targetMode, status);
+  showSaveNotice(message, "warn");
+  await dialog("Modifications en attente", `<div class="note">${esc(message)}</div><p class="muted">L'application ne fermera pas le processus. Après l'avoir arrêté, clique de nouveau sur <b>Enregistrer</b> pour vérifier son état et reprendre.</p>`, [["OK", null]]);
+}
 
+async function doSave(){
+  if(saveInProgress || !S || mode === "servers" || !dirty()) return;
+  saveInProgress = true; saveProgressLabel = "Vérification…"; render();
+  const targetMode = mode, targetProfile = S.profile;
+  const ftpTarget = targetMode === "server" && targetProfile.startsWith("ftp:");
+  const stillOnTarget = () => mode === targetMode && S?.profile === targetProfile;
+  try{
+    showSaveNotice(ftpTarget
+      ? "État du serveur distant non vérifiable ici. La confirmation manuelle apparaîtra avant l'envoi."
+      : `Vérification de l'état de ${targetMode === "solo" ? "Project Zomboid" : "ce serveur local"}…`);
+    const runtime = await refreshRuntimeStatus(targetMode, targetProfile);
+    if(!stillOnTarget()) return;
+    if(!ftpTarget && runtime.runtimeState !== "stopped"){
+      await showRuntimePending(targetMode, runtime);
+      return;
+    }
+
+    const stagedSnapshot = snapshot();
+    const body = {profile:targetProfile, mods:[...order], keep:[...keep], map:[...maps]};
+    showSaveNotice(ftpTarget
+      ? "État distant non vérifiable — prépare la comparaison; tu devras confirmer manuellement avant l'envoi."
+      : "État vérifié : le processus est arrêté. Préparation de la comparaison…");
+    const {diff} = await api("/api/save", {...body, dryRun:true});
+    if(!stillOnTarget()) return;
+    if(snapshot() !== stagedSnapshot){
+      showSaveNotice("Les modifications ont changé pendant la vérification. Rien n'a été enregistré; clique de nouveau sur Enregistrer pour comparer la version actuelle.", "warn");
+      return;
+    }
+    const li = (arr, cls, sign, fmt) => arr.length ? `<ul class="difflist">${arr.map(x=>`<li class="${cls}">${sign} ${esc(fmt(x))}</li>`).join("")}</ul>` : "";
+    const wsName = w => { const it = itemById(w); return it ? `${title(it)} (#${w})` : `#${w} (non installé)`; };
+    const issues = analyse();
+    const mapChanged = diff.mapOld.join(";") !== diff.mapNew.join(";");
+    const nothing = !diff.modsAdded.length&&!diff.modsRemoved.length&&!diff.workshopAdded.length&&!diff.workshopRemoved.length&&!diff.orderChanged&&!mapChanged;
+    const html = `
+      <p><b>Mods=</b> ${diff.modsCount} mods${diff.orderChanged?" · <span style='color:var(--warn)'>ordre modifié</span>":""}</p>
+      ${li(diff.modsAdded,"plus","+",name)}${li(diff.modsRemoved,"minus","−",name)}
+      ${targetMode === "solo" ? "" : `<p><b>WorkshopItems=</b> ${diff.workshopCount} items</p>
+      ${li(diff.workshopAdded,"plus","+",wsName)}${li(diff.workshopRemoved,"minus","−",wsName)}`}
+      ${mapChanged?`<p><b>${targetMode === "solo"?"maps":"Map="}</b> <span class="minus">${esc(diff.mapOld.join(";"))}</span> → <span class="plus">${esc(diff.mapNew.join(";"))}</span></p>`:""}
+      ${nothing?"<p>Aucun changement.</p>":""}
+      ${issues.length?`<p class="warnline">⚠ ${issues.length} problème(s) restent non résolus (onglet Problèmes).</p>`:""}
+      ${targetMode === "solo" && targetProfile.startsWith("save:") && diff.modsRemoved.length ? `<div class="note bad">Tu retires des mods d'une <b>partie existante</b> : les objets, véhicules ou bâtiments qu'ils ajoutaient peuvent disparaître ou corrompre la sauvegarde. Seul le fichier de mods est sauvegardé, pas la partie.</div>` : ""}
+      ${ftpTarget ? `<div class="note info">Le fichier sera aussi <b>envoyé sur le serveur</b> par FTP. La version actuellement sur le serveur est sauvegardée avant d'être remplacée. Redémarre le serveur pour appliquer.</div>
+        <label class="saveack" for="confirmRemoteServerStopped">
+          <input type="checkbox" id="confirmRemoteServerStopped" aria-describedby="remoteServerStoppedHelp">
+          <span><b>Je confirme avoir arrêté le serveur distant.</b><span id="remoteServerStoppedHelp">L'état du serveur ne peut pas être vérifié depuis l'application. C'est une confirmation manuelle, pas un contrôle automatique. Arrête le serveur depuis le panneau de ton hébergeur avant de cocher. Le bouton Enregistrer reste désactivé tant que cette case n'est pas cochée.</span></span>
+        </label>` : ""}
+      <p class="muted" style="font-size:12px">Une sauvegarde de l'ancien fichier sera créée (${targetMode === "solo" ? "Zomboid\\pzmm_backups\\solo" : "Zomboid\\Server\\pzmm_backups"}).</p>`;
+    const confirmation = dialog(`Enregistrer ${esc(targetMode === "solo" || ftpTarget ? "« "+label(targetProfile)+" »" : targetProfile+".ini")} ?`, html, [["Annuler",null],["Enregistrer",true,true]]);
+    if(ftpTarget){
+      const ack = $("#confirmRemoteServerStopped");
+      const confirmButton = $("#dlgF button[data-i='1']");
+      confirmButton.disabled = true;
+      ack.addEventListener("change", () => { confirmButton.disabled = !ack.checked; });
+      ack.focus();
+    }
+    if(!await confirmation){
+      showSaveNotice("Enregistrement annulé. Tes modifications restent dans l'éditeur.", "info");
+      return;
+    }
+    if(!stillOnTarget()) return;
+    if(snapshot() !== stagedSnapshot){
+      showSaveNotice("Les modifications ont changé depuis l'aperçu. Rien n'a été enregistré; clique de nouveau sur Enregistrer.", "warn");
+      return;
+    }
+
+    showSaveNotice(ftpTarget
+      ? "Nouvelle vérification avant l'envoi FTP…"
+      : `Nouvelle vérification de l'état de ${targetMode === "solo" ? "Project Zomboid" : "ce serveur local"}…`);
+    const beforeCommit = await refreshRuntimeStatus(targetMode, targetProfile);
+    if(!stillOnTarget()) return;
+    if(!ftpTarget && beforeCommit.runtimeState !== "stopped"){
+      await showRuntimePending(targetMode, beforeCommit);
+      return;
+    }
+    if(ftpTarget && !$("#confirmRemoteServerStopped")?.checked){
+      showSaveNotice("Envoi bloqué : confirme que le serveur distant est arrêté avant de réessayer.", "warn");
+      return;
+    }
+    if(snapshot() !== stagedSnapshot){
+      showSaveNotice("Les modifications ont changé depuis l'aperçu. Rien n'a été enregistré; clique de nouveau sur Enregistrer.", "warn");
+      return;
+    }
+
+    saveProgressLabel = "Enregistrement…"; render();
+    showSaveNotice("Enregistrement en cours…");
+    const saveBody = {...body};
+    if(ftpTarget) saveBody.confirmRemoteServerStopped = true;
+    const r = await api("/api/save", saveBody);
+    if(r.upload && !r.upload.ok) await ftpFailed(r.upload.error, targetProfile.slice(4));
+    else toast((r.upload ? "Enregistré et envoyé sur le serveur ✓" : "Enregistré ✓") + "  Sauvegarde : " + r.backup.split("\\").pop());
+    if(stillOnTarget()){
+      try{ await load(targetProfile); }
+      catch(err){
+        showSaveNotice(`Enregistrement terminé, mais impossible de recharger l'état : ${err.message || err}`, "warn");
+        toast("Enregistré, mais impossible de recharger l'état : " + (err.message || err));
+      }
+    }
+  }catch(err){
+    const message = String(err?.message || err);
+    showSaveNotice(`Enregistrement impossible : ${message}`, "bad");
+    toast("Erreur : " + message);
+  }finally{
+    saveInProgress = false; saveProgressLabel = "";
+    if(S && mode !== "servers"){
+      render();
+      if(document.activeElement === document.body && !$("#saveBtn").disabled) $("#saveBtn").focus();
+    }
+  }
+}
 async function openCollection(){
   const body = `<p class="muted">Colle le lien d'une collection Steam (ou son ID). Pratique pour reproduire la liste de mods d'un serveur ou d'un ami.</p>
     <div style="display:flex;gap:8px"><input class="field" id="colUrl" style="flex:1" placeholder="https://steamcommunity.com/sharedfiles/filedetails/?id=…"><button class="btn primary" id="colGo">Charger</button></div>
@@ -1181,7 +1316,8 @@ async function ftpFailed(msg, id){
   id ||= S.profile.slice(4);
   const r = await dialog("Envoi FTP échoué", `<p>Le fichier est bien enregistré sur ton PC (copie locale), mais il n'a pas pu être envoyé au serveur :</p><p class="minus">${esc(msg)}</p>`, [["Plus tard", null], ["Réessayer l'envoi", "retry", true]]);
   if(r === "retry"){
-    try{ toast(await invoke("ftp_upload", {id})); }catch(err){ await ftpFailed(String(err.message||err), id); }
+    if(!await confirmDirectFtpUpload()) return;
+    try{ toast(await invoke("ftp_upload", {id, confirmRemoteServerStopped: true})); }catch(err){ await ftpFailed(String(err.message||err), id); }
   }
 }
 
