@@ -250,6 +250,22 @@ pub(crate) fn read_ports(ini: Option<&Path>) -> Ports {
     }
 }
 
+/// Un monde de serveur réel existe-t-il déjà ? Le serveur range sa partie dans `Zomboid\Saves\Multiplayer\<profil>`
+/// (à ne pas confondre avec les caches du client, `<ip>_<port>_<hash>`, au même endroit).
+pub(crate) fn world_exists(zomboid: &Path, profile: &str) -> bool {
+    let dir = zomboid.join("Saves").join("Multiplayer").join(profile);
+    fs::read_dir(dir).map(|mut entries| entries.next().is_some()).unwrap_or(false)
+}
+
+/// Adresse de ce PC sur le réseau local (celle qu'un ami chez toi utiliserait). « Connecter » un socket UDP ne
+/// envoie aucun paquet : on lit seulement l'interface que le système choisirait pour sortir.
+pub(crate) fn lan_ip() -> Option<String> {
+    let socket = UdpSocket::bind(("0.0.0.0", 0)).ok()?;
+    socket.connect(("192.0.2.1", 9)).ok()?;
+    let ip = socket.local_addr().ok()?.ip();
+    (!ip.is_loopback() && !ip.is_unspecified() && ip.is_ipv4()).then(|| ip.to_string())
+}
+
 pub(crate) fn check_ports_free(ports: &Ports) -> Result<(), String> {
     for port in [ports.game, ports.udp] {
         if UdpSocket::bind(("0.0.0.0", port)).is_err() {
@@ -856,6 +872,22 @@ mod tests {
         fs::write(foreign.join("note.txt"), "x").unwrap();
         assert!(prepare_trial_dir(&foreign, &protected).is_err(), "dossier non vide et inconnu refusé");
         let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn existing_world_is_detected_in_saves_multiplayer() {
+        let root = fixture("world");
+        assert!(!world_exists(&root, "servertest"));
+        let world = root.join("Saves").join("Multiplayer").join("servertest");
+        fs::create_dir_all(&world).unwrap();
+        assert!(!world_exists(&root, "servertest"), "un dossier vide n'est pas un monde");
+        // un cache de client (<ip>_<port>_<hash>) n'est pas le monde du serveur
+        fs::create_dir_all(root.join("Saves").join("Multiplayer").join("servertest_player")).unwrap();
+        assert!(!world_exists(&root, "servertest"));
+        fs::write(world.join("map_meta.bin"), b"x").unwrap();
+        assert!(world_exists(&root, "servertest"));
+        assert!(!world_exists(&root, "autre"));
+        let _ = fs::remove_dir_all(&root);
     }
 
     #[test]
