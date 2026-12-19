@@ -18,6 +18,7 @@ mod solo;
 mod runtime;
 mod server_install;
 mod server_run;
+mod steamcmd;
 
 const APP_ID: &str = "108600";
 const STEAM_API: &str = "https://api.steampowered.com/ISteamRemoteStorage/";
@@ -1266,6 +1267,9 @@ fn server_run_defaults(st: &AppState, profile: &str) -> Value {
 fn server_run_start_sync(app: &AppHandle, st: &AppState, profile: String, memory_mb: u32, mode: String, data_dir: Option<String>) -> R<Value> {
     let runs = app.state::<server_run::ServerRuns>();
     let mode = server_run::RunMode::parse(&mode)?;
+    if steamcmd::is_busy() {
+        return Err("Une installation ou mise à jour SteamCMD est en cours : attends sa fin avant de lancer le serveur.".into());
+    }
     let _claim = runs.claim()?;
 
     let root = server_install_root(st, &profile)?;
@@ -1396,6 +1400,124 @@ async fn server_install_choose(app: AppHandle, profile: String) -> R<Option<Valu
     })
     .await
     .map(Some)
+}
+
+// ---- installation / mise à jour via SteamCMD (issue #3)
+fn steamcmd_protected_paths(st: &AppState) -> Vec<PathBuf> {
+    vec![steamcmd::steamcmd_dir(&st.data_dir), home().join("Zomboid"), st.server_dir()]
+}
+
+fn steamcmd_branch_key(path: &str) -> String {
+    path.trim_end_matches(['\\', '/']).replace('/', "\\").to_lowercase()
+}
+
+fn steamcmd_state_data(st: &AppState, profile: &str) -> R<Value> {
+    local_server_profile_path(st, profile)?;
+    let settings = st.load_json("settings.json");
+    let path = settings
+        .get("serverInstallPaths")
+        .and_then(|paths| paths.get(profile))
+        .and_then(Value::as_str)
+        .map(str::to_string);
+    let build = path.as_deref().and_then(|p| steamcmd::read_installed_build(Path::new(p)));
+    let branch = path
+        .as_deref()
+        .and_then(|p| settings.get("steamcmdBranches")?.get(steamcmd_branch_key(p))?.as_str().map(str::to_string))
+        .filter(|b| steamcmd::valid_branch_name(b))
+        .unwrap_or_else(|| steamcmd::DEFAULT_BRANCH.to_string());
+    Ok(json!({
+        "profile": profile,
+        "busy": steamcmd::is_busy(),
+        "path": path,
+        "branch": branch,
+        "buildId": build.as_ref().map(|b| b.build_id.clone()),
+        "installComplete": build.as_ref().is_some_and(|b| b.state_flags == 4),
+        "steamcmdDir": steamcmd::steamcmd_dir(&st.data_dir),
+    }))
+}
+
+fn steamcmd_emitter(app: &AppHandle) -> impl FnMut(steamcmd::Event) + '_ {
+    move |event| {
+        let _ = match event {
+            steamcmd::Event::Step(text) => app.emit("steamcmd-step", text),
+            steamcmd::Event::Line(text) => app.emit("steamcmd-line", text),
+            steamcmd::Event::Progress(progress) => app.emit("steamcmd-progress", progress),
+            steamcmd::Event::DiskUsage(bytes) => app.emit("steamcmd-disk", bytes),
+        };
+    }
+}
+
+#[tauri::command]
+async fn steamcmd_state(app: AppHandle, profile: String) -> R<Value> {
+    blocking(app, move |st| steamcmd_state_data(st, &profile)).await
+}
+
+#[tauri::command]
+async fn steamcmd_choose_target(app: AppHandle, profile: String) -> R<Option<String>> {
+    let (initial, protected) = blocking(app.clone(), {
+        let profile = profile.clone();
+        move |st| {
+            local_server_profile_path(st, &profile)?;
+            Ok((home(), steamcmd_protected_paths(st)))
+        }
+    })
+    .await?;
+    let picked = app
+        .dialog()
+        .file()
+        .set_title("Choisir le dossier où installer le serveur dédié Project Zomboid")
+        .set_directory(initial)
+        .blocking_pick_folder();
+    let Some(path) = picked.and_then(|file| file.into_path().ok()) else {
+        return Ok(None);
+    };
+    steamcmd::validate_install_target(&path, &protected).map(|p| Some(p.to_string_lossy().to_string()))
+}
+
+#[tauri::command]
+async fn steamcmd_branches(app: AppHandle) -> R<Vec<steamcmd::Branch>> {
+    let handle = app.clone();
+    blocking(app, move |st| {
+        let _guard = steamcmd::OperationGuard::acquire()?;
+        steamcmd::discover_branches(&st.data_dir, &mut steamcmd_emitter(&handle))
+    })
+    .await
+}
+
+#[tauri::command]
+async fn steamcmd_install(app: AppHandle, profile: String, path: String, branch: String, validate: bool) -> R<Value> {
+    let handle = app.clone();
+    blocking(app, move |st| {
+        local_server_profile_path(st, &profile)?;
+        if !steamcmd::valid_branch_name(&branch) {
+            return Err("nom de branche invalide".into());
+        }
+        let _guard = steamcmd::OperationGuard::acquire()?;
+        if handle.state::<server_run::ServerRuns>().is_active() {
+            return Err("Un serveur lancé par l'application est en cours : arrête-le avant d'installer ou de mettre à jour le serveur dédié.".into());
+        }
+        runtime::ensure_server_install_allowed(&runtime::local_server_process_state())?;
+        let target = steamcmd::validate_install_target(Path::new(&path), &steamcmd_protected_paths(st))?;
+        let build = steamcmd::install(&st.data_dir, &target, &branch, validate, &mut steamcmd_emitter(&handle))?;
+
+        let target_text = target.to_string_lossy().to_string();
+        let mut settings = st.load_json("settings.json");
+        set_install_path(&mut settings, &profile, Some(target_text.clone()));
+        if let Some(object) = settings.as_object_mut() {
+            let branches = object.entry("steamcmdBranches").or_insert_with(|| json!({}));
+            if !branches.is_object() {
+                *branches = json!({});
+            }
+            branches[steamcmd_branch_key(&target_text)] = json!(branch);
+        }
+        st.save_json("settings.json", &settings)?;
+
+        let mut state = server_install_state_data(st, &profile)?;
+        state["buildId"] = json!(build.build_id);
+        state["branch"] = json!(branch);
+        Ok(state)
+    })
+    .await
 }
 
 #[tauri::command]
@@ -1567,7 +1689,7 @@ pub fn run() {
         .register_uri_scheme_protocol("poster", |ctx, req| poster_response(ctx.app_handle(), req.uri().path()))
         .invoke_handler(tauri::generate_handler![
             get_state, save, steam, collection, get_conflicts, presets_get, presets_set, backups, restore, open_thing, open_url,
-            choose_server_dir, reset_server_dir, server_install_state, server_install_set, server_install_choose, server_run_start, server_run_state, server_run_admin_password, solo_state, solo_save, servers_get, servers_set, server_query, server_from_log, server_join, server_check_join, ftp_test, ftp_list,
+            choose_server_dir, reset_server_dir, server_install_state, server_install_set, server_install_choose, steamcmd_state, steamcmd_choose_target, steamcmd_branches, steamcmd_install, server_run_start, server_run_state, server_run_admin_password, solo_state, solo_save, servers_get, servers_set, server_query, server_from_log, server_join, server_check_join, ftp_test, ftp_list,
             ftp_pull, ftp_upload, ftp_forget_password, export_ini, update_pending, update_install
         ])
         .run(tauri::generate_context!())

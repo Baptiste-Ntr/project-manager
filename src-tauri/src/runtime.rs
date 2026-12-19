@@ -152,6 +152,21 @@ pub fn ensure_server_write_allowed(state: &RuntimeState, profile: &str) -> Resul
     }
 }
 
+/// Installer ou mettre à jour le serveur dédié (SteamCMD) remplace ses fichiers : refusé si un serveur local
+/// tourne ou si l'état est incertain. Aucun processus n'est jamais arrêté pour forcer l'opération.
+pub fn ensure_server_install_allowed(state: &RuntimeState) -> Result<(), String> {
+    match state {
+        RuntimeState::Stopped => Ok(()),
+        RuntimeState::Running => Err(
+            "Un serveur Project Zomboid local est en cours d’exécution : arrête-le avant d’installer ou de mettre à jour le serveur dédié."
+                .into(),
+        ),
+        RuntimeState::Unknown(reason) => Err(format!(
+            "{reason} L’installation et la mise à jour du serveur dédié sont bloquées par sécurité."
+        )),
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RemoteOperation {
     Save,
@@ -327,6 +342,14 @@ mod tests {
         assert!(ensure_server_write_allowed(&unreadable, "servertest").is_err());
         assert!(ensure_server_write_allowed(&RuntimeState::Running, "servertest").is_err());
         assert!(ensure_server_write_allowed(&RuntimeState::Stopped, "servertest").is_ok());
+    }
+
+    #[test]
+    fn server_install_is_blocked_while_a_server_runs_or_state_is_unknown() {
+        assert!(ensure_server_install_allowed(&RuntimeState::Stopped).is_ok());
+        assert!(ensure_server_install_allowed(&RuntimeState::Running).unwrap_err().contains("en cours"));
+        let unknown = RuntimeState::Unknown("Détection impossible.".into());
+        assert!(ensure_server_install_allowed(&unknown).unwrap_err().contains("bloquées"));
     }
 
     #[test]

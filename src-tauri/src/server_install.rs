@@ -2,7 +2,7 @@ use serde::Serialize;
 use std::fs;
 use std::path::{Component, Path, PathBuf};
 
-const DEDICATED_SERVER_APP_ID: &str = "380870";
+pub(crate) const DEDICATED_SERVER_APP_ID: &str = "380870";
 
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -96,13 +96,21 @@ fn is_single_directory_name(name: &str) -> bool {
 }
 
 #[derive(Debug)]
-enum VdfToken {
+pub(crate) enum VdfToken {
     Quoted(String),
     Open,
     Close,
 }
 
 fn parse_app_manifest(contents: &str) -> Option<(String, String)> {
+    let mut fields = parse_app_state(contents)?;
+    Some((fields.remove("appid")?, fields.remove("installdir")?))
+}
+
+/// Champs de premier niveau de `AppState` dans un `appmanifest_*.acf` (clé en minuscules).
+pub(crate) fn parse_app_state(
+    contents: &str,
+) -> Option<std::collections::HashMap<String, String>> {
     let tokens = tokenize_vdf(contents)?;
     let app_state = tokens
         .iter()
@@ -111,8 +119,7 @@ fn parse_app_manifest(contents: &str) -> Option<(String, String)> {
         return None;
     }
 
-    let mut app_id = None;
-    let mut install_dir = None;
+    let mut fields = std::collections::HashMap::new();
     let mut depth = 1usize;
     let mut index = app_state + 2;
 
@@ -128,11 +135,7 @@ fn parse_app_manifest(contents: &str) -> Option<(String, String)> {
             }
             VdfToken::Quoted(key) if depth == 1 => match tokens.get(index + 1) {
                 Some(VdfToken::Quoted(value)) => {
-                    match key.as_str() {
-                        "appid" => app_id = Some(value.clone()),
-                        "installdir" => install_dir = Some(value.clone()),
-                        _ => {}
-                    }
+                    fields.insert(key.to_lowercase(), value.clone());
                     index += 2;
                 }
                 Some(VdfToken::Open) => {
@@ -145,14 +148,10 @@ fn parse_app_manifest(contents: &str) -> Option<(String, String)> {
         }
     }
 
-    if depth != 0 {
-        return None;
-    }
-
-    Some((app_id?, install_dir?))
+    (depth == 0).then_some(fields)
 }
 
-fn tokenize_vdf(contents: &str) -> Option<Vec<VdfToken>> {
+pub(crate) fn tokenize_vdf(contents: &str) -> Option<Vec<VdfToken>> {
     let mut chars = contents.trim_start_matches('\u{feff}').chars().peekable();
     let mut tokens = Vec::new();
 
