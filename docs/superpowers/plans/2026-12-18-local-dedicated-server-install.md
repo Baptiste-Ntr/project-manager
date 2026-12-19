@@ -51,7 +51,7 @@
 - Exposes `pub(crate) fn discover_candidates(libraries: &[PathBuf]) -> Vec<InstallationCandidate>`.
 - Consumes Steam-library paths supplied by the existing `steam_libraries()` helper; tests pass explicit temporary library paths and do not read the user's registry.
 
-- [ ] **Step 1: Add failing validation and manifest tests** in `server_install.rs`. Use a fixture helper that creates only the named files/directories under a unique `std::env::temp_dir()` path and removes it after each test.
+- [ ] **Step 1: Add failing validation and manifest tests** in `server_install.rs`. Register the module with `mod server_install;` in `src-tauri/src/lib.rs` before running the targeted test so Cargo compiles these tests while the production functions are still missing. Use a fixture helper that creates only the named files/directories under a unique `std::env::temp_dir()` path and removes it after each test.
 
 ```rust
 #[cfg(test)]
