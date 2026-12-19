@@ -1,5 +1,4 @@
 use serde::Serialize;
-use std::ffi::OsString;
 use std::fs;
 use std::path::{Component, Path, PathBuf};
 
@@ -20,12 +19,6 @@ pub(crate) struct InstallationCandidate {
     pub(crate) missing: Vec<String>,
 }
 
-pub(crate) struct LaunchSpec {
-    pub(crate) current_dir: PathBuf,
-    pub(crate) command: OsString,
-    pub(crate) args: Vec<OsString>,
-}
-
 pub(crate) fn validate_installation(root: &Path) -> InstallationValidation {
     let markers = [
         ("StartServer64.bat", root.join("StartServer64.bat"), false),
@@ -35,7 +28,8 @@ pub(crate) fn validate_installation(root: &Path) -> InstallationValidation {
             false,
         ),
         ("java", root.join("java"), true),
-        ("natives\\win64", root.join("natives").join("win64"), true),
+        // les bibliothèques natives sont à plat dans `natives` (Build 42) ou dans `natives\win64` (anciennes versions)
+        ("natives", root.join("natives"), true),
     ];
 
     let missing: Vec<String> = markers
@@ -87,54 +81,6 @@ pub(crate) fn discover_candidates(libraries: &[PathBuf]) -> Vec<InstallationCand
     }
 
     candidates
-}
-
-pub(crate) fn launch_spec(root: &Path, profile: &str) -> Result<LaunchSpec, String> {
-    if !crate::valid_local_profile_name(profile) {
-        return Err("profil local invalide".into());
-    }
-
-    let validation = validate_installation(root);
-    if !validation.valid {
-        return Err(format!(
-            "installation incomplète : {}",
-            validation.missing.join(", ")
-        ));
-    }
-
-    Ok(LaunchSpec {
-        current_dir: root.to_path_buf(),
-        command: OsString::from("cmd.exe"),
-        args: [
-            "/D",
-            "/S",
-            "/C",
-            &format!("\"StartServer64.bat\" -servername \"{profile}\""),
-        ]
-        .into_iter()
-        .map(OsString::from)
-        .collect(),
-    })
-}
-
-pub(crate) fn spawn_server(spec: &LaunchSpec) -> Result<(), String> {
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        std::process::Command::new(&spec.command)
-            .args(&spec.args)
-            .current_dir(&spec.current_dir)
-            .creation_flags(0x0000_0010)
-            .spawn()
-            .map(|_| ())
-            .map_err(|error| format!("impossible de lancer le serveur dédié : {error}"))
-    }
-
-    #[cfg(not(windows))]
-    {
-        let _ = spec;
-        Err("le lancement du serveur dédié est disponible uniquement sous Windows".into())
-    }
 }
 
 fn is_single_directory_name(name: &str) -> bool {
@@ -295,12 +241,28 @@ mod tests {
             "StartServer64.bat",
             "jre64/bin/java.exe",
             "java/example.jar",
-            "natives/win64/example.dll",
+            "natives/example.dll",
         ] {
             let file = root.join(relative);
             fs::create_dir_all(file.parent().unwrap()).unwrap();
             fs::write(file, b"fixture").unwrap();
         }
+    }
+
+    #[test]
+    fn validation_accepts_flat_and_legacy_natives_layouts() {
+        let flat = fixture_dir("pzmm-flat-natives");
+        write_complete_install(&flat);
+        assert!(validate_installation(&flat).valid, "Build 42 : DLL à plat dans natives");
+        let legacy = fixture_dir("pzmm-legacy-natives");
+        write_complete_install(&legacy);
+        fs::remove_dir_all(legacy.join("natives")).unwrap();
+        fs::create_dir_all(legacy.join("natives").join("win64")).unwrap();
+        assert!(validate_installation(&legacy).valid, "anciennes versions : natives\\win64");
+        fs::remove_dir_all(legacy.join("natives")).unwrap();
+        assert_eq!(validate_installation(&legacy).missing, vec!["natives".to_string()]);
+        remove_fixture(&flat);
+        remove_fixture(&legacy);
     }
 
     #[test]
@@ -314,7 +276,7 @@ mod tests {
                 "StartServer64.bat".to_string(),
                 "jre64\\bin\\java.exe".to_string(),
                 "java".to_string(),
-                "natives\\win64".to_string()
+                "natives".to_string()
             ]
         );
         remove_fixture(&root);
@@ -411,35 +373,5 @@ mod tests {
         write_complete_install(&install);
         assert!(validate_installation(&install).valid);
         remove_fixture(&install);
-    }
-
-    #[test]
-    fn launch_spec_uses_install_directory_and_exact_profile() {
-        let root = fixture_dir("PZ Server");
-        write_complete_install(&root);
-        let spec = launch_spec(&root, "My Server").unwrap();
-        assert_eq!(spec.current_dir, root);
-        assert_eq!(spec.command, std::ffi::OsString::from("cmd.exe"));
-        assert_eq!(spec.args[0], std::ffi::OsString::from("/D"));
-        assert_eq!(spec.args[1], std::ffi::OsString::from("/S"));
-        assert_eq!(spec.args[2], std::ffi::OsString::from("/C"));
-        assert_eq!(
-            spec.args[3],
-            std::ffi::OsString::from("\"StartServer64.bat\" -servername \"My Server\"")
-        );
-        assert!(!spec
-            .args
-            .iter()
-            .any(|arg| arg.to_string_lossy().starts_with("steam://")));
-        remove_fixture(&root);
-    }
-
-    #[test]
-    fn launch_spec_rejects_incomplete_install_and_unsafe_profile() {
-        let root = fixture_dir("incomplete-launch-install");
-        assert!(launch_spec(&root, "My Server").is_err());
-        write_complete_install(&root);
-        assert!(launch_spec(&root, "../world").is_err());
-        remove_fixture(&root);
     }
 }

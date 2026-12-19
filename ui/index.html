@@ -388,6 +388,26 @@ aside.detail #p-detail{display:flex}
   .siacts .btn.primary{min-width:0}
   .cand .btn{flex:1 1 100%;justify-content:center}
 }
+.srrun{display:flex;flex-direction:column;gap:8px;margin:2px 0 10px;padding-top:10px;border-top:1px solid var(--line)}
+.srrun[hidden]{display:none}
+.srhead{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap}
+.srhead b{font-family:var(--head);font-size:13.5px}
+.srhead .srmeta{font-size:12px;color:var(--muted);min-width:0;overflow-wrap:anywhere}
+.srpw{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.srpw[hidden]{display:none}
+.srpw label{font-size:12.5px;color:var(--text)}
+.srpw .field{max-width:260px}
+.srlog{height:260px;overflow:auto;background:#0e100d;border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:12px/1.45 Consolas,monospace;color:#cfd2c2;resize:vertical;min-height:90px}
+.srlog .logline{white-space:pre-wrap;overflow-wrap:anywhere}
+.srlog .logline.err{color:#ffb3a3}
+.sihint.srfail{font-size:13px;color:#f3cfc6;background:#2e1d17;border:1px solid #6a2e21;border-radius:8px;padding:8px 10px}
+.srlog .logline.app{color:#a9d6ef;font-style:italic}
+.srlog:empty::before{content:"Aucun message pour l'instant.";color:var(--muted)}
+.srform{display:flex;gap:8px 14px;flex-wrap:wrap;align-items:flex-end}
+.srform label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
+.srform .field{height:34px;font-size:13px}
+.srform .srmem{width:120px}
+.srform .srdir{min-width:240px;flex:1 1 240px}
 @media (prefers-reduced-motion:reduce){ .sispin{animation:none;border-right-color:currentColor;opacity:.6} }
 </style>
 </head>
@@ -450,9 +470,19 @@ aside.detail #p-detail{display:flex}
         <button class="btn small ghost" id="siRefresh" type="button" title="Relire l'état de l'installation pour ce profil">↻ Actualiser</button>
       </div>
       <div id="siBody" class="sibody"></div>
+      <div id="srRun" class="srrun" hidden>
+        <div class="srhead"><b>Serveur lancé par l'application</b><span id="srPill" class="pill"></span><span id="srMeta" class="srmeta"></span></div>
+        <p id="srNote" class="sihint"></p>
+        <div id="srPwRow" class="srpw" hidden>
+          <label for="srPw">Mot de passe du compte administrateur (premier démarrage)</label>
+          <input class="field" id="srPw" type="password" autocomplete="off" maxlength="128">
+          <button class="btn small primary" id="srPwSend" type="button">Envoyer au serveur</button>
+        </div>
+        <div id="srLog" class="srlog" role="log" aria-label="Journal du serveur" aria-live="off" tabindex="0"></div>
+      </div>
       <div id="siStatus" class="simsg info" role="status" aria-live="polite" aria-atomic="true"></div>
       <div id="siAlert" class="simsg err" role="alert" aria-live="assertive" aria-atomic="true"></div>
-      <p class="sihint">La détection de l'installation est en lecture seule : elle ne modifie rien. Lancer le serveur est une action explicite de ta part : le serveur peut ensuite créer ou mettre à jour ses fichiers habituels dans <code>Zomboid</code>.</p>
+      <p class="sihint">La détection de l'installation est en lecture seule : elle ne modifie rien. Lancer le serveur est une action explicite de ta part : en mode « serveur réel », il peut ensuite créer ou mettre à jour ses fichiers habituels dans <code>Zomboid</code> ; un « essai isolé » n'y touche jamais.</p>
     </section>
     <div class="bulk" id="bulk"></div>
     <div id="grid"></div>
@@ -511,9 +541,9 @@ function imgStyle(u){
 }
 // journal (console serveur) : une ligne = un nœud texte, bornée en nombre et en longueur, jamais du HTML
 const LOG_MAX_LINES = 2000, LOG_MAX_LINE_LENGTH = 4000;
-function appendLogLine(el, text, maxLines = LOG_MAX_LINES){
+function appendLogLine(el, text, maxLines = LOG_MAX_LINES, stream = ""){
   const row = document.createElement("div");
-  row.className = "logline";
+  row.className = stream === "err" || stream === "app" ? "logline " + stream : "logline";
   row.textContent = String(text ?? "").replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, "").slice(0, LOG_MAX_LINE_LENGTH);
   el.appendChild(row);
   while(el.childElementCount > maxLines) el.firstElementChild.remove();
@@ -1435,8 +1465,16 @@ document.addEventListener("keydown", e => {
 // avertit à la fermeture de la fenêtre s'il reste des modifications non enregistrées
 const appWin = window.__TAURI__.window.getCurrentWindow();
 appWin.onCloseRequested(async e => {
-  if(!S || mode === "servers" || !dirty()) return;
+  const server = await activeServerRun();
+  const unsaved = !!S && mode !== "servers" && dirty();
+  if(!server && !unsaved) return;
   e.preventDefault();
+  // le serveur lancé par l'application n'est jamais arrêté de force : on le dit, et l'utilisateur choisit
+  if(server && await dialog("Un serveur dédié tourne encore",
+      `<p>Le serveur du profil « <b>${esc(server.profile)}</b> » a été lancé par l'application.</p>
+       <p>Si tu quittes, <b>il n'est pas arrêté</b> : il continue de tourner, mais l'application ne pourra plus afficher ses journaux ni lui envoyer de commande. Ne le coupe pas de force (risque de perte de progression) : l'arrêt propre depuis l'application n'est pas encore disponible.</p>`,
+      [["Rester dans l'application", null, true], ["Quitter, serveur laissé en marche", "quit"]]) !== "quit") return;
+  if(!unsaved){ appWin.destroy(); return; }
   const r = await dialog("Quitter sans enregistrer ?", "Des modifications ne sont pas enregistrées.", [["Rester", null], ["Enregistrer", "save", true], ["Quitter sans enregistrer", "quit"]]);
   if(r === "quit") appWin.destroy();
   else if(r === "save"){ await doSave().catch(err => toast(err.message)); if(!dirty()) appWin.destroy(); }
@@ -1512,7 +1550,7 @@ function resetServerInstall(){
   si = null; siProfile = null; siLoading = false; siBusy = null;
   siFocus = null; siRestorePending = false;
   clearSiMsg();
-  renderServerInstall();
+  renderServerInstall(); renderServerRun();
 }
 async function loadServerInstall(profile){
   if(mode !== "server" || !S || !profile || String(profile).startsWith("ftp:")){ resetServerInstall(); return; }
@@ -1522,16 +1560,103 @@ async function loadServerInstall(profile){
   clearSiMsg();
   renderServerInstall();
   try{
-    const r = await invoke("server_install_state", {profile});
+    const [r] = await Promise.all([invoke("server_install_state", {profile}), loadServerRun(profile)]);
     if(seq !== siSeq || !siMatches(profile)) return;
     si = siNormalize(r, profile); siLoading = false;
-    renderServerInstall();
+    renderServerInstall(); renderServerRun();
   }catch(err){
     if(seq !== siSeq || !siMatches(profile)) return;
     siLoading = false; si = null;
     setSiError("Impossible de vérifier l'installation du serveur dédié : " + siErrText(err));
     renderServerInstall();
   }
+}
+
+// ---- démarrage du serveur local et journaux (moteur : server_run.rs)
+let sr = null, srDefaults = null, srSeq = 0;
+const srForm = {memory: null, mode: "trial", dir: ""};
+const SR_STATE = {starting:["info","Démarrage…"], running:["ok","En cours"], stopped:["","Arrêté"], failed:["bad","Échec"]};
+const srActive = r => !!r && (r.state === "starting" || r.state === "running");
+function appendServerLogLines(lines){
+  const el = $("#srLog"); if(!el || !Array.isArray(lines)) return;
+  const near = el.scrollHeight - el.scrollTop - el.clientHeight < 48;
+  for(const l of lines){
+    if(!l || !Number.isInteger(l.seq) || l.seq <= srSeq) continue;
+    srSeq = l.seq;
+    appendLogLine(el, l.text, LOG_MAX_LINES, l.stream);
+  }
+  if(near) el.scrollTop = el.scrollHeight;
+}
+function setServerRun(run){
+  sr = {...run}; delete sr.logs; delete sr.lines;
+  srSeq = 0; $("#srLog").textContent = "";
+  appendServerLogLines(run.logs);
+}
+function renderServerRun(){
+  const box = $("#srRun");
+  const mine = !!sr && !!siProfile && sr.profile === siProfile;
+  box.hidden = !(sr && siProfile && siMatches(siProfile) && (mine || srActive(sr)));
+  if(box.hidden) return;
+  const pill = $("#srPill");
+  const [tone, text] = sr.awaitingPassword ? ["warn", "Mot de passe administrateur requis"] : (SR_STATE[sr.state] || ["", String(sr.state)]);
+  pill.className = "pill " + tone;
+  pill.textContent = text;
+  const meta = [`profil « ${sr.profile} »`, sr.mode === "trial" ? "essai isolé" : "profil réel", `${sr.memoryMb} Mo`, sr.pid ? `PID ${sr.pid}` : ""].filter(Boolean);
+  $("#srMeta").textContent = meta.join(" · ");
+  const note = [];
+  if(!mine) note.push(`Ce serveur appartient au profil « ${sr.profile} » : un seul serveur à la fois peut être lancé par l'application.`);
+  if(sr.mode === "trial") note.push(`Données de l'essai : ${sr.dataDir || "?"}${sr.trialPassword ? ` · mot de passe administrateur de l'essai : ${sr.trialPassword}` : ""}.`);
+  else note.push("Profil réel : le serveur utilise tes fichiers habituels dans Zomboid.");
+  if(srActive(sr)) note.push("Le serveur est lié à l'application. Si tu fermes l'application, il continue de tourner (il n'est jamais arrêté de force), mais ses journaux ne s'afficheront plus ici. L'arrêt propre depuis l'application n'est pas encore disponible.");
+  else if(sr.state === "failed") note.unshift(sr.reason || "Le serveur s'est arrêté en erreur.");
+  else if(sr.state === "stopped") note.push(`Le serveur s'est arrêté${sr.exitCode != null ? ` (code ${sr.exitCode})` : ""}.`);
+  $("#srNote").textContent = note.join(" ");
+  $("#srNote").className = "sihint" + (sr.state === "failed" ? " srfail" : "");
+  $("#srPwRow").hidden = !sr.awaitingPassword;
+}
+function onServerRun(p){
+  if(!p || typeof p !== "object" || !Number.isInteger(p.id)) return;
+  if(sr && p.id < sr.id) return;
+  const was = srActive(sr);
+  if(!sr || sr.id !== p.id){ sr = {id: p.id}; srSeq = 0; $("#srLog").textContent = ""; }
+  const {lines, ...rest} = p;
+  sr = {...sr, ...rest};
+  appendServerLogLines(lines);
+  renderServerRun();
+  if(was !== srActive(sr)) renderServerInstall();
+}
+async function loadServerRun(profile){
+  try{
+    const r = await invoke("server_run_state", {profile});
+    srDefaults = r?.defaults || null;
+    if(r?.run) setServerRun(r.run);
+    renderServerRun();
+  }catch{ /* l'état du lancement est facultatif : le panneau reste utilisable */ }
+}
+async function activeServerRun(){
+  try{ const r = await invoke("server_run_state", {profile: null}); return srActive(r?.run) ? r.run : null; }
+  catch{ return null; }
+}
+async function srSendPassword(){
+  const input = $("#srPw"); if(!input.value) return;
+  try{ await invoke("server_run_admin_password", {password: input.value}); input.value = ""; toast("Mot de passe envoyé au serveur"); }
+  catch(err){ toast(siErrText(err)); }
+}
+$("#srPwSend").addEventListener("click", srSendPassword);
+$("#srPw").addEventListener("keydown", e => { if(e.key === "Enter"){ e.preventDefault(); srSendPassword(); } });
+function srFormHtml(){
+  const lim = srDefaults?.memory || {min:1024, max:65536, default:4096};
+  const mem = srForm.memory ?? lim.default;
+  const trial = srForm.mode === "trial";
+  const busy = !!(siLoading || siBusy) || srActive(sr);
+  return `<div class="srform">
+    <label>Mémoire (Mo)<input class="field srmem" id="srMem" type="number" min="${esc(lim.min)}" max="${esc(lim.max)}" step="256" value="${esc(mem)}" ${busy ? "disabled" : ""}></label>
+    <label>Mode<select class="field" id="srMode" ${busy ? "disabled" : ""}>
+      <option value="trial" ${trial ? "selected" : ""}>Essai isolé (monde jetable, hors de Zomboid)</option>
+      <option value="real" ${trial ? "" : "selected"}>Serveur réel (fichiers habituels dans Zomboid)</option>
+    </select></label>
+    ${trial ? `<label class="srdir">Dossier de l'essai (vide = dossier par défaut de l'application)<input class="field srdir" id="srDir" type="text" value="${esc(srForm.dir)}" placeholder="${esc(srDefaults?.defaultTrialDir || "")}" ${busy ? "disabled" : ""}></label>` : ""}
+  </div>`;
 }
 
 function siStateHtml(){
@@ -1553,17 +1678,19 @@ function siStateHtml(){
 }
 function siActionsHtml(){
   const busy = !!(siLoading || siBusy);
-  const launchOk = !!si && si.state === "detected" && !busy;
+  const running = srActive(sr);
+  const launchOk = !!si && si.state === "detected" && !busy && !running;
   const launchLabel = siBusy === "launch" ? `<span class="sispin" aria-hidden="true"></span>Lancement…` : `${SI_PLAY}Lancer le serveur`;
   const launchTitle = launchOk
-    ? `Lancer StartServer64.bat pour le profil « ${siProfile} ». Le serveur peut créer ou mettre à jour ses fichiers habituels dans Zomboid.`
+    ? `Lance le Java de l'installation directement (sans Steam) pour le profil « ${siProfile} », avec la mémoire et le mode choisis.`
+    : running ? "Un serveur lancé par l'application est déjà en cours."
     : si && si.state === "invalid" ? "Lancement indisponible : l'installation associée est incomplète."
     : si && si.state === "notInstalled" ? "Lancement indisponible : aucune installation n'est associée à ce profil."
     : "Lancement indisponible tant que l'état de l'installation n'est pas vérifié.";
   const chooseLabel = siBusy === "choose" ? `<span class="sispin" aria-hidden="true"></span>Ouverture du sélecteur…` : si?.path ? "Changer de dossier…" : "Choisir un dossier…";
   const chooseTitle = "Choisir le dossier d'installation du serveur dédié sur ce PC (dossier Steam ou SteamCMD). Ce n'est pas le dossier des fichiers .ini.";
   const clearLabel = siBusy === "clear" ? `<span class="sispin" aria-hidden="true"></span>Dissociation…` : "Dissocier";
-  return `<div class="siacts">
+  return srFormHtml() + `<div class="siacts">
     <button class="btn primary" id="siLaunch" type="button" ${launchOk ? "" : "disabled"} title="${esc(launchTitle)}">${launchLabel}</button>
     <button class="btn" id="siChoose" type="button" ${busy ? "disabled" : ""} title="${esc(chooseTitle)}">${chooseLabel}</button>
     ${si?.path ? `<button class="btn danger" id="siClear" type="button" ${busy ? "disabled" : ""} title="Retirer l'association pour ce profil ; les fichiers du serveur ne sont pas supprimés">${clearLabel}</button>` : ""}
@@ -1721,13 +1848,16 @@ async function siLaunch(){
     renderServerInstall(); return;
   }
   const profile = siProfile, seq = siSeq;
+  const memory = Number(srForm.memory ?? srDefaults?.memory?.default ?? 4096);
+  const trial = srForm.mode === "trial";
   siBusy = "launch"; clearSiMsg(); renderServerInstall();
   try{
-    await invoke("server_install_launch", {profile});
+    const run = await invoke("server_run_start", {profile, memoryMb: memory, mode: srForm.mode, dataDir: trial ? (srForm.dir.trim() || null) : null});
+    setServerRun(run);
     if(seq !== siSeq || !siMatches(profile)) return;
     siBusy = null;
-    setSiStatus(`Serveur lancé pour « ${profile} ». Il peut créer ou mettre à jour ses fichiers habituels dans Zomboid.`, "ok");
-    renderServerInstall();
+    setSiStatus(trial ? `Essai lancé pour « ${profile} » : le serveur démarre, les journaux s'affichent ci-dessous.` : `Serveur lancé pour « ${profile} » : les journaux s'affichent ci-dessous.`, "ok");
+    renderServerRun(); renderServerInstall();
   }catch(err){
     if(seq !== siSeq || !siMatches(profile)) return;
     siBusy = null;
@@ -1740,6 +1870,13 @@ $("#siPanel").addEventListener("focusin", e => {
   const t = e.target.closest?.("button"); if(!t || !$("#siPanel").contains(t)) return;
   if(t.id) siFocus = {id: t.id};
   else if(t.dataset.siLink != null) siFocus = {link: t.dataset.siLink};
+});
+$("#siPanel").addEventListener("input", e => {
+  if(e.target.id === "srMem"){ const n = Number.parseInt(e.target.value, 10); srForm.memory = Number.isFinite(n) ? n : null; }
+  else if(e.target.id === "srDir") srForm.dir = e.target.value;
+});
+$("#siPanel").addEventListener("change", e => {
+  if(e.target.id === "srMode"){ srForm.mode = e.target.value === "real" ? "real" : "trial"; renderServerInstall(); }
 });
 $("#siPanel").addEventListener("click", e => {
   const b = e.target.closest("button"); if(!b || b.disabled) return;
@@ -2152,9 +2289,10 @@ let updateAsked = false;
 async function onUpdateReady(version){
   if(!version || updateAsked) return;
   updateAsked = true;
-  const busy = S && mode !== "servers" && dirty();
+  const server = await activeServerRun();
+  const busy = (S && mode !== "servers" && dirty()) || server;
   if(busy && !await dialog("Mise à jour disponible",
-      `Project Manager ${esc(version)} est prêt. L'installation redémarre l'app : les modifications non enregistrées seront perdues.`,
+      `Project Manager ${esc(version)} est prêt. L'installation redémarre l'app :${S && mode !== "servers" && dirty() ? " les modifications non enregistrées seront perdues." : ""}${server ? ` le serveur lancé par l'application (profil « ${esc(server.profile)} ») continuera de tourner, mais ses journaux ne s'afficheront plus ici.` : ""}`,
       [["Plus tard", null], ["Installer maintenant", true, true]])){
     toast("La mise à jour sera installée au prochain lancement");
     return;
@@ -2163,6 +2301,7 @@ async function onUpdateReady(version){
   setTimeout(() => invoke("update_install").catch(err => toast("Mise à jour impossible : " + err)), 1200);
 }
 window.__TAURI__.event.listen("update-ready", e => onUpdateReady(e.payload));
+window.__TAURI__.event.listen("server-run", e => onServerRun(e.payload));
 invoke("update_pending").then(onUpdateReady).catch(() => {});
 </script>
 </body>

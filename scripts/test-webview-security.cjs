@@ -101,8 +101,13 @@ test("appendLogLine rend le texte, borne les lignes et nettoie les caractères d
   const append = make(document);
   append(el, `<img src=x onerror=alert(1)>\u0000\u001b[31m`);
   assert.equal(rows[0].textContent, "<img src=x onerror=alert(1)>[31m", "le texte est conservé tel quel, comme texte");
+  append(el, "ligne d'erreur", 5, "err");
+  assert.equal(rows.at(-1).className, "logline err");
+  append(el, "inconnu", 5, "<img src=x onerror=alert(1)>");
+  assert.equal(rows.at(-1).className, "logline", "le flux ne peut pas injecter de classe arbitraire");
+  rows.length = 0;
   append(el, "x".repeat(10000));
-  assert.equal(rows[1].textContent.length, 4000);
+  assert.equal(rows[0].textContent.length, 4000);
   for (let i = 0; i < 20; i++) append(el, `ligne ${i}`, 5);
   assert.equal(rows.length, 5);
   assert.equal(rows.at(-1).textContent, "ligne 19");
@@ -129,4 +134,9 @@ test("la CSP est active et sans exécution inline ni eval", () => {
 test("les permissions Tauri exposées à l'interface sont limitées au besoin", () => {
   assert.ok(!caps.permissions.includes("core:default"), "core:default est trop large");
   assert.deepEqual([...caps.permissions].sort(), ["core:event:allow-listen", "core:event:allow-unlisten", "core:window:allow-destroy"]);
+});
+
+test("le panneau du serveur local n'affiche rien par innerHTML : journaux et notes passent par textContent", () => {
+  assert.ok(!/#sr(Log|Note|Meta|Pill|Pw)"\)\.(innerHTML|outerHTML|insertAdjacentHTML)/.test(html), "journal ou note du serveur rendu en HTML");
+  assert.ok(/appendLogLine\(el, l\.text, LOG_MAX_LINES, l\.stream\)/.test(html), "les lignes du serveur doivent passer par appendLogLine");
 });
