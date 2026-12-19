@@ -90,7 +90,7 @@ header{flex-wrap:nowrap} header .btn{padding:6px 10px}
 .status{font-size:var(--fs-1);color:var(--muted);white-space:nowrap} .status.dirty{color:var(--warn)}
 main{display:grid;grid-template-columns:1fr 400px;min-height:0}
 #gridwrap{overflow:auto;min-height:0}
-.bulk{display:none;align-items:center;gap:8px;padding:8px 16px 0;font-size:var(--fs-2);color:var(--muted)} .bulk.show{display:flex}
+.bulk{display:none;align-items:center;gap:8px;padding:8px 16px 0;font-size:var(--fs-2);color:var(--muted)} .bulk.show{display:flex;flex-wrap:wrap}
 #grid{padding:14px 16px 24px;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;align-content:start;grid-auto-rows:max-content}
 #grid.list{grid-template-columns:1fr;gap:4px}
 .card{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:var(--r2);display:flex;flex-direction:column;overflow:hidden;transition:border-color .15s,transform .15s}
@@ -258,6 +258,7 @@ details.raw table{border-collapse:collapse;margin-top:6px;width:100%} details.ra
 .rail-dot.warn{background:var(--st-starting)}
 .rail-item[data-draft]::after{content:"";position:absolute;top:6px;left:16px;width:9px;height:9px;border-radius:50%;background:var(--info);border:2px solid var(--s0)}
 .rail .spacer{flex:1}
+.bulknote{color:var(--text-3)} .bulkres{color:var(--text);font-weight:600}
 .revbtn{display:inline-flex;align-items:center;gap:var(--sp-2);height:var(--h-ctl);padding:0 var(--sp-3);border-radius:var(--r1);border:1px solid var(--line);background:var(--s2);color:var(--text-2);font-size:var(--fs-2);font-weight:600;white-space:nowrap}
 .revbtn::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor;flex:none}
 .revbtn:hover{background:var(--s3)} .revbtn.ok{color:var(--accent)} .revbtn.warn{color:var(--warn);background:var(--warn-bg)} .revbtn.bad{color:var(--bad);background:var(--bad-bg)}
@@ -1102,10 +1103,15 @@ function render(){
   const bulkIds = getBulkModIds(list, installedIds);
   const offN = bulkIds.filter(id=>!enabled.has(id)).length;
   const onN = bulkIds.filter(id=>enabled.has(id)).length;
-  $("#bulk").className = "bulk" + (narrowed ? " show" : "");
-  $("#bulk").innerHTML = narrowed ? `${list.length} item(s) affiché(s) ·
+  // les mods non installés de la liste ne sont jamais touchés ; le résultat de la dernière action groupée reste visible tant que la liste n'a pas changé
+  const unknownN = order.filter(id => !installedIds.has(id)).length;
+  const bulkRes = bulkNote && bulkNote.snap === snapshot() ? bulkNote.text : "";
+  $("#bulk").className = "bulk" + (narrowed || bulkRes ? " show" : "");
+  $("#bulk").innerHTML = (narrowed ? `${list.length} item(s) affiché(s) ·
     <button class="btn small" data-act="bulkOn" ${offN?"":"disabled"}>Activer les ${offN} mods affichés</button>
-    <button class="btn small" data-act="bulkOff" ${onN?"":"disabled"}>Désactiver les ${onN} mods affichés</button>` : "";
+    <button class="btn small" data-act="bulkOff" ${onN?"":"disabled"}>Désactiver les ${onN} mods affichés</button>
+    ${unknownN ? `<span class="bulknote">${unknownN} mod${unknownN>1?"s":""} non installé${unknownN>1?"s":""} de ta liste ne ${unknownN>1?"sont":"est"} pas touché${unknownN>1?"s":""}.</span>` : ""}` : "")
+    + (bulkRes ? `<span class="bulkres" role="status">${esc(bulkRes)}</span>` : "");
 
   // stats
   const activeItems = rows.filter(r=>r.on || keep.has(r.it.wid));
@@ -1132,6 +1138,24 @@ function render(){
   $("#undo").hidden = $("#redo").hidden = !(d || history.length || future.length);
   $("#undo").disabled = !history.length; $("#redo").disabled = !future.length;
   renderApplyBar();
+}
+
+let bulkNote = null;
+// résultat d'une action groupée, dit en clair (pur : testé dans test-mod-ui-state.cjs)
+function describeBulkResult(act, requested, before, after){
+  const had = new Set(before), has = new Set(after), asked = new Set(requested), s = n => n > 1 ? "s" : "";
+  const parts = [];
+  if(act === "bulkOn"){
+    const added = after.filter(id => !had.has(id));
+    const extra = added.filter(id => !asked.has(id)).length;
+    parts.push(`${added.length} mod${s(added.length)} activé${s(added.length)}` + (extra ? ` (dont ${extra} dépendance${s(extra)} hors des mods affichés)` : ""));
+    if(before.filter(id => has.has(id)).join("|") !== after.filter(id => had.has(id)).join("|")) parts.push("ordre de chargement réorganisé");
+  }else{
+    const removed = before.filter(id => !has.has(id)).length;
+    parts.push(`${removed} mod${s(removed)} désactivé${s(removed)}`);
+  }
+  parts.push(`${after.length} mod${s(after.length)} actif${s(after.length)} au total`);
+  return parts.join(" · ");
 }
 
 function savedModIds(){
@@ -1661,8 +1685,10 @@ document.addEventListener("click", async e => {
     case "bulkOn": case "bulkOff": {
       const displayedRows = [...document.querySelectorAll("#grid .card")].map(card => ({it:itemById(card.dataset.wid)})).filter(row => row.it);
       const ids = getBulkModIds(displayedRows, new Set(Object.keys(modIndex)));
+      const before = order.slice();
       mutate(() => { ids.forEach(m => act==="bulkOn" ? enableWithDeps(m) : disableMod(m)); if(act==="bulkOn") sortByDeps(); });
-      toast(act==="bulkOn" ? "Mods affichés activés" : "Mods affichés désactivés"); break;
+      bulkNote = {text: describeBulkResult(act, ids, before, order), snap: snapshot()};
+      render(); toast(bulkNote.text); break;
     }
   }
 });

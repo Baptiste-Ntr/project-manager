@@ -24,6 +24,7 @@ const routeFor = extractFunction("routeFor", pagesLine[0]);
 const pageForMode = extractFunction("pageForMode");
 const summarizeChanges = extractFunction("summarizeChanges");
 const checkSummary = extractFunction("checkSummary");
+const describeBulkResult = extractFunction("describeBulkResult");
 
 const sets = (current, saved, installed) => [
   new Set(current),
@@ -226,4 +227,11 @@ test("le résumé « À vérifier » ne promet rien : aucun problème détecté 
   assert.deepEqual(checkSummary([]), { tone: "ok", n: 0, text: "Aucun problème détecté" });
   assert.deepEqual(checkSummary([{ sev: "warn" }]), { tone: "warn", n: 1, text: "1 point à voir" });
   assert.deepEqual(checkSummary([{ sev: "warn" }, { sev: "bad" }]), { tone: "bad", n: 2, text: "2 points à voir" });
+});
+
+test("une action groupée annonce son résultat : mods changés, dépendances hors filtre, ordre, total", () => {
+  assert.equal(describeBulkResult("bulkOn", ["b"], ["a"], ["a", "b"]), "1 mod activé · 2 mods actifs au total");
+  assert.equal(describeBulkResult("bulkOn", ["b"], ["a"], ["a", "dep", "b"]), "2 mods activés (dont 1 dépendance hors des mods affichés) · 3 mods actifs au total");
+  assert.equal(describeBulkResult("bulkOn", ["b"], ["x", "a"], ["a", "x", "b"]), "1 mod activé · ordre de chargement réorganisé · 3 mods actifs au total");
+  assert.equal(describeBulkResult("bulkOff", ["a", "b"], ["a", "b", "inconnu"], ["inconnu"]), "2 mods désactivés · 1 mod actif au total");
 });
