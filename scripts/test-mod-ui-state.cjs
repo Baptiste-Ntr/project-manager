@@ -14,6 +14,10 @@ const getModState = extractFunction("getModState");
 const renderModState = extractFunction("renderModState");
 const renderMissingModState = extractFunction("renderMissingModState");
 const parseSavedModIds = extractFunction("parseSavedModIds");
+const getBulkModIds = extractFunction("getBulkModIds");
+const captureMutationFocus = extractFunction("captureMutationFocus");
+const restoreMutationFocus = extractFunction("restoreMutationFocus");
+const isTextEditingControl = extractFunction("isTextEditingControl");
 
 const sets = (current, saved, installed) => [
   new Set(current),
@@ -89,3 +93,100 @@ test("saved mod IDs parse from the loaded snapshot and malformed snapshots fall 
   assert.deepEqual([...parseSavedModIds(JSON.stringify([null]))], []);
 });
 
+test("bulk actions include every installed mod in displayed items, but not filtered-out items", () => {
+  const rows = [
+    { it: { mods: [{ id: "visible-a" }, { id: "visible-b" }, { id: "missing-id" }] } },
+    { it: { mods: [{ id: "visible-b" }, { id: "visible-c" }] } },
+  ];
+  const installed = new Set(["visible-a", "visible-b", "visible-c"]);
+  assert.deepEqual(getBulkModIds(rows, installed), ["visible-a", "visible-b", "visible-c"]);
+});
+
+function fakeControl(tagName, dataset = {}, { disabled = false, visible = true } = {}) {
+  return {
+    tagName: tagName.toUpperCase(),
+    dataset,
+    disabled,
+    visible,
+    focusCalls: 0,
+    matches(selector) {
+      return selector.split(",").some(entry => entry.trim() === this.tagName.toLowerCase());
+    },
+    getClientRects() { return this.visible ? [{}] : []; },
+    focus() { this.focusCalls++; },
+  };
+}
+
+function fakeArea(controls = []) {
+  return {
+    controls,
+    contains(control) { return controls.includes(control); },
+    querySelectorAll() { return controls; },
+  };
+}
+
+function fakeDocument(areas, search = fakeControl("input", { search: "" })) {
+  return {
+    activeElement: null,
+    areas,
+    search,
+    querySelector(selector) {
+      if (selector === "#search") return this.search;
+      return this.areas[selector] || null;
+    },
+  };
+}
+
+test("mutation focus restores the replacement control without stealing unrelated focus", () => {
+  const original = fakeControl("input", { mod: "visible-a" });
+  const before = fakeDocument({ "#grid": fakeArea([original]) });
+  before.activeElement = original;
+  const focus = captureMutationFocus(before);
+
+  const replacement = fakeControl("input", { mod: "visible-a" });
+  const after = fakeDocument({ "#grid": fakeArea([replacement]) });
+  restoreMutationFocus(focus, after);
+  assert.equal(replacement.focusCalls, 1);
+
+  const unrelated = fakeControl("input", { search: "" });
+  const outside = fakeDocument({ "#grid": fakeArea([original]) });
+  outside.activeElement = unrelated;
+  assert.equal(captureMutationFocus(outside), null);
+});
+
+test("mutation focus falls back to the nearest available control or search", () => {
+  const first = fakeControl("button", { act: "up", id: "a" });
+  const removed = fakeControl("button", { act: "disable", id: "b" });
+  const last = fakeControl("button", { act: "down", id: "c" });
+  const before = fakeDocument({ "#order": fakeArea([first, removed, last]) });
+  before.activeElement = removed;
+  const focus = captureMutationFocus(before);
+
+  const remaining = fakeControl("button", { act: "down", id: "c" });
+  const after = fakeDocument({ "#order": fakeArea([remaining]) });
+  restoreMutationFocus(focus, after);
+  assert.equal(remaining.focusCalls, 1);
+
+  const noArea = fakeDocument({});
+  restoreMutationFocus(focus, noArea);
+  assert.equal(noArea.search.focusCalls, 1);
+});
+
+test("mutation focus includes the filtered bulk-action controls", () => {
+  const original = fakeControl("button", { act: "bulkOff" });
+  const before = fakeDocument({ "#bulk": fakeArea([original]) });
+  before.activeElement = original;
+  const focus = captureMutationFocus(before);
+
+  const replacement = fakeControl("button", { act: "bulkOff" });
+  const after = fakeDocument({ "#bulk": fakeArea([replacement]) });
+  restoreMutationFocus(focus, after);
+  assert.equal(replacement.focusCalls, 1);
+});
+
+test("checkbox focus does not suppress app undo and redo shortcuts", () => {
+  assert.equal(isTextEditingControl({ tagName: "INPUT", type: "checkbox" }), false);
+  assert.equal(isTextEditingControl({ tagName: "INPUT", type: "text" }), true);
+  assert.equal(isTextEditingControl({ tagName: "TEXTAREA" }), true);
+  assert.equal(isTextEditingControl({ tagName: "SELECT" }), true);
+});

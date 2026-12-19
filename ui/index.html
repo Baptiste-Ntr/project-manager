@@ -115,7 +115,7 @@ aside{border-left:1px solid var(--line);background:var(--panel);display:flex;fle
 #order li .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
 #order li .nm:hover{text-decoration:underline}
 #order li .flag{width:8px;height:8px;border-radius:50%;background:var(--warn);flex:none} #order li .flag.bad{background:var(--bad)}
-#order li .acts{display:none;gap:1px} #order li:hover .acts{display:flex}
+#order li .acts{display:flex;gap:1px;opacity:0;pointer-events:none} #order li:hover .acts,#order li:focus-within .acts{opacity:1;pointer-events:auto}
 #order li .acts button{border:0;background:none;color:var(--muted);padding:0 4px;font-size:12px} #order li .acts button:hover{color:var(--text)}
 #order li.drag{opacity:.35} #order li.over-top{border-top-color:var(--accent)} #order li.over-bottom{border-bottom-color:var(--accent)}
 #order li.flash{background:#2e3a1d} #order li.dim{display:none}
@@ -508,16 +508,53 @@ function parseSavedModIds(snapshot){
     return new Set(Array.isArray(ids) ? ids : []);
   }catch{ return new Set(); }
 }
+function getBulkModIds(rows, installedIds){
+  return [...new Set(rows.flatMap(row => row.it.mods.map(mod => mod.id).filter(id => installedIds.has(id))))];
+}
+function captureMutationFocus(doc){
+  const areas = ["#grid", "#bulk", "#p-detail", "#order", "#issues"];
+  const selector = "button,input,select,a,[tabindex]";
+  const active = doc.activeElement;
+  if(!active?.matches?.(selector)) return null;
+  const areaSelector = areas.find(candidate => doc.querySelector(candidate)?.contains(active));
+  if(!areaSelector) return null;
+  const area = doc.querySelector(areaSelector);
+  const controls = [...area.querySelectorAll(selector)].filter(control =>
+    !control.disabled && (typeof control.getClientRects !== "function" || control.getClientRects().length),
+  );
+  const key = Object.fromEntries(Object.entries(active.dataset || {}));
+  if(!Object.keys(key).length) return null;
+  return {area:areaSelector, tagName:active.tagName, key, index:controls.indexOf(active)};
+}
+function restoreMutationFocus(focus, doc=document){
+  if(!focus) return;
+  const selector = "button,input,select,a,[tabindex]";
+  const area = doc.querySelector(focus.area);
+  if(area){
+    const controls = [...area.querySelectorAll(selector)].filter(control =>
+      !control.disabled && (typeof control.getClientRects !== "function" || control.getClientRects().length),
+    );
+    const same = controls.find(control => control.tagName === focus.tagName &&
+      Object.entries(focus.key).every(([key, value]) => control.dataset?.[key] === value));
+    const nearest = controls[Math.min(Math.max(focus.index, 0), controls.length - 1)];
+    const target = same || nearest;
+    if(target){ target.focus({preventScroll:true}); return; }
+  }
+  doc.querySelector("#search")?.focus({preventScroll:true});
+}
+
 // ---------------------------------------------------------------- historique (annuler / rétablir)
 function mutate(fn){
+  const focus = captureMutationFocus(document);
   const before = snapshot();
   fn();
   if(snapshot() !== before){ history.push(before); if(history.length > 200) history.shift(); future = []; }
   render();
+  restoreMutationFocus(focus);
 }
 function restoreSnap(s){ const [o,k,m] = JSON.parse(s); order=o; keep=new Set(k); maps=m; }
-function undo(){ if(!history.length) return; future.push(snapshot()); restoreSnap(history.pop()); render(); }
-function redo(){ if(!future.length) return; history.push(snapshot()); restoreSnap(future.pop()); render(); }
+function undo(){ if(!history.length) return; const focus=captureMutationFocus(document); future.push(snapshot()); restoreSnap(history.pop()); render(); restoreMutationFocus(focus); }
+function redo(){ if(!future.length) return; const focus=captureMutationFocus(document); history.push(snapshot()); restoreSnap(future.pop()); render(); restoreMutationFocus(focus); }
 
 // ---------------------------------------------------------------- chargement
 async function load(profile, rescan){
@@ -689,8 +726,9 @@ function render(){
 
   // actions groupées
   const narrowed = (filter!=="all" || cat || q) && list.length;
-  const offN = list.reduce((n,r)=>n + r.it.mods.filter(m=>!enabled.has(m.id)).length, 0);
-  const onN = list.reduce((n,r)=>n + r.it.mods.filter(m=>enabled.has(m.id)).length, 0);
+  const bulkIds = getBulkModIds(list, installedIds);
+  const offN = bulkIds.filter(id=>!enabled.has(id)).length;
+  const onN = bulkIds.filter(id=>enabled.has(id)).length;
   $("#bulk").className = "bulk" + (narrowed ? " show" : "");
   $("#bulk").innerHTML = narrowed ? `${list.length} item(s) affiché(s) ·
     <button class="btn small" data-act="bulkOn" ${offN?"":"disabled"}>Activer les ${offN} mods affichés</button>
@@ -1205,7 +1243,8 @@ document.addEventListener("click", async e => {
     case "rmmap": mutate(() => maps = maps.filter(m => m !== b.dataset.map)); break;
     case "addmap": mutate(() => { if(id && !order.includes(id)) enableWithDeps(id); addMap(b.dataset.map); }); break;
     case "bulkOn": case "bulkOff": {
-      const ids = [...document.querySelectorAll("#grid [data-mod]")].map(x=>x.dataset.mod);
+      const displayedRows = [...document.querySelectorAll("#grid .card")].map(card => ({it:itemById(card.dataset.wid)})).filter(row => row.it);
+      const ids = getBulkModIds(displayedRows, new Set(Object.keys(modIndex)));
       mutate(() => { ids.forEach(m => act==="bulkOn" ? enableWithDeps(m) : disableMod(m)); if(act==="bulkOn") sortByDeps(); });
       toast(act==="bulkOn" ? "Mods affichés activés" : "Mods affichés désactivés"); break;
     }
@@ -1278,9 +1317,15 @@ $("#sortDeps").onclick = () => { const before = order.join(); mutate(sortByDeps)
 $("#btnCollection").onclick = () => openCollection().catch(err => toast(err.message));
 $("#btnPresets").onclick = () => openPresets().catch(err => toast(err.message));
 $("#btnBackups").onclick = () => openBackups().catch(err => toast(err.message));
+function isTextEditingControl(element){
+  const tag = element?.tagName?.toUpperCase();
+  if(tag==="TEXTAREA" || tag==="SELECT") return true;
+  if(tag!=="INPUT") return !!element?.isContentEditable;
+  return ["text","search","email","url","tel","password","number","date","datetime-local","month","time","week"].includes(String(element.type || "text").toLowerCase());
+}
 document.addEventListener("keydown", e => {
   if($("#dlg").open) return;
-  const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+  const typing = isTextEditingControl(document.activeElement);
   if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==="s"){ e.preventDefault(); if(dirty()) doSave().catch(err=>toast(err.message)); }
   else if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==="z" && !typing){ e.preventDefault(); e.shiftKey ? redo() : undo(); }
   else if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==="y" && !typing){ e.preventDefault(); redo(); }
