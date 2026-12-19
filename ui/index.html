@@ -259,6 +259,7 @@ details.raw table{border-collapse:collapse;margin-top:6px;width:100%} details.ra
 .homewrap{max-width:1000px;margin:0 auto;padding:var(--sp-6) var(--sp-5) var(--sp-7)}
 .homewrap h2{margin:0 0 var(--sp-1);font:600 var(--fs-6)/1.2 var(--ff-disp)}
 .homewrap h2:focus{outline:none}
+.gridstate{grid-column:1/-1;max-width:640px;margin:var(--sp-7) auto;padding:0 var(--sp-4)}
 .homewrap .lead{margin:0 0 var(--sp-5);color:var(--text-2);max-width:60ch}
 .homecards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:var(--sp-4)}
 .homecard{display:flex;flex-direction:column;gap:var(--sp-3);padding:var(--sp-5);background:var(--s2);border:1px solid var(--line);border-radius:var(--r2)}
@@ -878,7 +879,7 @@ async function go(dest){
   firstRun = false;   // le joueur a choisi : l'accueil de bienvenue est terminé (voir la mise à jour différée)
   if(r.mode === mode && (S || r.mode === "servers")){
     page = r.page; applyShell();
-    if(r.mode === "servers") await openServers().catch(err => $("#svWrap").innerHTML = `<div class="empty">Erreur : ${esc(err.message||err)}</div>`);
+    if(r.mode === "servers") await openServers().catch(async err => { await refreshEnv(); $("#svWrap").innerHTML = loadProblemHtml(err, "les serveurs à rejoindre"); });
     return;
   }
   if(r.mode === mode){ page = r.page; applyShell(); await boot(); return; }   // cible jamais chargée (échec précédent) : nouvel essai
@@ -1065,7 +1066,7 @@ function render(){
   list.sort(cmp);
 
   $("#grid").className = view==="list" ? "list" : "";
-  $("#grid").innerHTML = list.length ? list.map(r => card(r, byMod, byWid, stateForMod)).join("") : `<div class="empty">Aucun mod ne correspond.</div>`;
+  $("#grid").innerHTML = list.length ? list.map(r => card(r, byMod, byWid, stateForMod)).join("") : gridEmptyHtml();
 
   // actions groupées
   const narrowed = (filter!=="all" || cat || q) && list.length;
@@ -1558,7 +1559,9 @@ document.addEventListener("click", async e => {
     case "nav-home": case "nav-solo": case "nav-server": case "nav-join": go(act.slice(4)); break;
     case "settings": openSettings(); break;
     case "play": $("#btnPlay").click(); break;
-    case "env-refresh": refreshEnv().then(() => toast(envState(ENV) === "ok" ? "Vérifié : tout est trouvé." : "Vérifié : il manque encore quelque chose.")); break;
+    case "clearfilters": $("#search").value = ""; filter = "all"; cat = ""; $("#cat").value = ""; render(); break;
+    case "rescan-now": $("#rescan").click(); break;
+    case "env-refresh": refreshEnv().then(() => { toast(envState(ENV) === "ok" ? "Vérifié : tout est trouvé." : "Vérifié : il manque encore quelque chose."); retryAfterEnv(); }); break;
     case "drawer-toggle": setDrawer(!document.body.classList.contains("drawer-open")); break;
     case "drawer-close": closeDrawer(); break;
     case "showissues": detailWid = null; document.querySelector('#tabs [data-t="issues"]').click(); render(); setDrawer(true); break;
@@ -1778,6 +1781,31 @@ const HICO = {
 function homeState(title, text, actions, detail){
   return `<section class="hstate" aria-labelledby="hsTitle"><h3 id="hsTitle">${title}</h3><p>${text}</p><div class="hacts">${actions}</div>${detail || ""}</section>`;
 }
+// états bloquants : mêmes textes sur l'Accueil et dans les écrans qui n'ont pas pu charger
+function envProblemHtml(st, env){
+  const retry = `<button type="button" class="btn" data-act="env-refresh">Réessayer</button>`;
+  if(st === "nosteam") return homeState("Je ne trouve pas Steam sur ce PC.", "Project Manager lit tes mods dans le dossier de Steam. Installe Steam et Project Zomboid, puis reviens ici : je vérifie à nouveau toute seule.",
+    `<button type="button" class="btn primary" data-act="env-refresh">Réessayer</button><a class="btn" href="https://store.steampowered.com/about/">Installer Steam</a>`,
+    `<details class="adv"><summary>Où ai-je cherché ?</summary><div class="adv-body"><p class="setp">${esc(env?.steam?.reason || "Registre Windows et dossiers habituels de Steam.")}</p></div></details>`);
+  if(st === "nogame") return homeState("Project Zomboid n'est pas installé dans Steam.", "Installe le jeu, lance-le une fois, puis reviens ici.",
+    `<a class="btn primary" href="steam://store/108600">Ouvrir la page du jeu dans Steam</a>${retry}`);
+  return homeState("Lance le jeu une fois.", "Project Zomboid crée ses dossiers au premier lancement. Quitte le jeu une fois le menu affiché, puis reviens ici : je vérifie automatiquement.",
+    `<button type="button" class="btn primary" data-act="play">Jouer</button>${retry}`);
+}
+// écran qui n'a pas pu charger (éditeur, Rejoindre) : une cause lisible et une action, jamais « Erreur : <message système> »
+function loadProblemHtml(err, what){
+  const m = String(err?.message || err), st = envState(ENV);
+  if(BLOCKED_ENV.includes(st)) return `<div class="gridstate">${envProblemHtml(st, ENV)}</div>`;
+  return `<div class="gridstate">${homeState(`Je n'ai pas pu lire ${what}.`, `Réessaie dans un instant. Détail technique : <code>${esc(m)}</code>`,
+    `<button type="button" class="btn primary" data-act="boot">Réessayer</button><button type="button" class="btn" data-act="nav-home">Retour à l'Accueil</button>`)}</div>`;
+}
+// grille vide : aucun mod installé, ou filtres trop stricts
+function gridEmptyHtml(){
+  if(S && !S.items.length) return `<div class="gridstate">${homeState("Tu n'as encore aucun mod.", "Les mods viennent du Workshop Steam. Abonne-toi à un mod : Steam le télécharge, puis il apparaît ici.",
+    `<a class="btn primary" href="https://steamcommunity.com/app/108600/workshop/">Parcourir le Workshop Steam</a><button type="button" class="btn" data-act="rescan-now">J'ai fini, vérifier</button>`,
+    `<p class="hstat">Ça peut prendre quelques minutes : suis le téléchargement dans ta bibliothèque Steam.</p>`)}</div>`;
+  return `<div class="empty"><b>Aucun mod ne correspond.</b><br>Change ta recherche ou retire un filtre.<br><button type="button" class="btn" data-act="clearfilters" style="margin-top:12px">Effacer les filtres</button></div>`;
+}
 function homeFound(env){
   if(!env) return `<section class="found"><h3>Ce que l'app a trouvé</h3><p class="hstat">La détection n'a pas pu se faire. Tu peux quand même choisir une action ci-dessus.</p></section>`;
   const row = (ok, txt) => `<li class="${ok ? "yes" : "no"}"><span class="fk" aria-hidden="true">${ok ? "✓" : "–"}</span><span><span class="sr-only">${ok ? "Trouvé : " : "Pas trouvé : "}</span>${txt}</span></li>`;
@@ -1798,13 +1826,7 @@ function renderHome(){
   const had = document.activeElement?.closest?.("#homeBody") ? document.activeElement.dataset.act : null;
   const st = envState(ENV), env = ENV, retry = `<button type="button" class="btn" data-act="env-refresh">Réessayer</button>`;
   let h = "";
-  if(st === "nosteam") h = homeState("Je ne trouve pas Steam sur ce PC.", "Project Manager lit tes mods dans le dossier de Steam. Installe Steam et Project Zomboid, puis reviens ici : je vérifie à nouveau toute seule.",
-    `<button type="button" class="btn primary" data-act="env-refresh">Réessayer</button><a class="btn" href="https://store.steampowered.com/about/">Installer Steam</a>`,
-    `<details class="adv"><summary>Où ai-je cherché ?</summary><div class="adv-body"><p class="setp">${esc(env.steam?.reason || "Registre Windows et dossiers habituels de Steam.")}</p></div></details>`);
-  else if(st === "nogame") h = homeState("Project Zomboid n'est pas installé dans Steam.", "Installe le jeu, lance-le une fois, puis reviens ici.",
-    `<a class="btn primary" href="steam://store/108600">Ouvrir la page du jeu dans Steam</a>${retry}`);
-  else if(st === "neverran") h = homeState("Lance le jeu une fois.", "Project Zomboid crée ses dossiers au premier lancement. Quitte le jeu une fois le menu affiché, puis reviens ici : je vérifie automatiquement.",
-    `<button type="button" class="btn primary" data-act="play">Jouer</button>${retry}`);
+  if(BLOCKED_ENV.includes(st)) h = envProblemHtml(st, env);
   else {
     const n = env?.workshop?.installedItems, pr = env?.profiles?.count, rec = env && st !== "nomods" ? (pr > 0 ? "host" : "solo") : null;
     const card = (key, title, text, stat, act) => `<article class="homecard${rec === key ? " rec" : ""}"><span class="hico" aria-hidden="true">${HICO[key]}</span><h3>${title}</h3>${rec === key ? `<span class="hrec">Recommandé pour toi</span>` : ""}<p>${text}</p>${stat ? `<p class="hstat">${stat}</p>` : ""}<div class="hacts">${act}</div></article>`;
@@ -1821,7 +1843,14 @@ function renderHome(){
   el.innerHTML = h + homeFound(env);
   if(had) el.querySelector(`[data-act="${had}"]`)?.focus({preventScroll:true});
 }
-window.addEventListener("focus", () => { if(page === "home") refreshEnv(); });   // retour de Steam ou du jeu : on revérifie tout seul
+// écran resté sur « Steam / jeu introuvable » : si ça va mieux, on recharge la page courante
+function retryAfterEnv(){
+  if(page !== "home" && document.querySelector(".gridstate") && !BLOCKED_ENV.includes(envState(ENV))) boot();
+}
+window.addEventListener("focus", () => {   // retour de Steam ou du jeu : on revérifie tout seul
+  if(page === "home") refreshEnv();
+  else if(document.querySelector(".gridstate") && BLOCKED_ENV.includes(envState(ENV))) refreshEnv().then(retryAfterEnv);
+});
 
 // premier lancement sans détection possible : serveur local lisible → « server », sinon jeu/mods lisibles → « solo », sinon null (accueil)
 async function detectStartMode(){
@@ -1842,17 +1871,16 @@ async function boot(profile){
   }
   page = pageForMode(mode); applyShell();
   primeServerRun();
-  if(mode === "servers") return openServers().catch(err => $("#svWrap").innerHTML = `<div class="empty">Erreur : ${esc(err.message||err)}</div>`);
+  if(mode === "servers") return openServers().catch(async err => { await refreshEnv(); $("#svWrap").innerHTML = loadProblemHtml(err, "les serveurs à rejoindre"); });
   try{ await load(profile); }
   catch(err){
     const m = String(err.message || err);
     if(m.startsWith("NO_INI:")){
-      $("#grid").innerHTML = `<div class="empty" style="max-width:560px;margin:60px auto;line-height:1.6">
-        <div style="font-family:var(--head);font-size:var(--fs-5);color:var(--text);margin-bottom:8px">Aucun fichier .ini de serveur trouvé</div>
-        Dossier cherché : <code>${esc(m.slice(7))}</code><br>
-        Lance une fois un serveur (Héberger dans le jeu) pour créer <code>servertest.ini</code>, ou indique le dossier qui contient tes .ini.<br><br>
-        <button class="btn primary" data-act="choosedir">Choisir le dossier…</button> <button class="btn" data-act="boot">Réessayer</button> <button class="btn" data-act="nav-solo">Gérer les mods en solo</button> <button class="btn" data-act="nav-join">Serveur distant (FTP)</button></div>`;
-    } else $("#grid").innerHTML = `<div class="empty">Erreur : ${esc(m)}</div>`;
+      $("#grid").innerHTML = `<div class="gridstate">${homeState("Aucun serveur trouvé sur ce PC",
+        "Project Zomboid range les réglages de tes serveurs dans le dossier <code>Zomboid\\Server</code>. Il n'y en a pas encore ici. Pour en créer un : dans le jeu, choisis Héberger et lance-le une fois, puis reviens.",
+        `<button class="btn primary" data-act="nav-solo">Gérer mes mods en solo</button><button class="btn" data-act="choosedir">Indiquer le dossier…</button><button class="btn" data-act="boot">Actualiser</button><button class="btn" data-act="nav-join">Serveur chez un hébergeur</button>`,
+        `<p class="hstat">Dossier cherché : <code>${esc(m.slice(7))}</code></p>`)}</div>`;
+    } else { await refreshEnv(); $("#grid").innerHTML = loadProblemHtml(err, "tes mods"); }
   }
 }
 
