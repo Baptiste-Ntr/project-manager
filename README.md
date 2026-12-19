@@ -44,7 +44,7 @@ Résultat : `C:\pzt\release\bundle\nsis\Project Manager_<version>_x64-setup.exe`
 Pour développer : `npx tauri dev`.
 
 ## Contribuer
-Les issues sont sur [GitHub Issues](https://github.com/Baptiste-Ntr/project-manager/issues). Une branche et une PR par issue (`Closes #N`), fusion en squash, titre de PR au format Conventional Commits. `main` est protégé (PR + CI verte). Les règles complètes, pour humains et agents, sont dans [`AGENTS.md`](AGENTS.md).
+Les issues sont sur [GitHub Issues](https://github.com/Baptiste-Ntr/pz-project-manager/issues). Une branche et une PR par issue (`Closes #N`), fusion en squash, titre de PR au format Conventional Commits. `main` est protégé (PR + CI verte). Les règles complètes, pour humains et agents, sont dans [`AGENTS.md`](AGENTS.md).
 
 ## CI / Releases (GitHub Actions)
 - `.github/workflows/ci.yml` (job `ci`) : à chaque push sur `main` et chaque pull request, clippy, `cargo test --lib` et `npm run test:ui` sous Windows. C'est le check exigé pour fusionner.
