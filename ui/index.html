@@ -48,7 +48,9 @@ button,select,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 a{color:var(--info);text-decoration:none}
 ::-webkit-scrollbar{width:10px;height:10px} ::-webkit-scrollbar-thumb{background:var(--s4);border-radius:6px;border:2px solid var(--bg)}
-body>.app{display:grid;grid-template-rows:auto auto 1fr;height:100vh}
+body>.app{display:grid;grid-template-columns:76px minmax(0,1fr);height:100vh}
+.shell{display:flex;flex-direction:column;min-width:0;min-height:0;height:100vh;background:var(--s1)}
+.shell>main,.shell>#serversView,.shell>#homeView{flex:1}
 header{display:flex;align-items:center;gap:10px;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
 .field{background:var(--s0);border:1px solid var(--line-ctl);border-radius:var(--r1);padding:6px 10px}
 .field:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
@@ -60,10 +62,7 @@ header{display:flex;align-items:center;gap:10px;padding:10px 16px;background:var
 .spacer{flex:1}
 #profile{max-width:170px}
 header{flex-wrap:nowrap} header .btn{padding:6px 10px}
-@media (max-width:1450px){ #btnCollection,#btnPresets,#btnBackups,#btnExport{font-size:var(--fs-2);padding:5px 8px} }
 @media (max-width:1640px){ .searchwrap input{width:190px} }
-@media (max-width:1250px){ .searchwrap input{width:150px} #revert{display:none} }
-@media (max-width:1000px){ header{flex-wrap:wrap} }
 .btn{background:var(--s3);border:1px solid var(--line-ctl);border-radius:var(--r1);padding:6px 12px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
 /* boutons : primaire (beige, un seul par zone) · secondaire (par défaut) · discret (.ghost) · danger */
 .btn:hover:not(:disabled){background:var(--s4)}
@@ -134,7 +133,7 @@ main{display:grid;grid-template-columns:1fr 400px;min-height:0}
 #grid.list .body .tt{flex:1;min-width:0}
 #grid.list .modrows{width:300px;flex:none}
 #grid.list .foot{border-top:0;padding:6px 12px}
-#grid.list .foot .keep{margin-left:0}
+#grid.list .foot .keep{margin-left:0} .foot>span{white-space:nowrap}
 .listflag{display:none} #grid.list .listflag{display:inline}
 .sw{appearance:none;width:34px;height:18px;border-radius:10px;background:var(--line-ctl);position:relative;cursor:pointer;flex:none;transition:background .15s;margin:0}
 .sw::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--text);transition:left .15s}
@@ -199,10 +198,10 @@ textarea.field{width:100%;min-height:90px;font:var(--fs-1) var(--ff-mono)}
 kbd{font:var(--fs-1) var(--ff-mono);border:1px solid var(--line);border-bottom-width:2px;border-radius:3px;padding:0 4px;color:var(--muted)}
 /* modes */
 body.mode-solo .keep, body.mode-solo #btnCollection{display:none}
-body.mode-servers .toolbar, body.mode-servers main, body.mode-servers .editonly{display:none!important}
-body.mode-servers>.app{grid-template-rows:auto 1fr}
-#serversView{display:none;overflow:auto;min-height:0}
-body.mode-servers #serversView{display:block}
+/* pages : home · solo · server · join (la coque ne monte qu'un éditeur à la fois) */
+body.page-home .toolbar, body.page-home main, body.page-home .editonly, body.page-join .toolbar, body.page-join main, body.page-join .editonly{display:none!important}
+#serversView,#homeView{display:none;overflow:auto;min-height:0}
+body.page-join #serversView,body.page-home #homeView{display:block}
 .svwrap{max-width:1180px;margin:0 auto;padding:18px 20px 40px}
 .svhead{display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap;margin-bottom:14px}
 .svhead h2{font-family:var(--head);font-size:var(--fs-5);margin:0 0 4px;letter-spacing:.03em}
@@ -237,8 +236,45 @@ details.raw table{border-collapse:collapse;margin-top:6px;width:100%} details.ra
 .saveack input{margin:3px 0 0;flex:none;accent-color:var(--accent)}
 .saveack span{display:flex;flex-direction:column;gap:3px}
 @media (max-width:900px){ .srvbody{grid-template-columns:1fr} }
-@media (max-width:1100px){ main{grid-template-columns:1fr 330px} .searchwrap input{width:180px} #grid{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))} #grid.list .modrows{width:200px} .hero{grid-template-columns:1fr} .hero img{max-height:220px} }
-@media (max-width:760px){ main{grid-template-columns:1fr} aside{display:none} }
+@media (max-width:1100px){ .searchwrap input{width:180px} #grid{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))} #grid.list .modrows{width:200px} .hero{grid-template-columns:1fr} .hero img{max-height:220px} }
+
+/* ================================================================ barre latérale */
+.rail{display:flex;flex-direction:column;gap:var(--sp-1);padding:var(--sp-3) var(--sp-1);background:var(--s0);border-right:1px solid var(--line);height:100vh;overflow:auto}
+.rail .brand{padding:var(--sp-1) 0 var(--sp-3);text-align:center;font:600 var(--fs-1)/1.15 var(--ff-disp);color:var(--text);letter-spacing:.02em}
+.rail .brand svg{display:block;margin:0 auto var(--sp-1);color:var(--accent)}
+.rail-item{position:relative;display:flex;flex-direction:column;align-items:center;gap:var(--sp-1);padding:var(--sp-2) 2px;border:0;border-radius:var(--r2);background:transparent;color:var(--text-2);font-size:var(--fs-1);font-weight:600;line-height:1.15;text-align:center}
+.rail-item:hover{background:var(--s3);color:var(--text)}
+.rail-item[aria-current="page"]{background:var(--s3);color:var(--text)}
+.rail-item[aria-current="page"]::before{content:"";position:absolute;left:-4px;top:10px;bottom:10px;width:3px;border-radius:2px;background:var(--accent)}
+.rail-item svg{flex:none}
+.rail-dot{position:absolute;top:6px;right:16px;width:9px;height:9px;border-radius:50%;background:var(--st-on);border:2px solid var(--s0)}
+.rail-dot.warn{background:var(--st-starting)}
+.rail .spacer{flex:1}
+.n-badge{margin-left:var(--sp-1);padding:0 6px;border-radius:8px;background:var(--s4);font-size:var(--fs-1)} .n-badge:empty{display:none}
+.n-badge.warn{background:var(--warn-bg);color:var(--warn)} .n-badge.bad{background:var(--bad-bg);color:var(--bad)}
+.sethead{margin:var(--sp-4) 0 var(--sp-1);font:600 var(--fs-4)/1.3 var(--ff-disp)} .sethead:first-child{margin-top:0}
+.setp{margin:0 0 var(--sp-2);color:var(--text-2)} .sethelp{padding-left:var(--sp-5)} .sethelp li{margin:var(--sp-1) 0}
+/* accueil */
+.homewrap{max-width:1000px;margin:0 auto;padding:var(--sp-6) var(--sp-5) var(--sp-7)}
+.homewrap h2{margin:0 0 var(--sp-1);font:600 var(--fs-6)/1.2 var(--ff-disp)}
+.homewrap .lead{margin:0 0 var(--sp-5);color:var(--text-2);max-width:60ch}
+.homecards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:var(--sp-4)}
+.homecard{display:flex;flex-direction:column;gap:var(--sp-3);padding:var(--sp-5);background:var(--s2);border:1px solid var(--line);border-radius:var(--r2)}
+.homecard .hico{width:40px;height:40px;border-radius:var(--r2);display:grid;place-items:center;background:var(--accent-bg);color:var(--accent)}
+.homecard h3{margin:0;font:600 var(--fs-4)/1.25 var(--ff-disp)}
+.homecard p{margin:0;color:var(--text-2);flex:1}
+.homecard .btn{align-self:flex-start;height:var(--h-ctl)}
+/* tiroir « Ordre et problèmes » sous 1100 px */
+.drawerbtn,.drawerhead,#scrim{display:none}
+@media (max-width:1099.98px){
+  main{grid-template-columns:minmax(0,1fr)}
+  aside{position:fixed;top:0;right:0;bottom:0;width:min(400px,92vw);z-index:40;box-shadow:var(--sh-dlg);transform:translateX(100%);visibility:hidden;transition:transform .2s,visibility .2s}
+  body.drawer-open aside{transform:none;visibility:visible}
+  body.drawer-open #scrim{display:block;position:fixed;inset:0;z-index:35;background:var(--scrim)}
+  .drawerbtn{display:inline-flex}
+  .drawerhead{display:flex;align-items:center;justify-content:space-between;padding:var(--sp-2) var(--sp-3) var(--sp-2) var(--sp-4);border-bottom:1px solid var(--line);font-weight:600}
+  #stats{display:none}
+}
 
 /* ================================================================ refonte (déc. 2026) */
 header{gap:10px;padding:10px 16px}
@@ -254,15 +290,16 @@ header .iconbtn svg{width:18px;height:18px}
 .searchwrap{flex:1 1 200px;max-width:420px}
 .searchwrap input{width:100%;height:42px;padding-left:34px}
 .searchwrap::before{top:9px;left:12px}
-/* sélecteur « Mods de … » */
-.ctx{position:relative;flex:none}
-.ctxbtn{display:flex;align-items:center;gap:11px;height:46px;padding:0 14px 0 8px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);text-align:left}
-.ctxbtn:hover{background:var(--panel3);border-color:var(--line-ctl)}
-.ctxico{width:32px;height:32px;border-radius:8px;background:var(--accent-bg);color:var(--accent);display:grid;place-items:center;flex:none}
-.ctxtx{display:flex;flex-direction:column;line-height:1.15;min-width:0}
-.ctxtx small{font-size:var(--fs-1);color:var(--muted)}
-.ctxtx b{font-weight:600;font-size:var(--fs-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px}
-.ctxmenu{display:none;position:absolute;top:54px;left:0;z-index:20;width:380px;max-height:70vh;overflow:auto;padding:8px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);box-shadow:var(--sh-pop)}
+/* fil d'Ariane du header : titre de la page / cible */
+.crumb{display:flex;align-items:center;gap:var(--sp-2);min-width:0}
+.crumb h1{margin:0;font:600 var(--fs-5)/1.2 var(--ff-disp);white-space:nowrap}
+.crumb-sep{color:var(--text-3)}
+.ctx{position:relative;min-width:0}
+.ctxbtn{display:flex;align-items:center;gap:var(--sp-2);height:var(--h-ctl);padding:0 var(--sp-3);border-radius:var(--r1);border:1px solid transparent;background:transparent;text-align:left;max-width:100%}
+.ctxbtn:hover{background:var(--s3);border-color:var(--line)}
+.ctxbtn #ctxName{font-size:var(--fs-4);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:34vw}
+.ctxbtn svg{flex:none;color:var(--text-2)}
+.ctxmenu{display:none;position:absolute;top:44px;left:0;z-index:20;width:380px;max-height:70vh;overflow:auto;padding:8px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);box-shadow:var(--sh-pop)}
 .ctx.open .ctxmenu{display:block}
 .ctxgrp{padding:8px 10px 4px;font-size:var(--fs-1);font-weight:600;color:var(--muted)}
 .ctxgrp+.ctxgrp,.ctxitem+.ctxgrp{margin-top:4px;border-top:1px solid var(--line);padding-top:10px}
@@ -280,7 +317,6 @@ header .iconbtn svg{width:18px;height:18px}
 .drop{position:relative}
 .dropmenu{display:none;position:absolute;top:50px;right:0;z-index:20;min-width:270px;padding:6px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);box-shadow:var(--sh-pop)}
 .drop.open .dropmenu{display:block}
-#btnBack{display:none} body.mode-servers #btnBack{display:inline-flex} body.mode-servers #btnJoin{display:none}
 .dropmenu button{padding:0 10px!important;font-size:var(--fs-3)!important}
 .dropmenu button{display:flex;align-items:center;gap:10px;width:100%;min-height:40px;padding:0 10px;border:0;border-radius:8px;background:transparent;text-align:left;font-size:var(--fs-3)}
 .dropmenu button:hover{background:var(--panel3)}
@@ -318,7 +354,7 @@ header .iconbtn svg{width:18px;height:18px}
 .modrow .sw:not(:checked)+.nm{color:var(--text-3)}
 .more{align-self:flex-start;margin-left:4px;padding:3px 0;border:0;background:none;font-size:var(--fs-2);color:var(--info)}
 .more:hover{text-decoration:underline}
-.foot{border-top:0;padding:0 13px 12px;gap:10px;font-size:var(--fs-2);color:var(--muted)}
+.foot{flex-wrap:wrap;border-top:0;padding:0 13px 12px;gap:4px 10px;font-size:var(--fs-2);color:var(--muted)}
 .foot .acts{margin-left:auto;display:flex;gap:4px;opacity:0;transition:opacity .15s}
 .card:hover .foot .acts,.foot .acts:focus-within{opacity:1}
 .ibtn{width:30px;height:30px;padding:0;justify-content:center;border-radius:7px}
@@ -484,21 +520,32 @@ aside.detail #p-detail{display:flex}
 </head>
 <body>
 <div class="app">
+<nav class="rail" id="rail" aria-label="Navigation principale">
+  <div class="brand" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/></svg>PZ Mods</div>
+  <button type="button" class="rail-item" data-act="nav-home" aria-current="page"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/></svg><span>Accueil</span></button>
+  <button type="button" class="rail-item" data-act="nav-solo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12a3.6 3.6 0 1 0 0-7.2 3.6 3.6 0 0 0 0 7.2z"/><path d="M5 20c.8-3.6 3.6-5.4 7-5.4s6.2 1.8 7 5.4"/></svg><span>Solo</span></button>
+  <button type="button" class="rail-item" data-act="nav-server"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 4h13A1.5 1.5 0 0 1 20 5.5v4a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 9.5v-4A1.5 1.5 0 0 1 5.5 4z"/><path d="M5.5 13h13a1.5 1.5 0 0 1 1.5 1.5v4a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5v-4A1.5 1.5 0 0 1 5.5 13z"/><path d="M8 7.5h.01M8 16.5h.01"/></svg><span>Mon serveur</span><i class="rail-dot" id="railDot" hidden></i></button>
+  <button type="button" class="rail-item" data-act="nav-join" title="Serveurs à rejoindre : vérifie les mods avant de te connecter"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span>Rejoindre</span></button>
+  <div class="spacer"></div>
+  <button type="button" class="rail-item" id="btnSettings" data-act="settings"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><path d="M16 5v4M8 15v4"/></svg><span>Réglages</span></button>
+</nav>
+<div class="shell">
 <header>
-  <div class="ctx editonly" id="ctx">
-    <button class="ctxbtn" id="ctxBtn" aria-haspopup="true" aria-expanded="false">
-      <span class="ctxico" id="ctxIco"></span>
-      <span class="ctxtx"><small>Mods de</small><b id="ctxName">…</b></span>
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="margin-left:6px" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
-    </button>
-    <div class="ctxmenu" id="ctxMenu" role="menu"></div>
+  <div class="crumb">
+    <h1 id="pageTitle">Accueil</h1>
+    <span class="crumb-sep" id="ctxSep" aria-hidden="true" hidden>/</span>
+    <div class="ctx" id="ctx" hidden>
+      <button class="ctxbtn" id="ctxBtn" aria-haspopup="true" aria-expanded="false" title="Changer de cible">
+        <span id="ctxName">…</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+      <div class="ctxmenu" id="ctxMenu" role="menu"></div>
+    </div>
   </div>
-  <button class="btn" id="btnBack"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Retour à mes mods</button>
   <div class="searchwrap editonly"><input id="search" class="field" placeholder="Rechercher un mod, un auteur, un ID…  ( / )" autocomplete="off"></div>
   <button class="btn iconbtn editonly" id="undo" title="Annuler la dernière action (Ctrl+Z)" aria-label="Annuler" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
   <button class="btn iconbtn editonly" id="redo" title="Rétablir (Ctrl+Y)" aria-label="Rétablir" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
   <div class="spacer"></div>
-  <button class="btn" id="btnJoin" title="Vérifier qu'un serveur en ligne a les mêmes mods et la même version que toi, puis le rejoindre"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>Rejoindre un serveur</button>
   <div class="drop" id="tools">
     <button class="btn" id="toolsBtn" aria-haspopup="true" aria-expanded="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>Listes et sauvegardes<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
     <div class="dropmenu" role="menu">
@@ -522,10 +569,20 @@ aside.detail #p-detail{display:flex}
   </select>
   <div class="seg" id="view" role="group" aria-label="Affichage"><button data-v="grid" class="on" title="Grille" aria-label="Vue en grille" aria-pressed="true">▦</button><button data-v="list" title="Liste" aria-label="Vue en liste" aria-pressed="false">☰</button></div>
   <div class="spacer"></div>
+  <button type="button" class="btn drawerbtn" id="drawerBtn" data-act="drawer-toggle" aria-expanded="false" aria-controls="aside" title="Ordre de chargement, problèmes, conflits et maps">Ordre et problèmes<span class="n-badge" id="drawerN"></span></button>
   <span class="status" id="status"></span>
   <span class="stat" id="stats"></span>
   <button class="btn small ghost" id="rescan" title="Relire le workshop et les infos Steam">↻ Relire</button>
 </div>
+<section id="homeView" aria-labelledby="homeTitle"><div class="homewrap">
+  <h2 id="homeTitle" tabindex="-1">Que veux-tu faire ?</h2>
+  <p class="lead">Rien n'est modifié dans tes fichiers tant que tu n'as pas cliqué sur « Enregistrer ».</p>
+  <div class="homecards">
+    <article class="homecard"><span class="hico" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 12a3.6 3.6 0 1 0 0-7.2 3.6 3.6 0 0 0 0 7.2z"/><path d="M5 20c.8-3.6 3.6-5.4 7-5.4s6.2 1.8 7 5.4"/></svg></span><h3>Jouer en solo</h3><p>Choisis les mods de tes parties solo, puis lance le jeu.</p><button type="button" class="btn primary" data-act="nav-solo">Gérer mes mods</button></article>
+    <article class="homecard"><span class="hico" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 4h13A1.5 1.5 0 0 1 20 5.5v4a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 9.5v-4A1.5 1.5 0 0 1 5.5 4z"/><path d="M5.5 13h13a1.5 1.5 0 0 1 1.5 1.5v4a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5v-4A1.5 1.5 0 0 1 5.5 13z"/></svg></span><h3>Héberger un serveur</h3><p>Prépare un serveur sur ce PC, ou modifie celui de ton hébergeur.</p><button type="button" class="btn" data-act="nav-server">Gérer mon serveur</button></article>
+    <article class="homecard"><span class="hico" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></span><h3>Rejoindre un serveur</h3><p>Vérifie que tu as les mêmes mods et la même version avant de te connecter.</p><button type="button" class="btn" data-act="nav-join">Voir les serveurs</button></article>
+  </div>
+</div></section>
 <section id="serversView"><div class="svwrap" id="svWrap"></div></section>
 <main>
   <section id="gridwrap">
@@ -567,7 +624,8 @@ aside.detail #p-detail{display:flex}
     <div class="bulk" id="bulk"></div>
     <div id="grid"></div>
   </section>
-  <aside>
+  <aside id="aside" aria-label="Ordre et problèmes">
+    <div class="drawerhead"><span>Ordre et problèmes</span><button type="button" class="btn ghost iconbtn" id="drawerClose" data-act="drawer-close" aria-label="Fermer le panneau"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="tabs" id="tabs" role="tablist" aria-label="Analyse de la liste">
       <button data-t="order" class="on" role="tab" id="tab-order" aria-controls="p-order" aria-selected="true" tabindex="0">Ordre<span class="n" id="nOrder"></span></button>
       <button data-t="issues" role="tab" id="tab-issues" aria-controls="p-issues" aria-selected="false" tabindex="-1">Problèmes<span class="n" id="nIssues"></span></button>
@@ -598,6 +656,8 @@ aside.detail #p-detail{display:flex}
   </aside>
 </main>
 </div>
+</div>
+<div id="scrim" data-act="drawer-close"></div>
 
 <dialog id="dlg" aria-labelledby="dlgH"><div class="dh" id="dlgH"></div><div class="db" id="dlgB"></div><div class="df" id="dlgF"></div></dialog>
 <div id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
@@ -639,6 +699,18 @@ let modIndex = {}, history = [], future = [], detailWid = null;
 const storedMode = ["server","solo","servers"].includes(localStorage.pzmmMode) ? localStorage.pzmmMode : null;
 let mode = storedMode || "server";
 let modeAuto = !storedMode; // premier lancement : le mode de départ est choisi selon ce qui est détecté (voir boot)
+// navigation : `page` (home | solo | server | join) est la page affichée ; `mode` (solo | server | servers) reste la cible chargée.
+// (`view` désigne déjà l'affichage grille/liste des cartes.) Accueil ne change ni `mode` ni `S` : un brouillon survit à la visite.
+let page = "home";
+const PAGES = {home:{mode:null, title:"Accueil"}, solo:{mode:"solo", title:"Solo"}, server:{mode:"server", title:"Mon serveur"}, join:{mode:"servers", title:"Serveurs à rejoindre"}};
+function routeFor(dest){
+  const p = PAGES[dest] ? dest : "home";
+  return {page: p, mode: PAGES[p].mode, title: PAGES[p].title};
+}
+function pageForMode(m){
+  return m === "solo" ? "solo" : m === "servers" ? "join" : "server";
+}
+const inEditor = () => page === "solo" || page === "server";
 const isSolo = () => mode === "solo";
 const isFtp = () => mode === "server" && S?.profile?.startsWith("ftp:");
 const label = p => S?.profileLabels?.[p] || p;
@@ -752,6 +824,36 @@ function restoreMutationFocus(focus, doc=document){
   doc.querySelector("#search")?.focus({preventScroll:true});
 }
 
+// ---------------------------------------------------------------- coque de navigation
+function applyShell(){
+  const b = document.body;
+  [...b.classList].filter(c => /^(mode|page)-/.test(c)).forEach(c => b.classList.remove(c));
+  b.classList.add("mode-" + mode, "page-" + page);
+  $("#pageTitle").textContent = routeFor(page).title;
+  document.title = "Project Manager · " + routeFor(page).title;
+  document.querySelectorAll("#rail [data-act^='nav-']").forEach(x => {
+    if(x.dataset.act === "nav-" + page) x.setAttribute("aria-current", "page"); else x.removeAttribute("aria-current");
+  });
+  closeDrawer();
+  renderCtx();
+}
+// navigation : Accueil garde le brouillon ; Solo / Mon serveur / Rejoindre rechargent la cible si elle change
+async function go(dest){
+  const r = routeFor(dest);
+  if(r.mode === null){
+    page = "home"; applyShell();
+    $("#homeTitle").focus({preventScroll:true});
+    return;
+  }
+  if(r.mode === mode && (S || r.mode === "servers")){
+    page = r.page; applyShell();
+    if(r.mode === "servers") await openServers().catch(err => $("#svWrap").innerHTML = `<div class="empty">Erreur : ${esc(err.message||err)}</div>`);
+    return;
+  }
+  if(r.mode === mode){ page = r.page; applyShell(); await boot(); return; }   // cible jamais chargée (échec précédent) : nouvel essai
+  await setMode(r.mode);
+}
+
 // ---------------------------------------------------------------- historique (annuler / rétablir)
 function mutate(fn){
   const focus = captureMutationFocus(document);
@@ -779,7 +881,6 @@ async function load(profile, rescan){
   saved = snapshot(); history = []; future = [];
   // mémorise les cibles de ce mode pour le sélecteur « Mods de … » (l'autre mode n'est pas chargé)
   try{ localStorage["pzmmCtx_"+mode] = JSON.stringify({profiles:S.profiles, labels:S.profileLabels||{}}); }catch{}
-  if(mode !== "servers") localStorage.pzmmLastEdit = mode;
   renderCtx();
   $("#mapsHint").innerHTML = isSolo() ? "Section <code>maps</code> du fichier de mods. Laisse vide si tu ne sais pas : le jeu choisit la map à la création de la partie." : "Ligne <code>Map=</code> du serveur. Les maps de mods doivent être <b>avant</b> la map de base (Muldraugh, KY).";
   render();
@@ -959,6 +1060,7 @@ function render(){
   const nb = issues.filter(i=>i.sev==="bad").length;
   $("#nIssues").textContent = issues.length || ""; $("#nIssues").className = "n " + (nb ? "bad" : issues.length ? "warn" : "");
   $("#nMaps").textContent = maps.length;
+  $("#drawerN").textContent = issues.length || ""; $("#drawerN").className = "n-badge " + (nb ? "bad" : issues.length ? "warn" : "");
 
   renderBanner(issues);
   renderDetail(stateForMod);
@@ -1416,20 +1518,19 @@ document.addEventListener("click", async e => {
     case "disable": mutate(() => disableMod(id)); break;
     case "sort": mutate(sortByDeps); break;
     case "fixmaps": mutate(fixMaps); break;
-    case "info": detailWid = wid; render(); document.querySelector("#p-detail").scrollTop = 0; break;
+    case "info": detailWid = wid; render(); document.querySelector("#p-detail").scrollTop = 0; setDrawer(true); break;
     case "closedetail": detailWid = null; render(); break;
     case "choosedir": chooseServerDir(); break;
     case "boot": boot(); break;
-    case "mode-solo": setMode("solo"); break;
-    case "welcome-solo": setMode("solo"); break;
-    case "welcome-server": mode = localStorage.pzmmMode = "server"; boot(); break;
-    case "welcome-join": setMode("servers"); break;
-    case "mode-servers": setMode("servers"); break;
-    case "showissues": detailWid = null; document.querySelector('#tabs [data-t="issues"]').click(); render(); break;
+    case "nav-home": case "nav-solo": case "nav-server": case "nav-join": go(act.slice(4)); break;
+    case "settings": openSettings(); break;
+    case "drawer-toggle": setDrawer(!document.body.classList.contains("drawer-open")); break;
+    case "drawer-close": closeDrawer(); break;
+    case "showissues": detailWid = null; document.querySelector('#tabs [data-t="issues"]').click(); render(); setDrawer(true); break;
     case "rmwid": mutate(() => { (itemById(wid)?.mods || []).forEach(m => disableMod(m.id)); keep.delete(wid); }); toast("Désactivé (pense à enregistrer)"); break;
     case "folder": api("/api/open",{what:"folder", wid}); break;
-    case "goto": focusCard(modIndex[id]?.wid); break;
-    case "goto-wid": focusCard(wid); break;
+    case "goto": closeDrawer(); focusCard(modIndex[id]?.wid); break;
+    case "goto-wid": closeDrawer(); focusCard(wid); break;
     case "top": move(() => 0); break;
     case "bottom": move(() => order.length); break;
     case "up": move(i => Math.max(0, i-1)); break;
@@ -1450,6 +1551,21 @@ $("#tabs").addEventListener("keydown", e => {
   else if(e.key === "Home") i = 0; else if(e.key === "End") i = bs.length-1; else return;
   e.preventDefault(); bs[i].focus(); bs[i].click();
 });
+// tiroir « Ordre et problèmes » : l'aside n'est un tiroir que sous 1100 px
+const narrowMq = window.matchMedia("(max-width:1099.98px)");
+function setDrawer(open){
+  const on = !!open && narrowMq.matches;
+  document.body.classList.toggle("drawer-open", on);
+  $("#drawerBtn").setAttribute("aria-expanded", String(on));
+  if(on) setTimeout(() => $("#drawerClose")?.focus({preventScroll:true}), 0);
+}
+function closeDrawer(){
+  if(!document.body.classList.contains("drawer-open")) return;
+  const inside = $("#aside").contains(document.activeElement);
+  setDrawer(false);
+  if(inside && inEditor()) $("#drawerBtn").focus({preventScroll:true});
+}
+narrowMq.addEventListener("change", () => setDrawer(false));
 $("#search").addEventListener("input", render);
 $("#orderFilter").addEventListener("input", render);
 $("#cat").onchange = e => { cat = e.target.value; render(); };
@@ -1488,15 +1604,18 @@ function ctxList(m){
   return m === "solo" ? {profiles:["default"], labels:{}} : {profiles:["servertest"], labels:{}};
 }
 function renderCtx(){
-  if(!S || mode === "servers") return;
+  const ok = !!S && mode !== "servers" && inEditor();
+  $("#ctx").hidden = !ok; $("#ctxSep").hidden = !ok;
+  if(!ok) return;
   const cur = ctxInfo(mode, S.profile, S.profileLabels);
-  $("#ctxName").textContent = cur.head; $("#ctxIco").innerHTML = cur.ico;
-  $("#ctxBtn").title = S.iniPath || "";
+  $("#ctxName").textContent = cur.name;
+  $("#ctxBtn").title = (S.iniPath ? S.iniPath + "\n" : "") + "Changer de " + (isSolo() ? "partie" : "serveur");
   const item = (m, p, labels) => { const c = ctxInfo(m, p, labels), on = m === mode && p === S.profile;
     return `<button class="ctxitem ${on?"on":""}" role="menuitem" data-ctx="${m}" data-p="${esc(p)}"><span class="ci">${c.ico}</span><span class="ct"><b>${esc(c.name)}</b><span>${esc(c.sub)}</span></span><span class="ok">✓</span></button>`; };
-  const so = ctxList("solo"), se = ctxList("server");
-  $("#ctxMenu").innerHTML = `<div class="ctxgrp">Jouer seul</div>${so.profiles.map(p => item("solo", p, so.labels)).join("")}
-    <div class="ctxgrp">Mes serveurs</div>${se.profiles.map(p => item("server", p, se.labels)).join("")}
+  const list = ctxList(mode);
+  $("#ctxMenu").innerHTML = isSolo()
+    ? `<div class="ctxgrp">Mes parties solo</div>${list.profiles.map(p => item("solo", p, list.labels)).join("")}`
+    : `<div class="ctxgrp">Mes serveurs</div>${list.profiles.map(p => item("server", p, list.labels)).join("")}
     <button class="ctxitem add" data-ctx="__ftp">${ICO_FTP.replace('width="16"','width="15"')}Ajouter un serveur hébergé ailleurs (FTP)</button>
     <button class="ctxitem add" data-ctx="__dir" style="border-style:solid;border-color:transparent;color:var(--muted)">Changer de dossier des serveurs…</button>`;
 }
@@ -1505,13 +1624,13 @@ function toggleMenu(box){ const open = !box.classList.contains("open"); closeMen
 $("#ctxBtn").onclick = e => { e.stopPropagation(); toggleMenu($("#ctx")); };
 $("#toolsBtn").onclick = e => { e.stopPropagation(); toggleMenu($("#tools")); };
 document.addEventListener("click", e => { if(!e.target.closest(".ctx,.drop")) closeMenus(); else if(e.target.closest(".dropmenu button")) closeMenus(); });
-document.addEventListener("keydown", e => { if(e.key === "Escape") closeMenus(); });
+document.addEventListener("keydown", e => { if(e.key === "Escape"){ closeMenus(); if(!$("#dlg").open) closeDrawer(); } });
 $("#ctxMenu").onclick = async e => {
   const b = e.target.closest("[data-ctx]"); if(!b) return;
   closeMenus();
   const m = b.dataset.ctx, p = b.dataset.p;
-  if(m === "__ftp") return setMode("servers");
-  if(m === "__dir"){ if(dirty() && !await dialog("Changer de dossier ?","Les modifications non enregistrées seront perdues.",[["Annuler",null],["Continuer",true,true]])) return; return chooseServerDir(); }
+  if(m === "__ftp") return go("join");
+  if(m === "__dir") return changeServerDir();
   if(m === mode && p === S.profile) return;
   if(m === mode){
     if(dirty() && !await dialog("Changer de liste ?","Les modifications non enregistrées seront perdues.",[["Annuler",null],["Continuer",true,true]])) return;
@@ -1519,8 +1638,6 @@ $("#ctxMenu").onclick = async e => {
   }
   await setMode(m, p);
 };
-$("#btnJoin").onclick = () => setMode("servers");
-$("#btnBack").onclick = () => setMode(localStorage.pzmmLastEdit === "solo" ? "solo" : "server");
 $("#fixAll").onclick = () => { mutate(fixAll); toast("Corrigé (pense à enregistrer)"); };
 $("#sortDeps").onclick = () => { const before = order.join(); mutate(sortByDeps); toast(before===order.join() ? "Ordre déjà correct" : "Ordre réorganisé"); };
 $("#btnCollection").onclick = () => openCollection().catch(err => toast(err.message));
@@ -1534,6 +1651,7 @@ function isTextEditingControl(element){
 }
 document.addEventListener("keydown", e => {
   if($("#dlg").open) return;
+  if(!inEditor()) return;
   const typing = isTextEditingControl(document.activeElement);
   if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==="s"){ e.preventDefault(); if(dirty()) doSave().catch(err=>toast(err.message)); }
   else if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==="z" && !typing){ e.preventDefault(); e.shiftKey ? redo() : undo(); }
@@ -1558,6 +1676,36 @@ appWin.onCloseRequested(async e => {
   if(r === "quit") appWin.destroy();
   else if(r === "save"){ await doSave().catch(err => toast(err.message)); if(!dirty()) appWin.destroy(); }
 });
+// Réglages : dialogue minimal (mise à jour, aide, dossier des serveurs). Pas de page lourde à ce stade.
+async function openSettings(){
+  let pending = null;
+  try{ pending = await invoke("update_pending"); }catch{}
+  const body = `<h3 class="sethead">Mise à jour</h3>
+    <p class="setp">${pending ? `La version <b>${esc(pending)}</b> est prête.` : "Aucune mise à jour en attente. L'application en cherche une toute seule à chaque démarrage."}</p>
+    ${pending ? `<button class="btn primary" data-set="update">Installer la mise à jour</button>` : ""}
+    <h3 class="sethead">Aide</h3>
+    <ul class="setp sethelp">
+      <li><b>Solo</b> : les mods de tes parties. <b>Mon serveur</b> : les mods du serveur que tu héberges. <b>Rejoindre</b> : les serveurs où tu joues.</li>
+      <li>Rien n'est écrit dans les fichiers du jeu tant que tu n'as pas cliqué sur <b>Enregistrer</b> ; chaque enregistrement garde une version précédente.</li>
+      <li><kbd>Ctrl</kbd>+<kbd>S</kbd> enregistre · <kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd> annulent et rétablissent · <kbd>/</kbd> cherche un mod.</li>
+    </ul>
+    <details class="adv"><summary><b>Avancé</b><span class="adv-sum">dossier des serveurs</span></summary><div class="adv-body">
+      <p class="setp">Dossier où l'application cherche les fichiers .ini de tes serveurs.</p>
+      <div><button class="btn" data-set="dir">Changer de dossier…</button></div>
+    </div></details>`;
+  const p = dialog("Réglages", body, [["Fermer", null]]);
+  $("#dlgB").onclick = async e => {
+    const b = e.target.closest("[data-set]"); if(!b) return;
+    $("#dlg").close();
+    if(b.dataset.set === "update"){ updateAsked = false; onUpdateReady(pending); }
+    else if(b.dataset.set === "dir") changeServerDir();
+  };
+  await p;
+}
+async function changeServerDir(){
+  if(S && mode !== "servers" && dirty() && !await dialog("Changer de dossier ?","Les modifications non enregistrées seront perdues.",[["Annuler",null],["Continuer",true,true]])) return;
+  return chooseServerDir();
+}
 async function chooseServerDir(){
   const p = await invoke("choose_server_dir");
   if(p){ toast("Dossier serveur : " + p); await boot(); }
@@ -1568,26 +1716,15 @@ async function detectStartMode(){
   try{ await invoke("solo_state", {target: null, rescan: false}); return "solo"; }catch{}
   return null;
 }
-function renderWelcome(){
-  localStorage.pzmmWelcome = "1";
-  $("#grid").innerHTML = `<div class="empty welcome" style="max-width:640px;margin:48px auto;line-height:1.6">
-    <h1 style="font-family:var(--head);font-size:var(--fs-5);font-weight:600;color:var(--text);margin:0 0 6px" tabindex="-1" id="welcomeTitle">Bienvenue. Que veux-tu faire ?</h1>
-    <p style="margin:0 0 18px">Rien n'est modifié tant que tu n'as pas cliqué sur « Enregistrer ».</p>
-    <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">
-      <button class="btn primary" data-act="welcome-solo" style="min-height:38px">Jouer avec mes mods</button>
-      <button class="btn" data-act="welcome-server" style="min-height:38px">Héberger un serveur</button>
-      <button class="btn" data-act="welcome-join" style="min-height:38px">Rejoindre un serveur</button>
-    </div></div>`;
-  $("#welcomeTitle").focus({preventScroll:true});
-}
 async function boot(profile){
   if(modeAuto){
     modeAuto = false;
     const d = await detectStartMode();
     if(d){ mode = localStorage.pzmmMode = d; }
-    else if(!localStorage.pzmmWelcome){ document.body.className = "mode-" + mode; return renderWelcome(); }
+    else if(!localStorage.pzmmWelcome){ localStorage.pzmmWelcome = "1"; page = "home"; applyShell(); $("#homeTitle").focus({preventScroll:true}); return; }
   }
-  document.body.className = "mode-" + mode;
+  page = pageForMode(mode); applyShell();
+  primeServerRun();
   if(mode === "servers") return openServers().catch(err => $("#svWrap").innerHTML = `<div class="empty">Erreur : ${esc(err.message||err)}</div>`);
   try{ await load(profile); }
   catch(err){
@@ -1597,7 +1734,7 @@ async function boot(profile){
         <div style="font-family:var(--head);font-size:var(--fs-5);color:var(--text);margin-bottom:8px">Aucun fichier .ini de serveur trouvé</div>
         Dossier cherché : <code>${esc(m.slice(7))}</code><br>
         Lance une fois un serveur (Héberger dans le jeu) pour créer <code>servertest.ini</code>, ou indique le dossier qui contient tes .ini.<br><br>
-        <button class="btn primary" data-act="choosedir">Choisir le dossier…</button> <button class="btn" data-act="boot">Réessayer</button> <button class="btn" data-act="mode-solo">Gérer les mods en solo</button> <button class="btn" data-act="mode-servers">Serveur distant (FTP)</button></div>`;
+        <button class="btn primary" data-act="choosedir">Choisir le dossier…</button> <button class="btn" data-act="boot">Réessayer</button> <button class="btn" data-act="nav-solo">Gérer les mods en solo</button> <button class="btn" data-act="nav-join">Serveur distant (FTP)</button></div>`;
     } else $("#grid").innerHTML = `<div class="empty">Erreur : ${esc(m)}</div>`;
   }
 }
@@ -1696,6 +1833,20 @@ function setServerRun(run){
   sr = {...run}; delete sr.logs; delete sr.lines;
   srSeq = 0; $("#srLog").textContent = "";
   appendServerLogLines(run.logs);
+  updateSrvPill();
+}
+// état « un serveur tourne » visible partout : point sur « Mon serveur » (la pastille du header vient avec)
+function updateSrvPill(){
+  const on = srActive(sr);
+  const starting = on && (sr.state === "starting" || sr.awaitingPassword);
+  $("#railDot").hidden = !on; $("#railDot").className = "rail-dot" + (starting ? " warn" : "");
+}
+let srPrimed = false;
+async function primeServerRun(){
+  if(srPrimed) return; srPrimed = true;
+  const run = await activeServerRun();
+  if(run && (!sr || sr.id <= run.id)) setServerRun(run);
+  updateSrvPill();
 }
 function renderServerRun(){
   const box = $("#srRun");
@@ -1727,7 +1878,7 @@ function onServerRun(p){
   const {lines, ...rest} = p;
   sr = {...sr, ...rest};
   appendServerLogLines(lines);
-  renderServerRun();
+  renderServerRun(); updateSrvPill();
   if(was !== srActive(sr)) renderServerInstall();
 }
 async function loadServerRun(profile){
@@ -2499,7 +2650,7 @@ async function editServer(s){
 }
 async function setModeFtp(id){
   mode = localStorage.pzmmMode = "server"; S = null;
-  document.body.className = "mode-server";
+  page = "server"; applyShell();
   await load("ftp:" + id);
 }
 
