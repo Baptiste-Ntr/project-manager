@@ -12,6 +12,14 @@ Gestionnaire de mods Project Zomboid : moteur en Rust (Tauri 2) et interface HTM
 
 Pour chaque mod, l'app choisit le dossier de version comme le jeu (`common` + le plus haut dossier `42.x` ≤ version du jeu, lue dans `Zomboid\version.txt`) et signale les mods trop récents ou au format Build 41.
 
+## Serveur dédié local
+
+Dans le mode **Serveur**, ouvre un profil `.ini` local pour afficher le panneau **Serveur dédié local**. Il détecte les installations dans les bibliothèques Steam et permet aussi de choisir manuellement le dossier d'installation. Le manifeste Steam (app 380870) sert à repérer un candidat, mais l'app vérifie également les fichiers requis, dont `StartServer64.bat` et le runtime Java ; un chemin invalide reste modifiable et affiche les marqueurs manquants.
+
+L'association entre un profil local et le dossier du serveur est enregistrée dans les réglages de l'application. Plusieurs profils peuvent ainsi partager la même installation. Cette association est distincte de `serverDir` (le dossier des fichiers `.ini`) et des données de jeu dans `%USERPROFILE%\Zomboid`.
+
+La détection et la validation sont en lecture seule. Seul le bouton de lancement démarre explicitement le serveur, avec le nom du profil sélectionné ; un lancement peut créer ou mettre à jour les fichiers de données habituels du serveur. L'app ne lance pas cette installation via une URI Steam. Un profil FTP, un profil non local ou une installation incomplète ne peut pas être lancé depuis ce panneau.
+
 ## Structure
 - `ui/index.html` : toute l'interface (pas de bundler).
 - `src-tauri/src/lib.rs` : le moteur (lecture du workshop et des mod.info, .ini serveur, API Steam publique, conflits, presets, sauvegardes, serveurs).
