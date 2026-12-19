@@ -16,6 +16,7 @@ mod a2s;
 mod ftp;
 mod solo;
 mod runtime;
+mod server_install;
 
 const APP_ID: &str = "108600";
 const STEAM_API: &str = "https://api.steampowered.com/ISteamRemoteStorage/";
