@@ -1108,9 +1108,9 @@ function render(){
   const bulkRes = bulkNote && bulkNote.snap === snapshot() ? bulkNote.text : "";
   $("#bulk").className = "bulk" + (narrowed || bulkRes ? " show" : "");
   $("#bulk").innerHTML = (narrowed ? `${list.length} item(s) affiché(s) ·
-    <button class="btn small" data-act="bulkOn" ${offN?"":"disabled"}>Activer les ${offN} mods affichés</button>
-    <button class="btn small" data-act="bulkOff" ${onN?"":"disabled"}>Désactiver les ${onN} mods affichés</button>
-    ${unknownN ? `<span class="bulknote">${unknownN} mod${unknownN>1?"s":""} non installé${unknownN>1?"s":""} de ta liste ne ${unknownN>1?"sont":"est"} pas touché${unknownN>1?"s":""}.</span>` : ""}` : "")
+    <button class="btn small" data-act="bulkOn" ${offN?"":"disabled"}>${offN===1?"Activer le mod affiché":`Activer les ${offN} mods affichés`}</button>
+    <button class="btn small" data-act="bulkOff" ${onN?"":"disabled"}>${onN===1?"Désactiver le mod affiché":`Désactiver les ${onN} mods affichés`}</button>
+    ${unknownN ? `<span class="bulknote">${unknownN>1 ? `${unknownN} mods non installés de ta liste ne sont pas touchés.` : "1 mod non installé de ta liste n'est pas touché."}</span>` : ""}` : "")
     + (bulkRes ? `<span class="bulkres" role="status">${esc(bulkRes)}</span>` : "");
 
   // stats
@@ -1451,7 +1451,7 @@ async function doSave(preview=false){
   const ftpTarget = targetMode === "server" && targetProfile.startsWith("ftp:");
   const stillOnTarget = () => mode === targetMode && S?.profile === targetProfile;
   try{
-    showSaveNotice(ftpTarget
+    showSaveNotice(preview ? "Préparation de l'aperçu…" : ftpTarget
       ? "État du serveur distant non vérifiable ici. La confirmation manuelle apparaîtra avant l'envoi."
       : `Vérification de l'état de ${targetMode === "solo" ? "Project Zomboid" : "ce serveur local"}…`);
     const runtime = preview ? {runtimeState:"stopped"} : await refreshRuntimeStatus(targetMode, targetProfile);
@@ -1463,8 +1463,8 @@ async function doSave(preview=false){
 
     const stagedSnapshot = snapshot();
     const body = {profile:targetProfile, mods:[...order], keep:[...keep], map:[...maps]};
-    showSaveNotice(ftpTarget
-      ? "État distant non vérifiable — prépare la comparaison; tu devras confirmer manuellement avant l'envoi."
+    showSaveNotice(preview ? "Préparation de l'aperçu : rien n'est écrit." : ftpTarget
+      ? "État distant non vérifiable : préparation de la comparaison, tu devras confirmer manuellement avant l'envoi."
       : "État vérifié : le processus est arrêté. Préparation de la comparaison…");
     const {diff} = await api("/api/save", {...body, dryRun:true});
     if(!stillOnTarget()) return;
