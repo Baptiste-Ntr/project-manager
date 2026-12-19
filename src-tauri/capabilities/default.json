@@ -3,5 +3,5 @@
   "identifier": "default",
   "description": "Fenêtre principale",
   "windows": ["main"],
-  "permissions": ["core:default", "core:window:allow-destroy", "core:window:allow-close"]
+  "permissions": ["core:event:allow-listen", "core:event:allow-unlisten", "core:window:allow-destroy"]
 }

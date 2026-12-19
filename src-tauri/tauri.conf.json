@@ -8,7 +8,20 @@
     "windows": [
       { "title": "Project Manager", "width": 1500, "height": 920, "minWidth": 900, "minHeight": 600, "center": true, "backgroundColor": "#121411" }
     ],
-    "security": { "csp": null }
+    "security": {
+      "csp": {
+        "default-src": "'self'",
+        "script-src": "'self'",
+        "style-src": "'self'",
+        "style-src-attr": "'unsafe-inline'",
+        "img-src": "'self' http://poster.localhost https:",
+        "connect-src": "ipc: http://ipc.localhost",
+        "object-src": "'none'",
+        "base-uri": "'none'",
+        "form-action": "'none'",
+        "frame-src": "'none'"
+      }
+    }
   },
   "bundle": {
     "active": true,

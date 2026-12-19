@@ -495,6 +495,29 @@ aside.detail #p-detail{display:flex}
 <script>
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+// Règle d'affichage (la webview n'a pas le droit d'exécuter du contenu externe, voir la CSP de tauri.conf.json) :
+//  - tout texte venant d'un mod, de Steam, d'un serveur, d'un FTP ou d'un journal passe par esc() ou textContent ;
+//  - toute URL (src, href, url() CSS) passe par safeUrl() / imgStyle() ;
+//  - aucun attribut on*="…" : les actions passent par data-act et la délégation d'événements ;
+//  - dialog(h, body) attend du HTML déjà échappé par l'appelant.
+const SAFE_URL = /^(https:\/\/|http:\/\/poster\.localhost\/)[^\s\u0000-\u001f\u007f]*$/i;
+const safeUrl = u => SAFE_URL.test(String(u ?? "")) ? String(u) : "";
+// attribut style="--img:url('…')" sans possibilité de sortir des guillemets ni du url()
+function imgStyle(u){
+  const s = safeUrl(u); if(!s) return "";
+  // safeUrl a déjà écarté espaces et caractères de contrôle ; on encode ce qui fermerait le url() ou l'attribut (sans toucher aux % existants)
+  const enc = s.replace(/['"()\\<>]/g, c => "%" + c.charCodeAt(0).toString(16).toUpperCase());
+  return `style="${esc(`--img:url('${enc}')`)}"`;
+}
+// journal (console serveur) : une ligne = un nœud texte, bornée en nombre et en longueur, jamais du HTML
+const LOG_MAX_LINES = 2000, LOG_MAX_LINE_LENGTH = 4000;
+function appendLogLine(el, text, maxLines = LOG_MAX_LINES){
+  const row = document.createElement("div");
+  row.className = "logline";
+  row.textContent = String(text ?? "").replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, "").slice(0, LOG_MAX_LINE_LENGTH);
+  el.appendChild(row);
+  while(el.childElementCount > maxLines) el.firstElementChild.remove();
+}
 const VANILLA_MAP = "Muldraugh, KY";
 const DAY = 86400;
 
@@ -533,6 +556,13 @@ document.addEventListener("click", e => {
   const a = e.target.closest("a[href]"); if(!a) return;
   const href = a.getAttribute("href");
   if(/^(steam:|https?:)/i.test(href)){ e.preventDefault(); e.stopPropagation(); invoke("open_url", {url: href}).catch(err => toast(String(err))); }
+}, true);
+// repli d'une image (l'événement error ne remonte pas : écoute en capture)
+document.addEventListener("error", e => {
+  const img = e.target;
+  if(!(img instanceof HTMLImageElement) || !img.dataset.fallback) return;
+  const next = safeUrl(img.dataset.fallback); delete img.dataset.fallback;
+  if(next) img.src = next;
 }, true);
 function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("show"),2800); }
 const fmtSize = b => !b ? "" : b > 1e9 ? (b/1e9).toFixed(1)+" Go" : b > 1e6 ? Math.round(b/1e6)+" Mo" : Math.max(1,Math.round(b/1e3))+" Ko";
@@ -833,13 +863,13 @@ function savedModIds(){
 
 function card({it, on, prob, st, recent, map}, byMod, byWid, stateForMod){
   const sd = steam[it.wid] || {};
-  const local = it.mods.find(m=>m.poster)?.poster;
-  const img = sd.preview || local;
+  const local = safeUrl(it.mods.find(m=>m.poster)?.poster);
+  const img = safeUrl(sd.preview) || local;
   const m0 = it.mods[0] || {};
   const warns = [...it.mods.flatMap(m => byMod[m.id] || []), ...(byWid[it.wid] || [])];
-  const fallback = local && sd.preview ? `onerror="this.onerror=null;this.src='${local}'"` : "";
+  const fallback = local && img !== local ? `data-fallback="${esc(local)}"` : "";
   return `<article class="card ${on?"active":""} ${prob?"problem":""} ${detailWid===it.wid?"sel":""}" data-wid="${it.wid}">
-    <div class="thumb" data-act="info" data-wid="${it.wid}" ${img?`style="--img:url('${local||img}')"`:""}>
+    <div class="thumb" data-act="info" data-wid="${it.wid}" ${imgStyle(local||img)}>
       ${img?`<img loading="lazy" src="${esc(img)}" ${fallback} alt="">`:`<div class="noimg">PZ</div>`}
       <div class="badges">
         <span class="badge ${st}">${st==="on"?"Actif":st==="part"?`${on}/${it.mods.length} actifs`:"Inactif"}</span>
@@ -916,11 +946,11 @@ function renderDetail(stateForMod){
   aside.classList.toggle("detail", !!it);
   if(!it){ $("#p-detail").innerHTML = ""; return; }
   const wid = it.wid, sd = steam[wid] || {};
-  const local = it.mods.find(m=>m.poster)?.poster, img = sd.preview || local;
+  const local = safeUrl(it.mods.find(m=>m.poster)?.poster), img = safeUrl(sd.preview) || local;
   const st = it.mods.filter(m=>stateForMod(m.id).active).length;
   $("#p-detail").innerHTML = `
     <div class="dtop"><button class="btn ghost" data-act="closedetail"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Retour</button></div>
-    <div class="dimg" ${img?`style="--img:url('${esc(local||img)}')"`:""}>${img?`<img src="${esc(img)}" alt="">`:""}</div>
+    <div class="dimg" ${imgStyle(local||img)}>${img?`<img src="${esc(img)}" alt="">`:""}</div>
     <div class="dbody">
       <div><h2>${esc(title(it))}</h2><div class="byline">${esc([it.mods[0]?.author ? "par " + it.mods[0].author : "", sd.updated ? "mis à jour " + ago(sd.updated) : ""].filter(Boolean).join(", "))}</div></div>
       <div class="dstats"><div><small>Taille</small><b>${fmtSize(sd.size || it.size) || "?"}</b></div><div><small>Abonnés</small><b>${sd.subs ? fmtNum(sd.subs) : "?"}</b></div><div><small>Actifs</small><b>${st} sur ${it.mods.length}</b></div></div>
@@ -1029,7 +1059,7 @@ async function confirmDirectFtpUpload(){
 function showInfo(wid){
   const it = itemById(wid), sd = steam[wid] || {};
   const enabled = new Set(order);
-  const img = sd.preview || it.mods.find(m=>m.poster)?.poster;
+  const img = safeUrl(sd.preview) || safeUrl(it.mods.find(m=>m.poster)?.poster);
   const body = `<div class="hero">${img?`<img src="${esc(img)}" alt="">`:"<div></div>"}<div>
       <div class="kv">
         <span>Workshop</span><span>#${wid} · <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=${wid}" target="_blank">page web ↗</a> · <a href="steam://url/CommunityFilePage/${wid}">ouvrir dans Steam</a></span>
@@ -1210,8 +1240,8 @@ async function openCollection(){
           <button class="btn" data-col="add">Activer les mods de la collection</button>
           <button class="btn" data-col="exact" title="Active la collection et désactive tout le reste">Utiliser exactement cette collection</button>
         </div>
-        ${miss.length?`<div class="group" style="padding-left:0">À installer (abonne-toi dans Steam, puis clique « Relire »)</div>`+miss.map(w=>`<div class="row"><span class="grow">${esc(c.details[w]?.title || "#"+w)} <span class="muted">#${w}</span></span><a class="btn small" href="steam://url/CommunityFilePage/${w}">S'abonner dans Steam</a></div>`).join(""):""}
-        <div class="group" style="padding-left:0">Installés</div>${inst.map(w=>`<div class="row"><span class="grow">${esc(title(itemById(w)))} <span class="muted">#${w}</span></span><span class="muted">${itemById(w).mods.length} mod(s)</span></div>`).join("")}`;
+        ${miss.length?`<div class="group" style="padding-left:0">À installer (abonne-toi dans Steam, puis clique « Relire »)</div>`+miss.map(w=>`<div class="row"><span class="grow">${esc(c.details[w]?.title || "#"+w)} <span class="muted">#${esc(w)}</span></span><a class="btn small" href="steam://url/CommunityFilePage/${encodeURIComponent(w)}">S'abonner dans Steam</a></div>`).join(""):""}
+        <div class="group" style="padding-left:0">Installés</div>${inst.map(w=>`<div class="row"><span class="grow">${esc(title(itemById(w)))} <span class="muted">#${esc(w)}</span></span><span class="muted">${itemById(w).mods.length} mod(s)</span></div>`).join("")}`;
       $("#colRes").onclick = e => {
         const b = e.target.closest("[data-col]"); if(!b) return;
         mutate(() => {
@@ -1297,6 +1327,10 @@ document.addEventListener("click", async e => {
     case "fixmaps": mutate(fixMaps); break;
     case "info": detailWid = wid; render(); document.querySelector("#p-detail").scrollTop = 0; break;
     case "closedetail": detailWid = null; render(); break;
+    case "choosedir": chooseServerDir(); break;
+    case "boot": boot(); break;
+    case "mode-solo": setMode("solo"); break;
+    case "mode-servers": setMode("servers"); break;
     case "showissues": detailWid = null; document.querySelector('#tabs [data-t="issues"]').click(); render(); break;
     case "rmwid": mutate(() => { (itemById(wid)?.mods || []).forEach(m => disableMod(m.id)); keep.delete(wid); }); toast("Désactivé (pense à enregistrer)"); break;
     case "folder": api("/api/open",{what:"folder", wid}); break;
@@ -1422,7 +1456,7 @@ async function boot(profile){
         <div style="font-family:var(--head);font-size:20px;color:var(--text);margin-bottom:8px">Aucun fichier .ini de serveur trouvé</div>
         Dossier cherché : <code>${esc(m.slice(7))}</code><br>
         Lance une fois un serveur (Héberger dans le jeu) pour créer <code>servertest.ini</code>, ou indique le dossier qui contient tes .ini.<br><br>
-        <button class="btn primary" onclick="chooseServerDir()">Choisir le dossier…</button> <button class="btn" onclick="boot()">Réessayer</button> <button class="btn" onclick="setMode('solo')">Gérer les mods en solo</button> <button class="btn" onclick="setMode('servers')">Serveur distant (FTP)</button></div>`;
+        <button class="btn primary" data-act="choosedir">Choisir le dossier…</button> <button class="btn" data-act="boot">Réessayer</button> <button class="btn" data-act="mode-solo">Gérer les mods en solo</button> <button class="btn" data-act="mode-servers">Serveur distant (FTP)</button></div>`;
     } else $("#grid").innerHTML = `<div class="empty">Erreur : ${esc(m)}</div>`;
   }
 }
@@ -1849,8 +1883,8 @@ function verdict(s){
   checks.unshift([missWs.length || missMods.length ? "info" : "ok", `Liste de mods ${esc(lists.src)} : <b>${lists.mods.length}</b> mods, <b>${lists.ws.length}</b> items workshop · <b>${okMods}</b> mods présents chez toi`]);
   return {level, checks, lists};
 }
-const wsName = w => svSteam[w]?.title ? `${esc(svSteam[w].title)} <span class="muted">#${w}</span>` : `Item #${w}`;
-const wsLink = w => `<a href="steam://url/CommunityFilePage/${w}">voir dans Steam</a>`;
+const wsName = w => svSteam[w]?.title ? `${esc(svSteam[w].title)} <span class="muted">#${esc(w)}</span>` : `Item #${esc(w)}`;
+const wsLink = w => `<a href="steam://url/CommunityFilePage/${encodeURIComponent(w)}">voir dans Steam</a>`;
 // diagnostic de la dernière tentative de connexion (journal du jeu) + mods mis à jour depuis
 function connChecks(s, lists, checks, bump){
   const c = s.conn, now = Date.now() / 1000;
