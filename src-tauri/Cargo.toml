@@ -2,6 +2,7 @@
 name = "project-manager"
 version = "1.3.0"
 description = "Gestionnaire de mods Project Zomboid"
+license = "MIT"
 edition = "2021"
 
 [lib]

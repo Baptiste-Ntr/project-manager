@@ -5,7 +5,8 @@
   "scripts": {
     "tauri": "tauri",
     "dev": "tauri dev",
-    "build": "tauri build"
+    "build": "tauri build",
+    "test:ui": "node --test scripts/test-mod-ui-state.cjs"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2"

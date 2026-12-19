@@ -1,84 +1,169 @@
-# Release : construit l'installateur + la version portable et les publie dans le dépôt PUBLIC
-# Baptiste-Ntr/project-manager-releases (le code reste privé ici).
-# Les apps installées lisent latest.json dans ce dépôt public et se mettent à jour toutes seules.
-# Se lance quand on pousse un tag "v1.2.3" (voir scripts/release.ps1).
+# Release : construit l'installateur NSIS + la version portable et les publie dans CE dépôt (public).
+# Les apps installées lisent latest.json dans la dernière Release et se mettent à jour toutes seules.
 #
-# Secrets nécessaires (Settings > Secrets and variables > Actions) :
-#   RELEASES_TOKEN            token GitHub avec "Contents: read and write" sur project-manager-releases
-#   TAURI_SIGNING_PRIVATE_KEY contenu de la clé privée de signature (C:\Users\<toi>\.tauri\project-manager.key)
+# Déclenchement :
+#   - tag « vX.Y.Z » poussé (voir scripts/release.ps1) : build, release en brouillon, contrôle des
+#     fichiers, puis publication. Si une étape échoue, rien n'est publié (le brouillon reste visible
+#     uniquement des collaborateurs : le supprimer avec `gh release delete vX.Y.Z --cleanup-tag`).
+#   - lancement manuel (Actions > Release > Run workflow) : « répétition » qui compile et signe
+#     sans rien publier. À faire après toute modification de ce fichier ou de la config de signature.
+#
+# Secret du dépôt : TAURI_SIGNING_PRIVATE_KEY = contenu du fichier de la clé privée de signature
+#   gh secret set TAURI_SIGNING_PRIVATE_KEY < "$HOME\.tauri\project-manager.key"
+# (clé générée sans mot de passe ; la clé publique est dans tauri.conf.json > plugins.updater.pubkey)
 name: Release
 
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
 
-env:
-  RELEASES_REPO: Baptiste-Ntr/project-manager-releases
+permissions: {}
+
+# Jamais d'annulation d'une release en cours.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   release:
     runs-on: windows-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write # créer la Release et y joindre les fichiers
+    env:
+      IS_TAG: ${{ startsWith(github.ref, 'refs/tags/v') }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0 # historique complet, pour écrire les notes de version
+          fetch-depth: 0 # historique complet : tags précédents, notes de version
+          persist-credentials: false
 
-      # Sécurité : le tag doit correspondre à la version de tauri.conf.json.
+      # Sécurité : le tag doit correspondre à la version de l'app (Cargo.toml, source de vérité) et de package.json.
       - name: Vérifier la version
+        if: env.IS_TAG == 'true'
         shell: pwsh
+        env:
+          TAG: ${{ github.ref_name }}
         run: |
-          $version = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
-          if ("v$version" -ne "${{ github.ref_name }}") {
-            Write-Error "Le tag ${{ github.ref_name }} ne correspond pas à la version $version de tauri.conf.json"
-            exit 1
+          $cargo = (cargo metadata --manifest-path src-tauri/Cargo.toml --no-deps --format-version 1 | ConvertFrom-Json).packages[0].version
+          $npm = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          if ("v$cargo" -ne $env:TAG -or "v$npm" -ne $env:TAG) {
+            throw "Le tag $env:TAG ne correspond pas aux versions Cargo.toml ($cargo) / package.json ($npm)"
           }
 
-      # Notes de version = liste des commits depuis le tag précédent.
+      # Notes de version : générées par GitHub à partir des PR fusionnées (catégories : .github/release.yml).
       - name: Notes de version
         id: notes
+        if: env.IS_TAG == 'true'
         shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
         run: |
-          $prev = git describe --tags --abbrev=0 "${{ github.ref_name }}^" 2>$null
-          $range = if ($prev) { "$prev..${{ github.ref_name }}" } else { "${{ github.ref_name }}" }
-          $log = git log $range --no-merges --pretty="- %s"
-          "body<<EOF`n$($log -join "`n")`nEOF" >> $env:GITHUB_OUTPUT
+          $prev = git describe --tags --abbrev=0 "$env:TAG^" 2>$null
+          $ghArgs = @('-f', "tag_name=$env:TAG")
+          if ($prev) { $ghArgs += @('-f', "previous_tag_name=$prev") }
+          $body = gh api "repos/${{ github.repository }}/releases/generate-notes" @ghArgs --jq .body
+          if ($LASTEXITCODE) { throw 'Génération des notes impossible' }
+          $delim = "NOTES_$([guid]::NewGuid().ToString('N'))"
+          "body<<$delim`n$($body -join "`n")`n$delim" >> $env:GITHUB_OUTPUT
 
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: lts/*
           cache: npm
 
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
 
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: src-tauri
 
       - run: npm ci
 
-      # Compile, signe la mise à jour, crée la Release dans le dépôt public
-      # et y joint l'installateur + latest.json (lu par l'updater des apps installées).
-      - uses: tauri-apps/tauri-action@v1
+      # Répétition : compile et signe, ne publie rien.
+      - name: Compiler (répétition, sans publication)
+        if: env.IS_TAG != 'true'
+        uses: tauri-apps/tauri-action@2bdb93444bec41549fade7826d20ae1631b599eb # action-v1.0.1
         env:
-          GITHUB_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: '' # clé générée sans mot de passe
+
+      # Compile, signe la mise à jour, crée la Release EN BROUILLON et y joint l'installateur + latest.json.
+      - name: Compiler et créer le brouillon
+        id: tauri
+        if: env.IS_TAG == 'true'
+        uses: tauri-apps/tauri-action@2bdb93444bec41549fade7826d20ae1631b599eb # action-v1.0.1
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: '' # clé générée sans mot de passe
         with:
-          owner: Baptiste-Ntr
-          repo: project-manager-releases
-          releaseCommitish: main # branche du dépôt public sur laquelle poser le tag
           tagName: ${{ github.ref_name }}
           releaseName: Project Manager ${{ github.ref_name }}
           releaseBody: ${{ steps.notes.outputs.body }}
-          releaseDraft: false
+          releaseDraft: true
           updaterJsonPreferNsis: true
+          retryAttempts: 1
 
-      # Ajoute aussi l'exe portable (sans installation, sans mise à jour automatique).
-      - name: Joindre la version portable
+      # La signature de l'installateur prouve que la clé est bonne : à contrôler aussi en répétition.
+      - name: Contrôler la signature
+        shell: pwsh
+        run: |
+          $sig = Get-ChildItem src-tauri/target/release/bundle/nsis -Filter '*-setup.exe.sig'
+          if (-not $sig) { throw "Aucune signature (.sig) produite : TAURI_SIGNING_PRIVATE_KEY manquant ou invalide" }
+
+      # Exe portable (sans installation, sans mise à jour automatique) + empreintes SHA-256.
+      - name: Joindre portable et empreintes
+        if: env.IS_TAG == 'true'
         shell: pwsh
         env:
-          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
         run: |
-          $name = "Project.Manager.${{ github.ref_name }}.portable.exe"
-          Copy-Item src-tauri/target/release/project-manager.exe $name
-          gh release upload "${{ github.ref_name }}" $name --clobber --repo $env:RELEASES_REPO
+          $portable = "Project.Manager.$env:TAG.portable.exe"
+          Copy-Item src-tauri/target/release/project-manager.exe $portable
+          $setup = Get-ChildItem src-tauri/target/release/bundle/nsis -Filter '*-setup.exe' | Select-Object -First 1
+          $lines = foreach ($f in @($portable, $setup.FullName)) {
+            "$((Get-FileHash $f -Algorithm SHA256).Hash.ToLower())  $(Split-Path $f -Leaf)"
+          }
+          Set-Content SHA256SUMS.txt $lines -Encoding ascii
+          gh release upload $env:TAG $portable SHA256SUMS.txt --clobber --repo ${{ github.repository }}
+
+      # Contrôle du brouillon avant de le rendre public : un fichier manquant ou un latest.json faux
+      # casserait la mise à jour automatique de toutes les apps installées.
+      - name: Contrôler le brouillon
+        if: env.IS_TAG == 'true'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          $names = gh release view $env:TAG --repo ${{ github.repository }} --json assets --jq '.assets[].name'
+          foreach ($p in '-setup\.exe$', '-setup\.exe\.sig$', '^latest\.json$', 'portable\.exe$', '^SHA256SUMS\.txt$') {
+            if (-not ($names | Where-Object { $_ -match $p })) { throw "Fichier manquant dans la release : $p" }
+          }
+          gh release download $env:TAG --repo ${{ github.repository }} -p latest.json -O latest.json --clobber
+          $j = Get-Content latest.json -Raw | ConvertFrom-Json
+          $platform = $j.platforms.PSObject.Properties | Select-Object -First 1
+          if ($j.version -ne $env:TAG.TrimStart('v')) { throw "latest.json annonce la version $($j.version), attendu $env:TAG" }
+          if (-not $platform.Value.signature) { throw 'latest.json sans signature' }
+          Write-Host "latest.json OK : $($j.version), plateforme $($platform.Name)"
+
+      - name: Publier
+        if: env.IS_TAG == 'true'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PATCH "repos/${{ github.repository }}/releases/${{ steps.tauri.outputs.releaseId }}" -F draft=false -f make_latest=true
+
+      # Dernier contrôle : ce que verront les apps installées.
+      - name: Vérifier le point de mise à jour public
+        if: env.IS_TAG == 'true'
+        shell: pwsh
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          $j = Invoke-RestMethod "https://github.com/${{ github.repository }}/releases/latest/download/latest.json"
+          if ($j.version -ne $env:TAG.TrimStart('v')) { throw "latest.json public annonce $($j.version), attendu $env:TAG" }

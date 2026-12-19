@@ -1,20 +1,31 @@
-﻿# Publie une nouvelle version : .\scripts\release.ps1 1.3.0
-# 1. met la version dans package.json, tauri.conf.json, Cargo.toml (+ les lockfiles)
-# 2. commit "v1.3.0" + tag v1.3.0
-# 3. push -> GitHub Actions construit l'app et crée la Release
+﻿# Publier une version, en deux temps (main est protégé : tout passe par une PR).
+#
+#   .\scripts\release.ps1 1.4.0         1. prépare : branche release/v1.4.0, version mise à jour, PR ouverte
+#      ... attendre que la CI passe, puis fusionner la PR (squash) sur GitHub ...
+#   .\scripts\release.ps1 1.4.0 -Tag    2. publie : tag v1.4.0 sur main -> GitHub Actions construit, signe,
+#                                          contrôle et publie la Release (workflow « Release »).
+#
+# La version vit dans src-tauri/Cargo.toml (source de vérité, tauri.conf.json n'en a pas) et package.json.
 param(
-    [Parameter(Mandatory)][string]$Version
+    [Parameter(Mandatory, Position = 0)][string]$Version,
+    [switch]$Tag
 )
 $ErrorActionPreference = 'Stop'
 
 if ($Version -notmatch '^\d+\.\d+\.\d+$') { throw "Version attendue au format 1.2.3 (reçu : $Version)" }
-$tag = "v$Version"
-
-$root = Split-Path $PSScriptRoot   # racine du projet
+$tagName = "v$Version"
+$root = Split-Path $PSScriptRoot
 Set-Location $root
 
-if (git status --porcelain) { throw "Il reste des modifications non commitées : commite-les d'abord." }
-if (git tag --list $tag) { throw "Le tag $tag existe déjà." }
+# Lance une commande externe (git, npm, cargo, gh) et s'arrête si elle échoue.
+# (Leurs messages sur stderr ne sont pas des erreurs : on se fie au code de sortie.)
+function Invoke-Checked([scriptblock]$Command) {
+    $ErrorActionPreference = 'Continue'
+    & $Command 2>&1 | ForEach-Object { "$_" } | Where-Object { $_ -notmatch 'LF will be replaced' }
+    if ($LASTEXITCODE) { throw "Échec de : $Command" }
+}
+
+function Get-Out([scriptblock]$Command) { $r = & $Command 2>$null; if ($LASTEXITCODE) { throw "Échec de : $Command" }; return $r }
 
 # Remplace la première occurrence d'un motif dans un fichier (UTF-8 sans BOM).
 function Set-FirstMatch($Path, $Pattern, $Replacement) {
@@ -25,22 +36,43 @@ function Set-FirstMatch($Path, $Pattern, $Replacement) {
     [IO.File]::WriteAllText($Path, $new)
 }
 
-# Lance une commande externe (git, npm, cargo) et s'arrête si elle échoue.
-# (Leurs messages sur stderr ne sont pas des erreurs : on se fie au code de sortie.)
-function Invoke-Checked([scriptblock]$Command) {
-    $ErrorActionPreference = 'Continue'
-    & $Command 2>&1 | ForEach-Object { "$_" } | Where-Object { $_ -notmatch 'LF will be replaced' }
-    if ($LASTEXITCODE) { throw "Échec de : $Command" }
+function Get-CargoVersion {
+    $m = [regex]::Match([IO.File]::ReadAllText((Join-Path $root 'src-tauri/Cargo.toml')), '(?m)^version\s*=\s*"([^"]+)"')
+    return $m.Groups[1].Value
 }
 
-Invoke-Checked { npm version $Version --no-git-tag-version --allow-same-version } | Out-Null   # package.json + package-lock.json
-Set-FirstMatch 'src-tauri/tauri.conf.json' '"version":\s*"[^"]+"' "`"version`": `"$Version`""
-Set-FirstMatch 'src-tauri/Cargo.toml' '(?m)^version\s*=\s*"[^"]+"' "version = `"$Version`""
-Invoke-Checked { cargo metadata --manifest-path src-tauri/Cargo.toml --format-version 1 --offline } | Out-Null   # met à jour Cargo.lock
+if (git status --porcelain) { throw 'Il reste des modifications non commitées : commite-les (ou range-les) d''abord.' }
+Invoke-Checked { git fetch origin --tags --prune }
+if (git tag --list $tagName) { throw "Le tag $tagName existe déjà." }
 
-Invoke-Checked { git add -A }
-Invoke-Checked { git commit -m $tag }
-Invoke-Checked { git tag $tag }
-Invoke-Checked { git push origin HEAD $tag }
+if (-not $Tag) {
+    # ---- Temps 1 : PR de version ----
+    if ((Get-Out { git rev-parse --abbrev-ref HEAD }) -ne 'main') { throw 'Place-toi sur main (à jour) pour préparer une release.' }
+    if ((Get-Out { git rev-parse HEAD }) -ne (Get-Out { git rev-parse origin/main })) { throw 'main local différent de origin/main : git pull --ff-only d''abord.' }
 
-Write-Host "`n$tag poussé. Suivi du build : gh run watch   |   Release : gh release view $tag --web" -ForegroundColor Green
+    $branch = "release/$tagName"
+    Invoke-Checked { git switch -c $branch }
+    Invoke-Checked { npm version $Version --no-git-tag-version --allow-same-version } | Out-Null   # package.json + package-lock.json
+    Set-FirstMatch 'src-tauri/Cargo.toml' '(?m)^version\s*=\s*"[^"]+"' "version = `"$Version`""
+    Invoke-Checked { cargo metadata --manifest-path src-tauri/Cargo.toml --format-version 1 --offline } | Out-Null   # met à jour Cargo.lock
+
+    Invoke-Checked { git add -A }
+    Invoke-Checked { git commit -m "chore(release): $tagName" }
+    Invoke-Checked { git push -u origin $branch }
+    Invoke-Checked { gh pr create --base main --head $branch --title "chore(release): $tagName" --body "Passage en version $Version. Une fois la CI verte et la PR fusionnée : ``.\scripts\release.ps1 $Version -Tag``." }
+    Write-Host "`nPR ouverte. Après fusion : .\scripts\release.ps1 $Version -Tag" -ForegroundColor Green
+}
+else {
+    # ---- Temps 2 : tag sur main ----
+    if ((Get-Out { git rev-parse --abbrev-ref HEAD }) -ne 'main') { throw 'Place-toi sur main pour taguer.' }
+    Invoke-Checked { git pull --ff-only }
+    if ((Get-CargoVersion) -ne $Version) { throw "Cargo.toml est en version $(Get-CargoVersion), pas $Version : la PR de version est-elle fusionnée ?" }
+
+    $sha = Get-Out { git rev-parse HEAD }
+    $ci = Get-Out { gh run list --workflow CI --commit $sha --json conclusion --jq '.[0].conclusion' }
+    if ($ci -ne 'success') { throw "La CI de $sha n'est pas verte (état : '$ci')." }
+
+    Invoke-Checked { git tag -a $tagName -m $tagName }
+    Invoke-Checked { git push origin $tagName }
+    Write-Host "`n$tagName poussé. Suivi du build : gh run watch   |   Release : gh release view $tagName --web" -ForegroundColor Green
+}

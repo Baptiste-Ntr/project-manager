@@ -1370,7 +1370,7 @@ fn poster_response(app: &AppHandle, path: &str) -> tauri::http::Response<Vec<u8>
 }
 
 // ---------------------------------------------------------------- mise à jour automatique
-// Au démarrage, l'app regarde latest.json dans les Releases du dépôt public (voir tauri.conf.json),
+// Au démarrage, l'app regarde latest.json dans la dernière Release de ce dépôt (voir tauri.conf.json),
 // télécharge la nouvelle version en arrière-plan puis prévient l'interface ("update-ready").
 // L'interface installe tout de suite, ou demande d'abord s'il y a des modifications non enregistrées.
 
