@@ -258,6 +258,7 @@ details.raw table{border-collapse:collapse;margin-top:6px;width:100%} details.ra
 /* accueil */
 .homewrap{max-width:1000px;margin:0 auto;padding:var(--sp-6) var(--sp-5) var(--sp-7)}
 .homewrap h2{margin:0 0 var(--sp-1);font:600 var(--fs-6)/1.2 var(--ff-disp)}
+.homewrap h2:focus{outline:none}
 .homewrap .lead{margin:0 0 var(--sp-5);color:var(--text-2);max-width:60ch}
 .homecards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:var(--sp-4)}
 .homecard{display:flex;flex-direction:column;gap:var(--sp-3);padding:var(--sp-5);background:var(--s2);border:1px solid var(--line);border-radius:var(--r2)}
@@ -265,6 +266,24 @@ details.raw table{border-collapse:collapse;margin-top:6px;width:100%} details.ra
 .homecard h3{margin:0;font:600 var(--fs-4)/1.25 var(--ff-disp)}
 .homecard p{margin:0;color:var(--text-2);flex:1}
 .homecard .btn{align-self:flex-start;height:var(--h-ctl)}
+.sr-only{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.homecard.rec{border-color:var(--accent)}
+.hrec{align-self:flex-start;font-size:var(--fs-1);padding:2px 9px;border-radius:var(--r1);background:var(--accent-bg);color:var(--accent)}
+.hstat{margin:0;font-size:var(--fs-2);color:var(--text-2)}
+.hacts{display:flex;gap:var(--sp-2);flex-wrap:wrap;align-items:center}
+.hacts .btn{height:var(--h-ctl)}
+.homelink{margin:var(--sp-4) 0 0}
+.hstate{padding:var(--sp-5);background:var(--s2);border:1px solid var(--line);border-left:4px solid var(--warn);border-radius:var(--r2);margin-bottom:var(--sp-5)}
+.hstate h3{margin:0 0 var(--sp-2);font:600 var(--fs-5)/1.25 var(--ff-disp)}
+.hstate p{margin:0 0 var(--sp-3);color:var(--text-2);max-width:62ch}
+.found{margin:var(--sp-5) 0 0;padding:var(--sp-4) var(--sp-5);background:var(--s1);border:1px solid var(--line);border-radius:var(--r2)}
+.found h3{margin:0 0 var(--sp-2);font:600 var(--fs-4)/1.3 var(--ff-disp)}
+.found ul{list-style:none;margin:0;padding:0}
+.found li{display:flex;gap:var(--sp-2);padding:3px 0;color:var(--text-2)}
+.found .fk{width:16px;flex:none;text-align:center;font-weight:700}
+.found li.yes .fk{color:var(--accent)} .found li.no .fk{color:var(--warn)}
+.found details{margin-top:var(--sp-2);font-size:var(--fs-1);color:var(--text-3)}
+.found details summary{cursor:pointer;padding:4px 0}
 /* tiroir « Ordre et problèmes » sous 1100 px */
 .drawerbtn,.drawerhead,#scrim{display:none}
 @media (max-width:1099.98px){
@@ -590,11 +609,7 @@ aside.detail #p-detail{display:flex}
 <section id="homeView" aria-labelledby="homeTitle"><div class="homewrap">
   <h2 id="homeTitle" tabindex="-1">Que veux-tu faire ?</h2>
   <p class="lead">Rien n'est modifié dans tes fichiers tant que tu n'as pas cliqué sur « Enregistrer ».</p>
-  <div class="homecards">
-    <article class="homecard"><span class="hico" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 12a3.6 3.6 0 1 0 0-7.2 3.6 3.6 0 0 0 0 7.2z"/><path d="M5 20c.8-3.6 3.6-5.4 7-5.4s6.2 1.8 7 5.4"/></svg></span><h3>Jouer en solo</h3><p>Choisis les mods de tes parties solo, puis lance le jeu.</p><button type="button" class="btn primary" data-act="nav-solo">Gérer mes mods</button></article>
-    <article class="homecard"><span class="hico" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 4h13A1.5 1.5 0 0 1 20 5.5v4a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 9.5v-4A1.5 1.5 0 0 1 5.5 4z"/><path d="M5.5 13h13a1.5 1.5 0 0 1 1.5 1.5v4a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5v-4A1.5 1.5 0 0 1 5.5 13z"/></svg></span><h3>Héberger un serveur</h3><p>Prépare un serveur sur ce PC, ou modifie celui de ton hébergeur.</p><button type="button" class="btn" data-act="nav-server">Gérer mon serveur</button></article>
-    <article class="homecard"><span class="hico" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></span><h3>Rejoindre un serveur</h3><p>Vérifie que tu as les mêmes mods et la même version avant de te connecter.</p><button type="button" class="btn" data-act="nav-join">Voir les serveurs</button></article>
-  </div>
+  <div id="homeBody"><p class="lead" role="status">Recherche de Steam et de Project Zomboid…</p></div>
 </div></section>
 <section id="serversView"><div class="svwrap" id="svWrap"></div></section>
 <main>
@@ -710,6 +725,8 @@ let steam = {}, conflictList = [], conflictKey = "";
 let filter = "all", cat = "", sortBy = localStorage.pzmmSort || "active", view = localStorage.pzmmView || "grid", tab = "order";
 let modIndex = {}, history = [], future = [], detailWid = null;
 const storedMode = ["server","solo","servers"].includes(localStorage.pzmmMode) ? localStorage.pzmmMode : null;
+// premier lancement : aucune clé « pzmm* » non vide (une mise à jour de l'app ne doit pas montrer l'accueil de bienvenue aux habitués)
+const FIRST_RUN = !Object.keys(localStorage).some(k => k.startsWith("pzmm") && localStorage[k]);
 let mode = storedMode || "server";
 let modeAuto = !storedMode; // premier lancement : le mode de départ est choisi selon ce qui est détecté (voir boot)
 // navigation : `page` (home | solo | server | join) est la page affichée ; `mode` (solo | server | servers) reste la cible chargée.
@@ -854,10 +871,11 @@ function applyShell(){
 async function go(dest){
   const r = routeFor(dest);
   if(r.mode === null){
-    page = "home"; applyShell();
+    page = "home"; applyShell(); renderHome(); refreshEnv();
     $("#homeTitle").focus({preventScroll:true});
     return;
   }
+  firstRun = false;   // le joueur a choisi : l'accueil de bienvenue est terminé (voir la mise à jour différée)
   if(r.mode === mode && (S || r.mode === "servers")){
     page = r.page; applyShell();
     if(r.mode === "servers") await openServers().catch(err => $("#svWrap").innerHTML = `<div class="empty">Erreur : ${esc(err.message||err)}</div>`);
@@ -1539,6 +1557,8 @@ document.addEventListener("click", async e => {
     case "boot": boot(); break;
     case "nav-home": case "nav-solo": case "nav-server": case "nav-join": go(act.slice(4)); break;
     case "settings": openSettings(); break;
+    case "play": $("#btnPlay").click(); break;
+    case "env-refresh": refreshEnv().then(() => toast(envState(ENV) === "ok" ? "Vérifié : tout est trouvé." : "Vérifié : il manque encore quelque chose.")); break;
     case "drawer-toggle": setDrawer(!document.body.classList.contains("drawer-open")); break;
     case "drawer-close": closeDrawer(); break;
     case "showissues": detailWid = null; document.querySelector('#tabs [data-t="issues"]').click(); render(); setDrawer(true); break;
@@ -1725,7 +1745,85 @@ async function chooseServerDir(){
   const p = await invoke("choose_server_dir");
   if(p){ toast("Dossier serveur : " + p); await boot(); }
 }
-// premier lancement (aucun mode mémorisé) : serveur local détecté → « server », sinon jeu/mods détectés → « solo », sinon null (écran d'accueil)
+// ---------------------------------------------------------------- accueil et détection de l'environnement (commande detect_env)
+// Lecture seule : chaque champ peut être null avec une raison en français (voir src-tauri/src/env_detect.rs).
+let ENV = null, SVN = null, envBusy = null, firstRun = false;
+const plural = (n, one, many) => `${n} ${n > 1 ? many : one}`;
+// nosteam | nogame | neverran | nomods | ok | unknown (détection indisponible : on n'affirme rien)
+function envState(env){
+  if(!env) return "unknown";
+  if(!env.steam?.found) return "nosteam";
+  if(env.game?.installed === false) return "nogame";
+  if(env.game?.installed && !env.zomboid?.launchedOnce) return "neverran";
+  if(env.workshop?.installedItems === 0) return "nomods";
+  return "ok";
+}
+const BLOCKED_ENV = ["nosteam", "nogame", "neverran"];
+function refreshEnv(){
+  if(envBusy) return envBusy;
+  envBusy = (async () => {
+    try{ ENV = await invoke("detect_env"); }catch{ ENV = null; }
+    try{ SVN = (await invoke("servers_get")).servers.length; }catch{ SVN = null; }
+    envBusy = null;
+    if(page === "home") renderHome();
+  })();
+  return envBusy;
+}
+const HICO = {
+  solo: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 12a3.6 3.6 0 1 0 0-7.2 3.6 3.6 0 0 0 0 7.2z"/><path d="M5 20c.8-3.6 3.6-5.4 7-5.4s6.2 1.8 7 5.4"/></svg>`,
+  host: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 4h13A1.5 1.5 0 0 1 20 5.5v4a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 9.5v-4A1.5 1.5 0 0 1 5.5 4z"/><path d="M5.5 13h13a1.5 1.5 0 0 1 1.5 1.5v4a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5v-4A1.5 1.5 0 0 1 5.5 13z"/></svg>`,
+  join: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>`,
+};
+// état bloquant (Steam, jeu introuvable ou jamais lancé) : un titre, une phrase, des actions ; les liens passent par open_url (liste blanche)
+function homeState(title, text, actions, detail){
+  return `<section class="hstate" aria-labelledby="hsTitle"><h3 id="hsTitle">${title}</h3><p>${text}</p><div class="hacts">${actions}</div>${detail || ""}</section>`;
+}
+function homeFound(env){
+  if(!env) return `<section class="found"><h3>Ce que l'app a trouvé</h3><p class="hstat">La détection n'a pas pu se faire. Tu peux quand même choisir une action ci-dessus.</p></section>`;
+  const row = (ok, txt) => `<li class="${ok ? "yes" : "no"}"><span class="fk" aria-hidden="true">${ok ? "✓" : "–"}</span><span><span class="sr-only">${ok ? "Trouvé : " : "Pas trouvé : "}</span>${txt}</span></li>`;
+  const v = env.zomboid?.version, n = env.workshop?.installedItems, ded = env.dedicatedServer, pr = env.profiles;
+  const rows = !env.steam?.found ? [row(false, esc(env.steam?.reason || "Steam est introuvable."))] : [
+    row(true, "Steam"),
+    env.game?.installed ? row(true, `Project Zomboid${v ? ` (version ${esc(v)})` : ""}`) : row(false, esc(env.game?.reason || "Project Zomboid est introuvable.")),
+    n == null ? row(false, esc(env.workshop?.reason || "Mods du Workshop : inconnus.")) : n > 0 ? row(true, plural(n, "mod du Workshop installé", "mods du Workshop installés")) : row(false, "Aucun mod du Workshop installé"),
+    ded?.installed ? row(true, "Serveur dédié installé (utile pour héberger)") : row(false, ded?.installed === false ? "Serveur dédié : non installé (utile seulement pour héberger)" : esc(ded?.reason || "Serveur dédié : inconnu")),
+    pr?.count > 0 ? row(true, `${plural(pr.count, "serveur", "serveurs")} sur ce PC : ${pr.names.map(x => `<code>${esc(x)}</code>`).join(", ")}`) : row(false, "Aucun serveur sur ce PC (normal si tu n'en as jamais créé)"),
+  ];
+  const paths = [["Steam", env.steam?.path], ["Jeu", env.game?.path], ["Dossier Zomboid", env.zomboid?.exists ? env.zomboid.path : null], ["Dossier des serveurs", pr?.serverDir]].filter(x => x[1]);
+  return `<section class="found" aria-labelledby="foundTitle"><h3 id="foundTitle">Ce que l'app a trouvé</h3><ul>${rows.join("")}</ul>
+    ${paths.length ? `<details><summary>Où ai-je cherché ?</summary>${paths.map(([k, pth]) => `<div>${esc(k)} : <code>${esc(pth)}</code></div>`).join("")}</details>` : ""}</section>`;
+}
+function renderHome(){
+  const el = $("#homeBody"); if(!el) return;
+  const had = document.activeElement?.closest?.("#homeBody") ? document.activeElement.dataset.act : null;
+  const st = envState(ENV), env = ENV, retry = `<button type="button" class="btn" data-act="env-refresh">Réessayer</button>`;
+  let h = "";
+  if(st === "nosteam") h = homeState("Je ne trouve pas Steam sur ce PC.", "Project Manager lit tes mods dans le dossier de Steam. Installe Steam et Project Zomboid, puis reviens ici : je vérifie à nouveau toute seule.",
+    `<button type="button" class="btn primary" data-act="env-refresh">Réessayer</button><a class="btn" href="https://store.steampowered.com/about/">Installer Steam</a>`,
+    `<details class="adv"><summary>Où ai-je cherché ?</summary><div class="adv-body"><p class="setp">${esc(env.steam?.reason || "Registre Windows et dossiers habituels de Steam.")}</p></div></details>`);
+  else if(st === "nogame") h = homeState("Project Zomboid n'est pas installé dans Steam.", "Installe le jeu, lance-le une fois, puis reviens ici.",
+    `<a class="btn primary" href="steam://store/108600">Ouvrir la page du jeu dans Steam</a>${retry}`);
+  else if(st === "neverran") h = homeState("Lance le jeu une fois.", "Project Zomboid crée ses dossiers au premier lancement. Quitte le jeu une fois le menu affiché, puis reviens ici : je vérifie automatiquement.",
+    `<button type="button" class="btn primary" data-act="play">Jouer</button>${retry}`);
+  else {
+    const n = env?.workshop?.installedItems, pr = env?.profiles?.count, rec = env && st !== "nomods" ? (pr > 0 ? "host" : "solo") : null;
+    const card = (key, title, text, stat, act) => `<article class="homecard${rec === key ? " rec" : ""}"><span class="hico" aria-hidden="true">${HICO[key]}</span><h3>${title}</h3>${rec === key ? `<span class="hrec">Recommandé pour toi</span>` : ""}<p>${text}</p>${stat ? `<p class="hstat">${stat}</p>` : ""}<div class="hacts">${act}</div></article>`;
+    const btn = (key, act, label) => `<button type="button" class="btn${rec === key ? " primary" : ""}" data-act="${act}">${label}</button>`;
+    const solo = st === "nomods"
+      ? card("solo", "Jouer en solo", "Tu n'as encore aucun mod. Les mods viennent du Workshop Steam : abonne-toi à un mod, Steam le télécharge, puis il apparaît ici.", "",
+          `<a class="btn primary" href="https://steamcommunity.com/app/108600/workshop/">Parcourir le Workshop Steam</a><button type="button" class="btn" data-act="env-refresh">J'ai fini, vérifier</button>`)
+      : card("solo", "Jouer en solo", "Choisis les mods de tes parties solo, puis lance le jeu.", n > 0 ? plural(n, "mod du Workshop installé", "mods du Workshop installés") : "", btn("solo", "nav-solo", "Choisir mes mods"));
+    h = `<div class="homecards">${solo}
+      ${card("host", "Héberger un serveur", "Prépare un serveur sur ce PC, ou modifie celui de ton hébergeur.", env ? (pr > 0 ? plural(pr, "serveur", "serveurs") + " sur ce PC" : "Pas encore de serveur sur ce PC") : "", btn("host", "nav-server", "Gérer mon serveur"))}
+      ${card("join", "Rejoindre un serveur", "Vérifie que tu as les mêmes mods et la même version avant de te connecter.", SVN == null ? "" : SVN > 0 ? plural(SVN, "serveur enregistré", "serveurs enregistrés") : "Aucun serveur ajouté", btn("join", "nav-join", SVN > 0 ? "Voir les serveurs" : "Ajouter un serveur"))}
+    </div><p class="homelink"><button type="button" class="btn ghost" data-act="nav-join">Mon serveur est chez un hébergeur ›</button></p>`;
+  }
+  el.innerHTML = h + homeFound(env);
+  if(had) el.querySelector(`[data-act="${had}"]`)?.focus({preventScroll:true});
+}
+window.addEventListener("focus", () => { if(page === "home") refreshEnv(); });   // retour de Steam ou du jeu : on revérifie tout seul
+
+// premier lancement sans détection possible : serveur local lisible → « server », sinon jeu/mods lisibles → « solo », sinon null (accueil)
 async function detectStartMode(){
   try{ await invoke("get_state", {profile: null, rescan: false}); return "server"; }catch{}
   try{ await invoke("solo_state", {target: null, rescan: false}); return "solo"; }catch{}
@@ -1734,9 +1832,13 @@ async function detectStartMode(){
 async function boot(profile){
   if(modeAuto){
     modeAuto = false;
-    const d = await detectStartMode();
+    await refreshEnv();
+    const st = envState(ENV), blocked = BLOCKED_ENV.includes(st);
+    // accueil au tout premier lancement, ou tant que Steam / le jeu ne sont pas prêts ; sinon on part sur ce qui est détecté
+    let d = null;
+    if(!FIRST_RUN && !blocked) d = ENV ? (ENV.profiles?.count > 0 ? "server" : "solo") : await detectStartMode();
     if(d){ mode = localStorage.pzmmMode = d; }
-    else if(!localStorage.pzmmWelcome){ localStorage.pzmmWelcome = "1"; page = "home"; applyShell(); $("#homeTitle").focus({preventScroll:true}); return; }
+    else { localStorage.pzmmWelcome = "1"; firstRun = FIRST_RUN; page = "home"; applyShell(); renderHome(); $("#homeTitle").focus({preventScroll:true}); return; }
   }
   page = pageForMode(mode); applyShell();
   primeServerRun();
