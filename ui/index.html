@@ -286,7 +286,6 @@ header .btn{height:var(--h-lg);padding:0 var(--sp-4)}
 .pagebar .iconbtn{width:var(--h-ctl);padding:0;background:transparent;border-color:transparent}
 .pagebar .iconbtn:hover:not(:disabled){background:var(--s3)}
 .pagebar .iconbtn svg{width:18px;height:18px}
-.pagebar #revert{background:transparent;border-color:transparent;color:var(--text-2)}
 .pagebar .dropmenu{top:44px}
 /* pastille « un serveur tourne » (header) */
 .spill{display:inline-flex;align-items:center;gap:var(--sp-2);height:var(--h-ctl);padding:0 var(--sp-3);border-radius:var(--r1);border:1px solid var(--line);background:var(--accent-bg);color:var(--accent);font:600 var(--fs-3)/1 var(--ff-sign);font-stretch:75%;letter-spacing:.03em;white-space:nowrap}
@@ -295,7 +294,16 @@ header .btn{height:var(--h-lg);padding:0 var(--sp-4)}
 .btn svg{flex:none}
 .btn.play{color:var(--info)}
 .btn.primary.count{min-width:150px;justify-content:center}
-#revert{background:transparent;border-color:transparent}
+/* barre « Appliquer » : un brouillon par cible, toujours visible en bas de l'éditeur */
+.savebar{flex:none;display:flex;align-items:center;gap:var(--sp-2) var(--sp-3);flex-wrap:wrap;padding:var(--sp-2) var(--sp-4);background:var(--s2);border-top:1px solid var(--line)}
+.savebar .btn{height:var(--h-ctl);padding:0 var(--sp-3)}
+.sb-msg{flex:1 1 300px;min-width:0;display:flex;flex-direction:column;font-size:var(--fs-3);line-height:1.35;overflow-wrap:anywhere}
+.sb-sub{font-size:var(--fs-2);color:var(--text-2)} .sb-sub:empty{display:none}
+#status::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:var(--sp-2);vertical-align:0;background:var(--text-3)}
+.savebar.clean #status{color:var(--text-2)} .savebar.clean #status::before,.savebar.ok #status::before{background:var(--accent)}
+.savebar.dirty #status::before,.savebar.info #status::before{background:var(--info)}
+.savebar.warn #status::before{background:var(--warn)} .savebar.bad #status::before{background:var(--bad)}
+.savebar.dirty,.savebar.warn,.savebar.bad{border-top-color:var(--line-ctl)}
 .vsep{width:1px;height:28px;background:var(--line);flex:none}
 .searchwrap{flex:1 1 160px;max-width:420px}
 .searchwrap input{width:100%;height:var(--h-ctl);padding-left:34px}
@@ -561,7 +569,6 @@ aside.detail #p-detail{display:flex}
   <div class="spacer"></div>
   <button class="btn iconbtn" id="undo" title="Annuler la dernière action (Ctrl+Z)" aria-label="Annuler" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
   <button class="btn iconbtn" id="redo" title="Rétablir (Ctrl+Y)" aria-label="Rétablir" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
-  <button class="btn" id="revert" title="Revenir à ce qui est enregistré" hidden>Tout annuler</button>
   <div class="drop" id="tools">
     <button class="btn" id="toolsBtn" aria-haspopup="true" aria-expanded="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>Outils de liste<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
     <div class="dropmenu" role="menu">
@@ -571,7 +578,6 @@ aside.detail #p-detail{display:flex}
       <button class="editonly" id="btnExport" role="menuitem"><span>Exporter<small>Enregistrer une copie du fichier où tu veux</small></span></button>
     </div>
   </div>
-  <button class="btn primary count" id="saveBtn" disabled title="Ctrl+S">Enregistré</button>
 </div>
 <div class="toolbar">
   <div class="chips" id="chips"></div>
@@ -583,7 +589,6 @@ aside.detail #p-detail{display:flex}
   <div class="seg" id="view" role="group" aria-label="Affichage"><button data-v="grid" class="on" title="Grille" aria-label="Vue en grille" aria-pressed="true">▦</button><button data-v="list" title="Liste" aria-label="Vue en liste" aria-pressed="false">☰</button></div>
   <div class="spacer"></div>
   <button type="button" class="btn drawerbtn" id="drawerBtn" data-act="drawer-toggle" aria-expanded="false" aria-controls="aside" title="Ordre de chargement, problèmes, conflits et maps">Ordre et problèmes<span class="n-badge" id="drawerN"></span></button>
-  <span class="status" id="status"></span>
   <span class="stat" id="stats"></span>
   <button class="btn small ghost" id="rescan" title="Actualiser les mods installés et les infos Steam">↻ Actualiser</button>
 </div>
@@ -668,6 +673,13 @@ aside.detail #p-detail{display:flex}
     <div id="p-detail"></div>
   </aside>
 </main>
+<div class="savebar editonly" id="savebar" role="region" aria-label="Changements à appliquer" hidden>
+  <div class="sb-msg"><span id="status" role="status" aria-live="polite" aria-atomic="true"></span><span class="sb-sub" id="sbSub"></span></div>
+  <button type="button" class="btn primary" id="sbRetry" hidden>Réessayer</button>
+  <button type="button" class="btn ghost" id="revert" title="Revenir à ce qui est écrit dans le fichier" hidden>Tout annuler</button>
+  <button type="button" class="btn" id="sbPreview" title="Voir ce qui va changer, sans rien écrire" hidden>Prévisualiser</button>
+  <button type="button" class="btn primary count" id="saveBtn" title="Ctrl+S" hidden>Appliquer</button>
+</div>
 </div>
 </div>
 <div id="scrim" data-act="drawer-close"></div>
@@ -1079,14 +1091,10 @@ function render(){
   renderDetail(stateForMod);
 
   const d = dirty();
-  const nChg = d ? changeCount() : 0;
-  $("#saveBtn").disabled = !d || saveInProgress; $("#revert").hidden = !d;
-  $("#saveBtn").textContent = saveProgressLabel || (d ? (nChg ? `Enregistrer (${nChg})` : "Enregistrer") : "Enregistré");
   // annuler / rétablir / tout annuler : seulement quand il y a quelque chose à défaire ou à refaire
   $("#undo").hidden = $("#redo").hidden = !(d || history.length || future.length);
   $("#undo").disabled = !history.length; $("#redo").disabled = !future.length;
-  $("#status").textContent = d ? "● Modifications non enregistrées" : isSolo() ? `${label(S.profile)} à jour` : isFtp() ? `${label(S.profile)} · copie locale à jour` : `${S.profile}.ini à jour`;
-  $("#status").className = "status" + (d ? " dirty" : "");
+  renderApplyBar();
 }
 
 function savedModIds(){
@@ -1148,6 +1156,42 @@ function changeCount(){
   if(!n && o.join("|") !== order.join("|")) n = 1;
   if(m.join(";") !== maps.join(";")) n++;
   return n;
+}
+
+// résumé lisible des changements en attente (pur : testé dans test-mod-ui-state.cjs)
+function summarizeChanges(savedSnap, curOrder, curKeep, curMaps){
+  let o, k, m;
+  try{ [o, k, m] = JSON.parse(savedSnap); }catch{ return []; }
+  const was = new Set(o), now = new Set(curOrder), wasKeep = new Set(k);
+  const on = curOrder.filter(x => !was.has(x)).length, off = o.filter(x => !now.has(x)).length;
+  const kept = [...curKeep].filter(x => !wasKeep.has(x)).length + k.filter(x => !curKeep.has(x)).length;
+  const parts = [];
+  if(on) parts.push(`${on} activé${on > 1 ? "s" : ""}`);
+  if(off) parts.push(`${off} désactivé${off > 1 ? "s" : ""}`);
+  if(o.filter(x => now.has(x)).join("|") !== curOrder.filter(x => was.has(x)).join("|")) parts.push("ordre modifié");
+  if(kept) parts.push("items gardés modifiés");
+  if(m.join(";") !== curMaps.join(";")) parts.push("maps modifiées");
+  return parts;
+}
+// barre fixe « Appliquer (N) » : état du brouillon de la cible affichée, message d'écriture refusée ou en cours
+let barMsg = null, saveBlocked = null;
+function renderApplyBar(){
+  const bar = $("#savebar");
+  bar.hidden = !S || mode === "servers";
+  if(bar.hidden) return;
+  const d = dirty(), n = d ? (changeCount() || 1) : 0, busy = saveInProgress;
+  const m = barMsg && (barMsg.tone !== "ok" || !d) ? barMsg : null;
+  const sum = d ? `${n} changement${n > 1 ? "s" : ""} en attente` : "";
+  const detail = d ? summarizeChanges(saved, order, keep, maps).join(" · ") : "";
+  $("#status").textContent = m ? m.text : d ? sum : `Aucun changement en attente · ${order.length} mods actifs`;
+  $("#sbSub").textContent = d && m ? sum + (detail ? " : " + detail : "") : d ? detail : "";
+  bar.className = "savebar editonly " + (m ? m.tone : d ? "dirty" : "clean");
+  $("#saveBtn").hidden = !(d || busy) || !!saveBlocked;
+  $("#saveBtn").disabled = busy;
+  $("#saveBtn").textContent = saveProgressLabel || (n ? `Appliquer (${n})` : "Appliquer");
+  $("#sbPreview").hidden = !d; $("#sbPreview").disabled = busy;
+  $("#revert").hidden = !d; $("#revert").disabled = busy;
+  $("#sbRetry").hidden = !(m?.retry && !busy);
 }
 
 // bouton d'action d'un problème (panneau Problèmes et bandeau)
@@ -1291,10 +1335,10 @@ async function confirmDirectFtpUpload(){
 const pendingUpdate = it => it.installedUpdated && steam[it.wid]?.updated > it.installedUpdated + 60;
 const dependents = id => Object.values(modIndex).filter(x => x.mod.require.includes(id)).map(x=>x.mod.id);
 
-function showSaveNotice(message, tone="info"){
-  const el = $("#saveNotice");
-  el.className = message ? `show ${tone}` : "";
-  el.innerHTML = message ? `<span class="tx">${esc(message)}</span>` : "";
+function showSaveNotice(message, tone="info", retry=false){
+  barMsg = message ? {text:message, tone, retry} : null;
+  saveBlocked = null;
+  if(S) renderApplyBar();
 }
 async function refreshRuntimeStatus(targetMode, profile){
   try{
@@ -1310,20 +1354,33 @@ async function refreshRuntimeStatus(targetMode, profile){
 function runtimePendingMessage(targetMode, status){
   const subject = targetMode === "solo" ? "Project Zomboid" : "le serveur dédié local";
   if(status.runtimeState === "running"){
-    return `En attente — ${subject} est en cours d'exécution. Ferme complètement ${targetMode === "solo" ? "le jeu" : "le serveur"}, puis clique à nouveau sur Enregistrer. Tes changements restent dans l'éditeur : rien n'a été écrit.`;
+    return `Application bloquée : ${subject} est lancé. Ferme-le complètement, puis réessaie. Tes changements sont gardés : rien n'a été écrit.`;
   }
   const reason = status.runtimeReason ? ` Détail : ${status.runtimeReason}.` : "";
-  return `En attente — impossible de vérifier l'état de ${subject}.${reason} Pour éviter d'écraser ses changements, arrête ${targetMode === "solo" ? "le jeu" : "le serveur"} puis réessaie. Tes changements restent dans l'éditeur : rien n'a été écrit.`;
+  return `Application bloquée : impossible de vérifier l'état de ${subject}.${reason} Par sécurité, rien n'est écrit. Ferme-le s'il est ouvert, puis réessaie. Tes changements sont gardés.`;
 }
-async function showRuntimePending(targetMode, status){
-  const message = runtimePendingMessage(targetMode, status);
-  showSaveNotice(message, "warn");
-  await dialog("Modifications en attente", `<div class="note">${esc(message)}</div><p class="muted">L'application ne fermera pas le processus. Après l'avoir arrêté, clique de nouveau sur <b>Enregistrer</b> pour vérifier son état et reprendre.</p>`, [["OK", null]]);
+// écriture refusée (jeu ou serveur actif, état invérifiable) : message dans la barre, « Réessayer », recontrôle au retour de focus
+function showRuntimePending(targetMode, status){
+  showSaveNotice(runtimePendingMessage(targetMode, status), "warn", true);
+  saveBlocked = {mode: targetMode, profile: S.profile};
 }
+window.addEventListener("focus", async () => {
+  const b = saveBlocked;
+  if(!b || saveInProgress || !S) return;
+  const st = await refreshRuntimeStatus(b.mode, b.profile);
+  if(saveBlocked !== b || saveInProgress || mode !== b.mode || S?.profile !== b.profile) return;
+  if(st.runtimeState === "stopped"){
+    showSaveNotice(`${b.mode === "solo" ? "Project Zomboid" : "Le serveur dédié local"} est fermé : tu peux appliquer tes changements.`, "info");
+  }else{
+    barMsg = {text: runtimePendingMessage(b.mode, st), tone:"warn", retry:true};
+    renderApplyBar();
+  }
+});
 
-async function doSave(){
+// preview = « Prévisualiser » : montre le diff sans vérifier l'état du jeu (rien n'est écrit) ; « Appliquer » depuis l'aperçu continue le parcours normal
+async function doSave(preview=false){
   if(saveInProgress || !S || mode === "servers" || !dirty()) return;
-  saveInProgress = true; saveProgressLabel = "Vérification…"; render();
+  saveInProgress = true; saveProgressLabel = preview ? "Préparation…" : "Vérification…"; render();
   const targetMode = mode, targetProfile = S.profile;
   const ftpTarget = targetMode === "server" && targetProfile.startsWith("ftp:");
   const stillOnTarget = () => mode === targetMode && S?.profile === targetProfile;
@@ -1331,10 +1388,10 @@ async function doSave(){
     showSaveNotice(ftpTarget
       ? "État du serveur distant non vérifiable ici. La confirmation manuelle apparaîtra avant l'envoi."
       : `Vérification de l'état de ${targetMode === "solo" ? "Project Zomboid" : "ce serveur local"}…`);
-    const runtime = await refreshRuntimeStatus(targetMode, targetProfile);
+    const runtime = preview ? {runtimeState:"stopped"} : await refreshRuntimeStatus(targetMode, targetProfile);
     if(!stillOnTarget()) return;
     if(!ftpTarget && runtime.runtimeState !== "stopped"){
-      await showRuntimePending(targetMode, runtime);
+      showRuntimePending(targetMode, runtime);
       return;
     }
 
@@ -1346,7 +1403,7 @@ async function doSave(){
     const {diff} = await api("/api/save", {...body, dryRun:true});
     if(!stillOnTarget()) return;
     if(snapshot() !== stagedSnapshot){
-      showSaveNotice("Les modifications ont changé pendant la vérification. Rien n'a été enregistré; clique de nouveau sur Enregistrer pour comparer la version actuelle.", "warn");
+      showSaveNotice("Les changements ont évolué pendant la vérification. Rien n'a été écrit : clique de nouveau sur Appliquer pour comparer la version actuelle.", "warn", true);
       return;
     }
     const li = (arr, cls, sign, fmt) => arr.length ? `<ul class="difflist">${arr.map(x=>`<li class="${cls}">${sign} ${esc(fmt(x))}</li>`).join("")}</ul>` : "";
@@ -1361,7 +1418,7 @@ async function doSave(){
       ${li(diff.workshopAdded,"plus","+",wsName)}${li(diff.workshopRemoved,"minus","−",wsName)}`}
       ${mapChanged?`<p><b>${targetMode === "solo"?"maps":"Map="}</b> <span class="minus">${esc(diff.mapOld.join(";"))}</span> → <span class="plus">${esc(diff.mapNew.join(";"))}</span></p>`:""}
       ${nothing?"<p>Aucun changement.</p>":""}
-      ${issues.length?`<p class="warnline">⚠ ${issues.length} problème(s) restent non résolus (onglet Problèmes).</p>`:""}
+      ${issues.length?`<p class="warnline">⚠ ${issues.length} point${issues.length>1?"s":""} à voir restent non résolus (onglet À vérifier).</p>`:""}
       ${targetMode === "solo" && targetProfile.startsWith("save:") && diff.modsRemoved.length ? `<div class="note bad">Tu retires des mods d'une <b>partie existante</b> : les objets, véhicules ou bâtiments qu'ils ajoutaient peuvent disparaître ou corrompre la sauvegarde. Seul le fichier de mods est sauvegardé, pas la partie.</div>` : ""}
       ${ftpTarget ? `<div class="note info">Le fichier sera aussi <b>envoyé sur le serveur</b> par FTP. La version actuellement sur le serveur est gardée comme version précédente avant d'être remplacée. Redémarre le serveur pour appliquer.</div>
         <label class="saveack" for="confirmRemoteServerStopped">
@@ -1369,7 +1426,8 @@ async function doSave(){
           <span><b>Je confirme avoir arrêté le serveur distant.</b><span id="remoteServerStoppedHelp">L'état du serveur ne peut pas être vérifié depuis l'application. C'est une confirmation manuelle, pas un contrôle automatique. Arrête le serveur depuis le panneau de ton hébergeur avant de cocher. Le bouton Enregistrer reste désactivé tant que cette case n'est pas cochée.</span></span>
         </label>` : ""}
       <p class="muted" style="font-size:var(--fs-1)">L'ancien fichier sera gardé comme version précédente (${targetMode === "solo" ? "Zomboid\\pzmm_backups\\solo" : "Zomboid\\Server\\pzmm_backups"}).</p>`;
-    const confirmation = dialog(`Enregistrer ${esc(targetMode === "solo" || ftpTarget ? "« "+label(targetProfile)+" »" : targetProfile+".ini")} ?`, html, [["Annuler",null],["Enregistrer",true,true]]);
+    const target = esc(targetMode === "solo" || ftpTarget ? "« "+label(targetProfile)+" »" : targetProfile+".ini");
+    const confirmation = dialog(preview ? `Aperçu des changements pour ${target}` : `Appliquer à ${target} ?`, html, [[preview ? "Fermer" : "Annuler",null],["Appliquer",true,true]]);
     if(ftpTarget){
       const ack = $("#confirmRemoteServerStopped");
       const confirmButton = $("#dlgF button[data-i='1']");
@@ -1378,12 +1436,12 @@ async function doSave(){
       ack.focus();
     }
     if(!await confirmation){
-      showSaveNotice("Enregistrement annulé. Tes modifications restent dans l'éditeur.", "info");
+      showSaveNotice(preview ? "" : "Application annulée. Tes changements restent dans l'éditeur.", "info");
       return;
     }
     if(!stillOnTarget()) return;
     if(snapshot() !== stagedSnapshot){
-      showSaveNotice("Les modifications ont changé depuis l'aperçu. Rien n'a été enregistré; clique de nouveau sur Enregistrer.", "warn");
+      showSaveNotice("Les changements ont évolué depuis l'aperçu. Rien n'a été écrit : clique de nouveau sur Appliquer.", "warn", true);
       return;
     }
 
@@ -1393,41 +1451,46 @@ async function doSave(){
     const beforeCommit = await refreshRuntimeStatus(targetMode, targetProfile);
     if(!stillOnTarget()) return;
     if(!ftpTarget && beforeCommit.runtimeState !== "stopped"){
-      await showRuntimePending(targetMode, beforeCommit);
+      showRuntimePending(targetMode, beforeCommit);
       return;
     }
     if(ftpTarget && !$("#confirmRemoteServerStopped")?.checked){
-      showSaveNotice("Envoi bloqué : confirme que le serveur distant est arrêté avant de réessayer.", "warn");
+      showSaveNotice("Envoi bloqué : confirme que le serveur distant est arrêté avant de réessayer.", "warn", true);
       return;
     }
     if(snapshot() !== stagedSnapshot){
-      showSaveNotice("Les modifications ont changé depuis l'aperçu. Rien n'a été enregistré; clique de nouveau sur Enregistrer.", "warn");
+      showSaveNotice("Les changements ont évolué depuis l'aperçu. Rien n'a été écrit : clique de nouveau sur Appliquer.", "warn", true);
       return;
     }
 
-    saveProgressLabel = "Enregistrement…"; render();
-    showSaveNotice("Enregistrement en cours…");
+    saveProgressLabel = "Application…"; render();
+    showSaveNotice("Application en cours…");
     const saveBody = {...body};
     if(ftpTarget) saveBody.confirmRemoteServerStopped = true;
     const r = await api("/api/save", saveBody);
     if(r.upload && !r.upload.ok) await ftpFailed(r.upload.error, targetProfile.slice(4));
-    else toast((r.upload ? "Enregistré et envoyé sur le serveur ✓" : "Enregistré ✓") + "  Version précédente : " + r.backup.split("\\").pop());
+    else toast((r.upload ? "Appliqué et envoyé sur le serveur ✓" : "Appliqué ✓") + "  Version précédente : " + r.backup.split("\\").pop());
     if(stillOnTarget()){
-      try{ await load(targetProfile); }
-      catch(err){
-        showSaveNotice(`Enregistrement terminé, mais impossible de recharger l'état : ${err.message || err}`, "warn");
-        toast("Enregistré, mais impossible de recharger l'état : " + (err.message || err));
+      try{
+        await load(targetProfile);
+        if(!r.upload || r.upload.ok) showSaveNotice("✓ Appliqué · version précédente gardée : " + r.backup.split("\\").pop(), "ok");
+      }catch(err){
+        showSaveNotice(`Appliqué, mais impossible de recharger l'état : ${err.message || err}`, "warn");
+        toast("Appliqué, mais impossible de recharger l'état : " + (err.message || err));
       }
     }
   }catch(err){
     const message = String(err?.message || err);
-    showSaveNotice(`Enregistrement impossible : ${message}`, "bad");
+    showSaveNotice(`Application impossible : ${message}`, "bad", true);
     toast("Erreur : " + message);
   }finally{
     saveInProgress = false; saveProgressLabel = "";
     if(S && mode !== "servers"){
       render();
-      if(document.activeElement === document.body && !$("#saveBtn").disabled) $("#saveBtn").focus();
+      if(document.activeElement === document.body){
+        const next = ["#sbRetry", "#saveBtn", "#search"].map(s => $(s)).find(el => el && !el.hidden && !el.disabled);
+        next?.focus({preventScroll:true});
+      }
     }
   }
 }
@@ -1588,15 +1651,17 @@ $("#sort").value = sortBy; $("#sort").onchange = e => { sortBy = localStorage.pz
 document.querySelectorAll("#view button").forEach(x=>{ x.classList.toggle("on", x.dataset.v===view); x.setAttribute("aria-pressed", String(x.dataset.v===view)); });
 $("#btnPlay").onclick = async () => {
   if(S && mode !== "servers" && dirty()){
-    const r = await dialog("Jouer avec des modifications non enregistrées ?", "<p>Le jeu lira la dernière version enregistrée : tes modifications en cours n'y seront pas.</p>",
-      [["Annuler", null], ["Jouer sans enregistrer", "play"], ["Enregistrer puis jouer", "save", true]]);
+    const r = await dialog("Jouer avec des changements non appliqués ?", "<p>Le jeu lira la dernière version appliquée : tes changements en cours n'y seront pas.</p>",
+      [["Annuler", null], ["Jouer sans appliquer", "play"], ["Appliquer puis jouer", "save", true]]);
     if(!r) return;
     if(r === "save"){ await doSave().catch(err => toast("Erreur : " + (err.message || err))); if(dirty()) return; }
   }
   invoke("open_url", {url: "steam://rungameid/108600"}).catch(err => toast(String(err)));
 };
 $("#saveBtn").onclick = () => doSave().catch(err => toast("Erreur : "+err.message));
-$("#revert").onclick = async () => { if(await dialog("Tout annuler ?","Revenir à ce qui est enregistré dans le fichier ? Les modifications en cours seront perdues.",[["Non",null],["Tout annuler",true,true]])) load(S.profile); };
+$("#sbRetry").onclick = () => doSave().catch(err => toast("Erreur : "+err.message));
+$("#sbPreview").onclick = () => doSave(true).catch(err => toast("Erreur : "+err.message));
+$("#revert").onclick = async () => { if(await dialog("Tout annuler ?","Revenir à ce qui est écrit dans le fichier ? Tes changements en attente seront perdus.",[["Non",null],["Tout annuler",true,true]])) load(S.profile); };
 $("#undo").onclick = undo; $("#redo").onclick = redo;
 $("#rescan").onclick = async () => { if(dirty() && !await dialog("Actualiser ?","Les modifications non enregistrées seront perdues.",[["Annuler",null],["Actualiser",true,true]])) return; await load(S.profile,true); toast("Mods actualisés"); };
 // ---------------------------------------------------------------- sélecteur « Mods de … »
