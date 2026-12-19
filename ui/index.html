@@ -210,13 +210,20 @@ body.page-join #serversView,body.page-home #homeView{display:block}
 .svform input{width:160px} .svform input.port{width:80px}
 .sugg{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:var(--fs-1);color:var(--muted);margin:-4px 0 14px}
 .srv{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);margin-bottom:12px;overflow:hidden}
-.srv.ok{border-color:var(--accent-d)} .srv.warn{border-color:var(--warn)} .srv.bad{border-color:var(--bad)}
+.srv.info{border-color:var(--info)} .srv.ok{border-color:var(--accent-d)} .srv.warn{border-color:var(--warn)} .srv.bad{border-color:var(--bad)}
 .srvtop{display:flex;align-items:center;gap:12px;padding:12px 14px;flex-wrap:wrap}
 .srvtop .nm{font-family:var(--head);font-size:var(--fs-4);font-weight:600}
 .pill{display:inline-flex;align-items:center;gap:6px;font-size:var(--fs-1);padding:2px 9px;border-radius:var(--r1);background:var(--panel3);color:var(--muted);white-space:nowrap}
 .pill.ok{background:var(--accent-bg);color:var(--accent)} .pill.warn{background:var(--warn-bg);color:var(--warn)} .pill.bad{background:var(--bad-bg);color:var(--bad)} .pill.info{background:var(--info-bg);color:var(--info)}
 .pill.ok::before,.pill.warn::before,.pill.bad::before,.pill.info::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
 #srPill,#siPill{font-family:var(--ff-sign);font-stretch:75%;font-size:var(--fs-3);letter-spacing:.02em}
+.vline{display:flex;gap:var(--sp-2);align-items:center;padding:0 14px 8px;font-size:var(--fs-3)}
+.vline .vic{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:var(--fs-1);font-weight:700;flex:none;background:var(--s3);color:var(--text-2)}
+.vline.ok .vic{background:var(--accent-bg);color:var(--accent)} .vline.info .vic{background:var(--info-bg);color:var(--info)} .vline.warn .vic{background:var(--warn-bg);color:var(--warn)} .vline.bad .vic{background:var(--bad-bg);color:var(--bad)}
+details.vdet>summary{list-style:none;cursor:pointer;padding:6px 14px 8px;color:var(--text-2);font-size:var(--fs-2);min-height:28px} details.vdet>summary::-webkit-details-marker{display:none}
+details.vdet>summary::before{content:"";display:inline-block;width:7px;height:7px;margin:0 9px 1px 2px;border-right:2px solid var(--text-2);border-bottom:2px solid var(--text-2);transform:rotate(-45deg);transition:transform .15s} details.vdet[open]>summary::before{transform:rotate(45deg)}
+.svhelp{margin:6px 0 0;font-size:var(--fs-1);color:var(--text-3);flex-basis:100%}
+.svport{display:flex;flex-direction:column;gap:4px;font-size:var(--fs-2);color:var(--text-2);margin-top:6px}
 .srvbody{padding:2px 14px 12px;display:grid;grid-template-columns:1fr 1fr;gap:4px 24px}
 .srvbody .full{grid-column:1/-1}
 .chk{display:flex;gap:8px;align-items:flex-start;font-size:var(--fs-2);padding:5px 0}
@@ -612,7 +619,7 @@ aside.detail #p-detail{display:flex}
   <p class="lead">Rien n'est modifié dans tes fichiers tant que tu n'as pas cliqué sur « Enregistrer ».</p>
   <div id="homeBody"><p class="lead" role="status">Recherche de Steam et de Project Zomboid…</p></div>
 </div></section>
-<section id="serversView"><div class="svwrap" id="svWrap"></div></section>
+<section id="serversView" aria-label="Serveurs à rejoindre"><div class="svwrap" id="svWrap"></div><div id="svLive" class="sr-only" role="status" aria-live="polite"></div></section>
 <main>
   <section id="gridwrap">
     <div id="saveNotice" role="status" aria-live="polite" aria-atomic="true"></div>
@@ -2557,7 +2564,8 @@ function srvLists(s){
 function verdict(s){
   const l = s.last, lists = srvLists(s), checks = [];
   let level = "ok";
-  const bump = lv => { const r = {ok:0, info:0, warn:1, bad:2}; if(r[lv] > r[level]) level = lv; };
+  const bump = lv => { const r = {ok:0, info:1, warn:2, bad:3}; if(r[lv] > r[level]) level = lv; };
+  const flags = {};   // faits structurés (la ligne de verdict s'en sert, pas du HTML des vérifications)
   const sv = l?.online ? l.version : null, mine = SV.gameVersion || S?.gameVersion;
   // n'accepte comme version du jeu qu'un numéro de build PZ plausible (41.x … 49.x)
   const pz = k => k && k[0] >= 41 && k[0] <= 49 ? k : null;
@@ -2566,15 +2574,16 @@ function verdict(s){
     // le serveur publie « 42.22 » (majeur.mineur) : on compare à la même précision (42.22.2 ≙ 42.22)
     const d = vcmp(sk, mk.slice(0, sk.length));
     if(d === 0) checks.push(["ok", `Même version du jeu que toi (serveur <b>${esc(sv)}</b>, toi <b>${esc(mine)}</b>)`]);
-    else { bump("bad"); checks.push(["bad", `Version différente : serveur <b>${esc(sv)}</b>, toi <b>${esc(mine)}</b>. Le jeu refusera la connexion : ${d > 0 ? "mets ton jeu à jour (Steam)" : "le serveur doit être mis à jour, ou passe sur la branche bêta correspondante dans Steam"}.`]); }
+    else { bump("bad"); flags.versionBad = true; flags.sv = sv; flags.mine = mine; checks.push(["bad", `Version différente : serveur <b>${esc(sv)}</b>, toi <b>${esc(mine)}</b>. Le jeu refusera la connexion : ${d > 0 ? "mets ton jeu à jour (Steam)" : "le serveur doit être mis à jour, ou passe sur la branche bêta correspondante dans Steam"}.`]); }
   } else if(l?.online) checks.push(["info", sv ? `Version publiée par le serveur non reconnue (<b>${esc(sv)}</b>) : compare-la à la tienne (<b>${esc(mine || "?")}</b>) dans le menu du jeu.` : `Le serveur ne publie pas sa version · la tienne : <b>${esc(mine || "?")}</b>`]);
   if(!lists){
     checks.push(["info", l?.online ? "Le serveur ne publie pas sa liste de mods. Récupère son .ini par FTP ou colle sa liste ci-dessous." : "Aucune liste de mods connue pour ce serveur pour l'instant."]);
-    return {level: level === "ok" && !l?.online ? "none" : level, checks, lists};
+    flags.noList = true;
+    return {level: level === "ok" ? "none" : level, checks, lists, flags};
   }
-  connChecks(s, lists, checks, bump);
+  connChecks(s, lists, checks, bump, flags);
   if(lists.partial){
-    bump("warn");
+    bump("warn"); flags.partial = true;
     checks.push(["warn", `Le jeu ne publie qu'un <b>extrait</b> de la liste du serveur (${lists.mods.length} mods sur <b>${l.modCount}</b>). Pour la liste complète : connecte-toi une fois au serveur avec le jeu (même si ça échoue), quitte, puis clique <b>« Lire la dernière connexion »</b> (menu ⋯), ou passe par le bouton <b>Rejoindre</b> : la liste est alors relevée toute seule. Tu peux aussi passer par le FTP ou coller la liste ci-dessous.`]);
   }
   const installed = new Set(S.items.map(i => i.wid));
@@ -2582,16 +2591,17 @@ function verdict(s){
   const wsOfMod = id => modIndex[id]?.wid;
   const missMods = lists.mods.filter(id => !modIndex[id]);
   if(missWs.length){
-    bump("bad");
-    checks.push(["bad", `<b>${missWs.length}</b> item(s) du workshop à installer${missMods.length ? ` (${missMods.length} mod(s) manquants)` : ""} : abonne-toi, puis laisse Steam les télécharger.<ul>${missWs.map(w => `<li>${svSteam[w]?.title ? `${esc(svSteam[w].title)} <span class="muted">#${w}</span>` : `Item #${w}`} · <a href="steam://url/CommunityFilePage/${w}">s'abonner dans Steam</a></li>`).join("")}</ul>`]);
+    // le jeu télécharge peut-être seul les items manquants à la connexion : hypothèse non vérifiée, donc ni alerte rouge ni promesse
+    bump("info"); flags.install = missMods.length || missWs.length;
+    checks.push(["info", `<b>${missWs.length}</b> item(s) du Workshop à installer${missMods.length ? ` (${missMods.length} mod(s) manquants)` : ""}. Selon le serveur, le jeu peut te proposer de les télécharger au moment de te connecter ; pour être sûr, abonne-toi avant et laisse Steam les télécharger.<ul>${missWs.map(w => `<li>${svSteam[w]?.title ? `${esc(svSteam[w].title)} <span class="muted">#${w}</span>` : `Item #${w}`} · <a href="steam://url/CommunityFilePage/${w}">s'abonner dans Steam</a></li>`).join("")}</ul>`]);
   }
   if(missMods.length && !missWs.length){
-    bump(lists.ws.length ? "warn" : "bad");
+    bump(lists.ws.length ? "warn" : "bad"); flags.missingMods = missMods.length;
     checks.push([lists.ws.length ? "warn" : "bad", `<b>${missMods.length}</b> mod(s) introuvable(s) dans tes items installés${lists.ws.length ? " (souvent un item pas encore téléchargé ou un mod local du serveur)" : ""} :<ul>${missMods.slice(0, 60).map(id => `<li><code>${esc(id)}</code> · <a href="https://steamcommunity.com/workshop/browse/?appid=108600&searchtext=${encodeURIComponent(id)}">chercher</a></li>`).join("")}${missMods.length > 60 ? `<li>… +${missMods.length - 60}</li>` : ""}</ul>`]);
   }
   const outdated = lists.ws.filter(w => installed.has(w)).map(itemById).filter(pendingUpdateSv);
   if(outdated.length){
-    bump("warn");
+    bump("warn"); flags.outdated = outdated.length;
     checks.push(["warn", `<b>${outdated.length}</b> mod(s) pas à jour chez toi : Steam les mettra à jour au lancement du jeu (sinon la connexion peut échouer) :<ul>${outdated.map(it => `<li>${esc(title(it))} <span class="muted">· mis à jour ${ago(svSteam[it.wid]?.updated || steam[it.wid]?.updated)}</span></li>`).join("")}</ul>`]);
   }
   // compatibilité des mods avec la version du serveur (dossiers 42.x des mods)
@@ -2603,17 +2613,36 @@ function verdict(s){
     else if(m.versions.length && target && !m.versions.some(v => { const k = vkey(v); return k && vcmp(k, target) <= 0; })) bad.push([m, `dossiers ${m.versions.join(", ")}`]);
   }
   if(bad.length){
-    bump("warn");
+    bump("warn"); flags.compat = bad.length;
     checks.push(["warn", `<b>${bad.length}</b> mod(s) sans dossier pour la version ${esc((target||[]).join("."))} :<ul>${bad.map(([m, why]) => `<li>${esc(m.name)} <span class="muted">· ${esc(why)}</span></li>`).join("")}</ul>`]);
   }
   const okMods = lists.mods.length - missMods.length;
   checks.unshift([missWs.length || missMods.length ? "info" : "ok", `Liste de mods ${esc(lists.src)} : <b>${lists.mods.length}</b> mods, <b>${lists.ws.length}</b> items workshop · <b>${okMods}</b> mods présents chez toi`]);
-  return {level, checks, lists};
+  return {level, checks, lists, flags};
+}
+// verdict en une ligne (pur : ne lit que `f`) ; le détail reste dans les vérifications repliées
+function verdictLine(f){
+  if(f.state === "busy") return {tone:"info", text:"Vérification en cours…"};
+  if(f.state === "never") return {tone:"none", text:"Pas encore vérifié"};
+  if(f.state === "offline") return {tone:"bad", text:"Serveur injoignable pour l'instant"};
+  if(f.conn === "password") return {tone:"bad", text:"Mot de passe refusé"};
+  if(f.conn === "denied") return {tone:"bad", text:"Connexion refusée par le serveur"};
+  if(f.versionBad) return {tone:"bad", text:`Version différente : serveur ${f.sv}, toi ${f.mine}`};
+  if(f.conn === "workshop") return {tone:"warn", text:"Des mods n'ont pas la même version que sur le serveur"};
+  if(f.conn === "download") return {tone:"warn", text:"Steam n'a pas pu télécharger certains mods"};
+  if(f.install) return {tone:"info", text:`${plural(f.install, "mod", "mods")} à installer`};
+  if(f.missingMods) return {tone:"warn", text:`${plural(f.missingMods, "mod introuvable", "mods introuvables")} chez toi`};
+  if(f.recent || f.outdated) return {tone:"warn", text:`${plural(f.recent || f.outdated, "mod", "mods")} à mettre à jour`};
+  if(f.compat) return {tone:"warn", text:`${plural(f.compat, "mod", "mods")} sans dossier pour cette version du jeu`};
+  if(f.noList) return {tone:"none", text:"Liste de mods inconnue"};
+  if(f.partial) return {tone:"warn", text:"Liste de mods incomplète"};
+  if(f.level === "warn" || f.level === "bad") return {tone:f.level, text:"À regarder : voir les détails de la vérification"};
+  return {tone:"ok", text:"Tu peux rejoindre"};
 }
 const wsName = w => svSteam[w]?.title ? `${esc(svSteam[w].title)} <span class="muted">#${esc(w)}</span>` : `Item #${esc(w)}`;
 const wsLink = w => `<a href="steam://url/CommunityFilePage/${encodeURIComponent(w)}">voir dans Steam</a>`;
 // diagnostic de la dernière tentative de connexion (journal du jeu) + mods mis à jour depuis
-function connChecks(s, lists, checks, bump){
+function connChecks(s, lists, checks, bump, flags = {}){
   const c = s.conn, now = Date.now() / 1000;
   const fresh = c && now - c.time < 24 * 3600;     // un vieil échec n'est plus qu'un indice
   const sev = fresh ? "bad" : "warn";
@@ -2621,10 +2650,10 @@ function connChecks(s, lists, checks, bump){
   const failed = new Set(c?.failedItems || []);
   if(c){
     if(c.outcome === "ok") checks.push(["ok", `Dernière connexion réussie (${when})`]);
-    else if(c.outcome === "password"){ bump(sev); checks.push([sev, `Dernière connexion refusée (${when}) : <b>mot de passe incorrect</b>.`]); }
-    else if(c.outcome === "denied"){ bump(sev); checks.push([sev, `Dernière connexion refusée par le serveur (${when}) : « <b>${esc(c.accessDenied)}</b> »`]); }
+    else if(c.outcome === "password"){ bump(sev); if(fresh) flags.conn = "password"; checks.push([sev, `Dernière connexion refusée (${when}) : <b>mot de passe incorrect</b>.`]); }
+    else if(c.outcome === "denied"){ bump(sev); if(fresh) flags.conn = "denied"; checks.push([sev, `Dernière connexion refusée par le serveur (${when}) : « <b>${esc(c.accessDenied)}</b> »`]); }
     else if(c.outcome === "workshop"){
-      bump(sev);
+      bump(sev); if(fresh) flags.conn = "workshop";
       checks.push([sev, `Dernière connexion refusée (${when}) : <b>${failed.size}</b> mod(s) n'ont pas la même version chez toi et sur le serveur.<ul>${[...failed].map(w => {
         const up = svSteam[w]?.updated;
         const why = up && up > c.time - 48 * 3600
@@ -2634,7 +2663,7 @@ function connChecks(s, lists, checks, bump){
       }).join("")}</ul>Si c'est ton serveur, redémarre-le : il téléchargera les nouvelles versions.`]);
     }
     else if(c.outcome === "download"){
-      bump(sev);
+      bump(sev); if(fresh) flags.conn = "download";
       checks.push([sev, `Dernière connexion échouée (${when}) : Steam n'a pas pu télécharger <b>${c.notDownloaded.length}</b> item(s). Vérifie la file de téléchargement de Steam (et l'espace disque) ; un item retiré ou privé ne se téléchargera jamais.<ul>${c.notDownloaded.map(([w, code]) => `<li>${wsName(w)} <span class="muted">· code Steam ${code}</span> · ${wsLink(w)}</li>`).join("")}</ul>`]);
     }
     else if(c.outcome === "unknown"){ bump("warn"); checks.push(["warn", `Dernière connexion interrompue (${when}) sans cause visible dans le journal du jeu.`]); }
@@ -2645,69 +2674,103 @@ function connChecks(s, lists, checks, bump){
   const recent = lists.ws.filter(w => !failed.has(w) && (svSteam[w]?.updated || 0) > since)
                          .sort((a, b) => svSteam[b].updated - svSteam[a].updated);
   if(recent.length){
-    bump("warn");
+    bump("warn"); flags.recent = recent.length;
     checks.push(["warn", `<b>${recent.length}</b> mod(s) du serveur mis à jour sur Steam ${s.lastOk && s.lastOk > now - 48 * 3600 ? "depuis ta dernière connexion réussie" : "ces dernières 48 h"} : si le serveur n'a pas redémarré depuis, il refusera la connexion (versions différentes).<ul>${recent.slice(0, 30).map(w => `<li>${wsName(w)} · mis à jour ${ago(svSteam[w].updated)} · ${wsLink(w)}</li>`).join("")}${recent.length > 30 ? `<li>… +${recent.length - 30}</li>` : ""}</ul>`]);
   }
 }
 const pendingUpdateSv = it => it && it.installedUpdated && (svSteam[it.wid]?.updated || steam[it.wid]?.updated || 0) > it.installedUpdated + 60;
 
+// détails repliés : l'état survit aux redessins (retour de focus, infos Steam qui arrivent) ; le focus et les champs de saisie aussi
+const svOpen = new Set();
+document.getElementById("svWrap").addEventListener("toggle", e => {
+  const k = e.target?.dataset?.vd; if(!k) return;
+  e.target.open ? svOpen.add(k) : svOpen.delete(k);
+}, true);
+const svOpenAttr = k => svOpen.has(k) ? " open" : "";
+function svCaptureFocus(){
+  const w = $("#svWrap"), a = document.activeElement; if(!a || !w.contains(a)) return null;
+  const card = a.closest(".srv"), cid = card?.dataset.id;
+  if(a.dataset.sv && cid) return {sel:`.srv[data-id="${CSS.escape(cid)}"] [data-sv="${a.dataset.sv}"]`};
+  if(a.tagName === "SUMMARY" && a.parentElement.dataset.vd) return {sel:`details[data-vd="${CSS.escape(a.parentElement.dataset.vd)}"] > summary`};
+  if(a.closest("#svAdd") && a.name) return {sel:`#svAdd [name="${a.name}"]`, pos:a.selectionStart};
+  return null;
+}
 function renderServers(){
   if(mode !== "servers") return;
+  const form = $("#svAdd"), typed = form ? Object.fromEntries([...form.elements].filter(x => x.name).map(x => [x.name, x.value])) : null;
+  const focus = svCaptureFocus();
   const known = new Set(SV.servers.map(s => `${s.host}:${s.port}`));
+  const hasLocal = ENV?.profiles?.count > 0;
   const sugg = [...SV.history.map(h => ({host:h.host, port:h.port, label:`${h.host}:${h.port}`, title:`Déjà rejoint ${fmtDate(h.last)}`})),
-                {host:"127.0.0.1", port:16261, label:"Mon serveur local", title:"Serveur hébergé sur ce PC (127.0.0.1:16261)"}]
+                ...(hasLocal ? [{host:"127.0.0.1", port:16261, label:"Mon serveur (ce PC)", title:"Serveur hébergé sur ce PC (127.0.0.1:16261)"}] : [])]
                 .filter(x => !known.has(`${x.host}:${x.port}`));
   $("#svWrap").innerHTML = `
     <div class="svhead">
       <div style="flex:1;min-width:280px"><h2>Serveurs à rejoindre</h2>
-        <div class="muted" style="font-size:var(--fs-3);line-height:1.5;max-width:70ch">Avant de te connecter, l'app vérifie que tu as les mêmes mods et la même version que le serveur (ton jeu : <b style="color:var(--text)">${esc(SV.gameVersion || "?")}</b>). Pour modifier les mods d'un serveur hébergé ailleurs, ajoute son accès FTP.</div></div>
+        <div class="muted" style="font-size:var(--fs-3);line-height:1.5;max-width:70ch">Avant de te connecter, l'app vérifie que tu as les mêmes mods et la même version que le serveur (ton jeu : <b style="color:var(--text)">${esc(SV.gameVersion || "?")}</b>). Tu administres un serveur chez un hébergeur ? Ajoute-le, puis ouvre ⋯ › Accès à distance (FTP).</div></div>
       ${SV.servers.length ? `<button class="btn" data-sv="queryall" style="height:38px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>Tout revérifier</button>` : ""}
     </div>
     <form class="svform" id="svAdd" autocomplete="off" style="margin-bottom:20px">
       <div class="row1">
-        <label>Adresse du serveur<input class="field" name="host" placeholder="ex. 203.0.113.10:16261" required></label>
-        <label>Nom, pour t'y retrouver<input class="field" name="name" placeholder="facultatif" maxlength="60"></label>
+        <label>Adresse et port<input class="field" name="host" placeholder="ex. 203.0.113.10:16261" required aria-describedby="svAddHelp"></label>
+        <label>Nom (facultatif)<input class="field" name="name" placeholder="Pour t'y retrouver" maxlength="60"></label>
         <button class="btn primary">Ajouter et vérifier</button>
       </div>
-      ${sugg.length ? `<div class="sugg">Trouvés sur ce PC : ${sugg.map(x => `<button type="button" class="chip" data-sv="fill" data-host="${esc(x.host)}" data-port="${x.port}" title="${esc(x.title)}">${esc(x.label)}</button>`).join("")}</div>` : ""}
+      <p class="svhelp" id="svAddHelp">L'adresse te vient de l'administrateur du serveur. Sans port, 16261 est utilisé.</p>
+      <details class="raw" data-vd="add"${svOpenAttr("add")}><summary>Avancé</summary><label class="svport">Port du jeu, si l'adresse ci-dessus n'en contient pas<input class="field port" name="port" inputmode="numeric" placeholder="16261"></label></details>
+      ${sugg.length ? `<div class="sugg">Suggestions : ${sugg.map(x => `<button type="button" class="chip" data-sv="fill" data-host="${esc(x.host)}" data-port="${x.port}" title="${esc(x.title)}">${esc(x.label)}</button>`).join("")}</div>` : ""}
     </form>
-    ${SV.servers.map(srvCard).join("") || `<div class="empty">Ajoute un serveur avec son IP et son port (16261 par défaut) pour vérifier sa compatibilité.</div>`}`;
+    ${SV.servers.map(srvCard).join("") || `<div class="empty"><b>Aucun serveur ajouté</b><br>Ajoute l'adresse d'un serveur : l'application vérifie que tu as les bons mods et la bonne version.</div>`}`;
+  const f2 = $("#svAdd");
+  if(typed) for(const [k, v] of Object.entries(typed)) if(v && f2.elements[k]) f2.elements[k].value = v;
+  if(focus){ const el = $("#svWrap").querySelector(focus.sel); if(el){ el.focus({preventScroll:true}); if(focus.pos != null) try{ el.setSelectionRange(focus.pos, focus.pos); }catch{} } }
 }
 function srvCard(s){
   const l = s.last, v = verdict(s), busy = svBusy.has(s.id);
-  const status = busy ? "Vérification…" : !l ? "Jamais vérifié" : !l.online ? "Hors ligne" : "";
-  const info = l?.online ? `<div class="full muted" style="font-size:var(--fs-1);margin-bottom:4px">${esc(l.info.name)}, ${esc(l.info.os)}${l.info.password ? ", protégé par mot de passe" : ""}, port de requête ${l.queryPort}, vérifié ${ago(l.time)}</div>` : "";
+  const status = busy ? "Vérification…" : !l ? "Pas encore vérifié" : !l.online ? "Hors ligne" : "";
+  const line = srvLine(s, busy), vic = {ok:"✓", info:"i", warn:"!", bad:"✕", none:"–"}[line.tone];
+  const info = l?.online ? `<div class="full muted" style="font-size:var(--fs-1);margin-bottom:4px">${esc(l.info.name)}, ${esc(l.info.os)}${l.info.password ? ", protégé par mot de passe" : ""}, vérifié ${ago(l.time)}</div>` : "";
   const rules = l?.online && l.rules ? Object.entries(l.rules) : [];
   const lvl = busy || !l ? "none" : !l.online ? "bad" : v.level;
-  const joinLabel = lvl === "bad" ? "Rejoindre quand même" : "Rejoindre";
+  const joinLabel = lvl === "bad" ? "Rejoindre quand même" : "Rejoindre";   // « Rejoindre » reste le bouton principal tant que rien ne bloque
   return `<article class="srv ${lvl}" data-id="${esc(s.id)}">
     <div class="srvtop">
       <span class="light" ${!l?.online && l ? `title="Ports essayés : ${esc((l.tried||[]).join(", "))}"` : ""}></span>
       <div style="flex:1 1 240px;min-width:0"><div class="nm">${esc(s.name || s.host)}</div><div class="muted" style="font-size:var(--fs-2)">${esc(s.host)}:${s.port}${s.ftp ? `, accès FTP configuré` : ""}</div></div>
       ${l?.online && !busy ? `<div class="facts"><div><small>Joueurs</small><b>${l.info.players} / ${l.info.maxPlayers}</b></div><div><small>Ping</small><b>${l.ping} ms</b></div><div><small>Carte</small><b>${esc(String(l.info.map||"?").split(";").pop())}</b></div></div>` : `<span class="pill ${busy?"info":l?"bad":""}">${status}</span>`}
       <div style="display:flex;gap:8px;align-items:center">
-        ${s.ftp && s.iniTime ? `<button class="btn go" data-sv="editini" title="Ouvrir la copie locale du .ini pour modifier ses mods">Modifier ses mods</button>` : ""}
-        <button class="btn primary go" data-sv="join" title="Lancer Project Zomboid via Steam et se connecter directement à ${esc(s.host)}:${s.port} (le mot de passe éventuel sera demandé en jeu). Ne marche que si le jeu n'est pas déjà lancé. En revenant ici, l'app lit le résultat de la connexion."><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4v16l14-8z"/></svg>${joinLabel}</button>
+        ${s.ftp && s.iniTime ? `<button class="btn go" data-sv="editini" title="Ouvre sur ton PC la copie des réglages du serveur">Modifier les mods du serveur</button>` : ""}
+        <button class="btn primary go" data-sv="join" title="Lance Project Zomboid dans Steam et se connecte à ce serveur. Le jeu ne doit pas être déjà ouvert."><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4v16l14-8z"/></svg>${joinLabel}</button>
         <button class="btn ibtn" data-sv="menu" aria-label="Plus d'actions" aria-expanded="false" style="width:40px;height:40px"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
       </div>
     </div>
     <div class="srvmore">
       <button class="btn" data-sv="query" ${busy ? "disabled" : ""}>Revérifier</button>
-      <button class="btn" data-sv="fromlog" title="Lire dans le journal du jeu ta dernière connexion à ce serveur : liste complète des mods et cause d'un échec">Lire la dernière connexion</button>
-      <button class="btn" data-sv="ftp" title="Lire et modifier le .ini du serveur via FTP">${s.ftp ? "Accès FTP : configuré" : "Configurer l'accès FTP"}</button>
-      ${v.lists ? `<button class="btn" data-sv="preset" title="Garder la liste de mods du serveur dans Mes listes enregistrées">Garder ses mods dans une liste</button>` : ""}
+      <button class="btn" data-sv="fromlog" title="Cherche dans le journal du jeu la liste complète des mods et la raison d'un échec">Lire ma dernière connexion</button>
+      <button class="btn" data-sv="ftp" title="Sert à lire et modifier les réglages d'un serveur loué">${s.ftp ? "Accès à distance (FTP) : configuré" : "Accès à distance (FTP)"}</button>
+      ${v.lists ? `<button class="btn" data-sv="preset" title="Garde la liste de mods du serveur dans « Mes listes enregistrées »">Garder sa liste de mods</button>` : ""}
       <button class="btn" data-sv="edit">Renommer ou changer l'adresse</button>
       <button class="btn danger" data-sv="del" style="color:var(--bad)">Retirer de la liste</button>
     </div>
+    <div class="vline ${line.tone}"><span class="vic" aria-hidden="true">${vic}</span><b>${esc(line.text)}</b></div>
+    <details class="vdet" data-vd="${esc(s.id)}"${svOpenAttr(s.id)}><summary>Détails de la vérification</summary>
     <div class="srvbody">
       ${info}
       <div class="full">${v.checks.map(([lv, t]) => `<div class="chk ${lv}"><span class="ic">${{ok:"✓", warn:"!", bad:"✕", info:"i"}[lv]}</span><span>${t}</span></div>`).join("")}</div>
-      ${rules.length ? `<details class="raw full"><summary>Données brutes publiées par le serveur (${rules.length})</summary><table>${rules.map(([k, val]) => `<tr><td>${esc(k)}</td><td>${esc(String(val).slice(0, 2000))}</td></tr>`).join("")}</table></details>` : ""}
-      ${l?.online && !l.rulesAvailable ? `<div class="full muted" style="font-size:var(--fs-1)">Le serveur ne répond pas aux requêtes de règles (A2S_RULES).</div>` : ""}
-      <details class="raw full"><summary>Coller la liste de mods à la main (lignes Mods= / WorkshopItems= du .ini, IDs, ou lien de collection Steam)</summary>
-        <textarea class="field" data-paste placeholder="Mods=ModA;ModB&#10;WorkshopItems=123;456">${esc([s.manualMods?.length ? "Mods=" + s.manualMods.join(";") : "", s.manualWorkshop?.length ? "WorkshopItems=" + s.manualWorkshop.join(";") : ""].filter(Boolean).join("\n"))}</textarea>
-        <button class="btn small" data-sv="paste" style="margin-top:6px">Utiliser cette liste</button></details>
-    </div></article>`;
+      <details class="raw full" data-vd="${esc(s.id)}:adv"${svOpenAttr(s.id + ":adv")}><summary>Avancé</summary>
+        ${rules.length ? `<details class="raw" data-vd="${esc(s.id)}:rules"${svOpenAttr(s.id + ":rules")}><summary>Infos techniques du serveur (${rules.length})</summary><table>${rules.map(([k, val]) => `<tr><td>${esc(k)}</td><td>${esc(String(val).slice(0, 2000))}</td></tr>`).join("")}</table></details>` : ""}
+        ${l?.online && !l.rulesAvailable ? `<div class="muted" style="font-size:var(--fs-1)">Ce serveur ne partage pas ses réglages.</div>` : ""}
+        <details class="raw" data-vd="${esc(s.id)}:paste"${svOpenAttr(s.id + ":paste")}><summary>Coller la liste de mods du serveur</summary>
+          <p class="svhelp">Colle la liste donnée par l'administrateur (lignes <code>Mods=</code> et <code>WorkshopItems=</code>), des identifiants, ou un lien de collection Steam.</p>
+          <textarea class="field" data-paste placeholder="Mods=ModA;ModB&#10;WorkshopItems=123;456">${esc([s.manualMods?.length ? "Mods=" + s.manualMods.join(";") : "", s.manualWorkshop?.length ? "WorkshopItems=" + s.manualWorkshop.join(";") : ""].filter(Boolean).join("\n"))}</textarea>
+          <button class="btn small" data-sv="paste" style="margin-top:6px">Utiliser cette liste</button></details>
+      </details>
+    </div></details></article>`;
+}
+// ligne de verdict d'un serveur, pour la carte et pour l'annonce après une vérification
+function srvLine(s, busy){
+  const l = s.last, v = verdict(s);
+  return verdictLine({...v.flags, level: v.level, state: busy ? "busy" : !l ? "never" : !l.online ? "offline" : "checked"});
 }
 async function queryServer(s){
   svBusy.add(s.id); renderServers();
@@ -2715,6 +2778,7 @@ async function queryServer(s){
     s.last = await invoke("server_query", {id: s.id, host: s.host, port: s.port});
   }catch(err){ toast("Interrogation impossible : " + (err.message || err)); }
   svBusy.delete(s.id); renderServers(); fetchServerSteam(s);
+  const live = $("#svLive"); if(live) live.textContent = `${s.name || s.host} : ${srvLine(s, false).text}`;   // annonce lue une fois, sans réécrire toutes les cartes en zone live
 }
 async function parsePaste(txt){
   let mods = [], ws = [];

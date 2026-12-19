@@ -209,3 +209,28 @@ test("navigation : la page se déduit de la cible chargée", () => {
   assert.equal(pageForMode("servers"), "join");
   for (const dest of ["solo", "server", "join"]) assert.equal(pageForMode(routeFor(dest).mode), dest);
 });
+
+const plural = (n, one, many) => `${n} ${n > 1 ? many : one}`;
+const verdictLine = extractFunction("verdictLine", "const plural = (n, one, many) => `${n} ${n > 1 ? many : one}`;");
+const vl = f => verdictLine({state: "checked", ...f});
+
+test("Rejoindre : le verdict tient en une ligne et suit l'ordre de gravité", () => {
+  assert.deepEqual(vl({}), {tone: "ok", text: "Tu peux rejoindre"});
+  assert.equal(verdictLine({state: "busy"}).text, "Vérification en cours…");
+  assert.equal(verdictLine({state: "never"}).tone, "none");
+  assert.equal(verdictLine({state: "offline"}).tone, "bad");
+  assert.equal(vl({conn: "password", versionBad: true, install: 3}).text, "Mot de passe refusé");
+  assert.equal(vl({versionBad: true, sv: "42.21", mine: "42.22.2", install: 3}).text, "Version différente : serveur 42.21, toi 42.22.2");
+  assert.equal(vl({conn: "workshop", install: 3}).tone, "warn");
+});
+
+test("Rejoindre : des mods à installer ne font pas une alerte (le jeu les télécharge peut-être seul)", () => {
+  assert.deepEqual(vl({install: 1}), {tone: "info", text: "1 mod à installer"});
+  assert.deepEqual(vl({install: 3}), {tone: "info", text: "3 mods à installer"});
+});
+
+test("Rejoindre : sans liste de mods, on ne dit jamais « Tu peux rejoindre »", () => {
+  assert.deepEqual(vl({noList: true}), {tone: "none", text: "Liste de mods inconnue"});
+  assert.equal(vl({partial: true}).tone, "warn");
+  assert.equal(vl({level: "warn"}).tone, "warn");   // un avertissement sans cause identifiée n'est pas masqué
+});
