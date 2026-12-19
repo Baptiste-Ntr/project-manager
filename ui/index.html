@@ -408,6 +408,20 @@ aside.detail #p-detail{display:flex}
 .srform .field{height:34px;font-size:13px}
 .srform .srmem{width:120px}
 .srform .srdir{min-width:240px;flex:1 1 240px}
+/* installation / mise à jour via SteamCMD (issue #3) */
+.scbox{display:flex;flex-direction:column;gap:9px;min-width:0;margin-bottom:10px;padding-top:10px;border-top:1px solid var(--line)}
+.scbox[hidden],.scprog[hidden],.sclog[hidden]{display:none}
+.scrow{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;font-size:12.5px;min-width:0}
+.scrow > label{color:var(--muted);flex:none}
+.scrow select{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:5px 8px;font:inherit;max-width:100%}
+.scprog{display:flex;flex-direction:column;gap:5px}
+.scbar{height:8px;border-radius:99px;background:var(--panel2);border:1px solid var(--line);overflow:hidden}
+.scbar > i{display:block;height:100%;width:0;background:var(--accent-d);transition:width .3s}
+.scbar.ind > i{width:35%;animation:scind 1.4s ease-in-out infinite}
+@keyframes scind{0%{margin-left:-35%}100%{margin-left:100%}}
+.scprogtext{font-size:12.5px;color:var(--muted);overflow-wrap:anywhere}
+.sclog{max-height:220px;overflow:auto;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:11.5px/1.5 Consolas,monospace;color:var(--text);white-space:pre-wrap;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){ .scbar.ind > i{animation:none;margin-left:0;width:100%;opacity:.4} }
 @media (prefers-reduced-motion:reduce){ .sispin{animation:none;border-right-color:currentColor;opacity:.6} }
 </style>
 </head>
@@ -480,6 +494,15 @@ aside.detail #p-detail{display:flex}
         </div>
         <div id="srLog" class="srlog" role="log" aria-label="Journal du serveur" aria-live="off" tabindex="0"></div>
       </div>
+      <section id="scBox" class="scbox" aria-labelledby="scTitle" hidden>
+        <div class="sigroup" id="scTitle">Installer ou mettre à jour avec SteamCMD</div>
+        <div id="scBody" class="sibody"></div>
+        <div id="scProg" class="scprog" hidden>
+          <div class="scbar ind" id="scBar" role="progressbar" aria-label="Progression de SteamCMD" aria-valuemin="0" aria-valuemax="100"><i id="scBarFill"></i></div>
+          <div class="scprogtext" id="scProgText" role="status" aria-live="polite"></div>
+        </div>
+        <div id="scLog" class="sclog" role="log" aria-label="Sortie de SteamCMD" aria-live="off" tabindex="0" hidden></div>
+      </section>
       <div id="siStatus" class="simsg info" role="status" aria-live="polite" aria-atomic="true"></div>
       <div id="siAlert" class="simsg err" role="alert" aria-live="assertive" aria-atomic="true"></div>
       <p class="sihint">La détection de l'installation est en lecture seule : elle ne modifie rien. Lancer le serveur est une action explicite de ta part : en mode « serveur réel », il peut ensuite créer ou mettre à jour ses fichiers habituels dans <code>Zomboid</code> ; un « essai isolé » n'y touche jamais.</p>
@@ -1546,6 +1569,7 @@ function setSiStatus(text, tone){ const el = $("#siStatus"); el.className = "sim
 function setSiError(text){ const el = $("#siAlert"); el.className = "simsg err"; el.textContent = text; $("#siStatus").textContent = ""; }
 
 function resetServerInstall(){
+  scReset();
   siSeq++;
   si = null; siProfile = null; siLoading = false; siBusy = null;
   siFocus = null; siRestorePending = false;
@@ -1564,6 +1588,7 @@ async function loadServerInstall(profile){
     if(seq !== siSeq || !siMatches(profile)) return;
     si = siNormalize(r, profile); siLoading = false;
     renderServerInstall(); renderServerRun();
+    scLoad(profile, seq);
   }catch(err){
     if(seq !== siSeq || !siMatches(profile)) return;
     siLoading = false; si = null;
@@ -1755,6 +1780,7 @@ function renderServerInstall(){
   $("#siBody").innerHTML = siStateHtml() + siActionsHtml() + siCandidatesHtml();
   if(hadFocus) siRestorePending = true;
   siRestoreFocus();
+  scRender();
 }
 
 async function siSetPath(path, index){
@@ -1890,6 +1916,178 @@ $("#siPanel").addEventListener("click", e => {
     if(c) siSetPath(c.path, i);
   }
 });
+
+// ---- installation / mise à jour du serveur dédié avec SteamCMD (issue #3)
+// SteamCMD garde sa sortie en tampon hors console : la progression arrive par à-coups, d'où le chronomètre et la taille sur disque.
+let sc = null, scTarget = "", scBranch = "public", scBranches = ["public"], scRun = null, scTimer = null;
+const SC_VALIDATE_NOTE = "« Valider » compare tous les fichiers du serveur à ceux de Steam et restaure ceux qui ont été modifiés : tes réglages dans ProjectZomboid64.json (mémoire, -Xmx) ou StartServer64.bat seraient annulés. Les mondes et les .ini (dossier Zomboid) ne sont pas touchés.";
+function scFmtBytes(n){
+  n = Number(n);
+  if(!Number.isFinite(n) || n < 0) return "—";
+  if(n < 1073741824) return Math.round(n / 1048576) + " Mo";
+  return (n / 1073741824).toFixed(1).replace(".", ",") + " Go";
+}
+function scFmtElapsed(ms){
+  const t = Math.max(0, Math.floor(Number(ms) / 1000)) || 0;
+  return String(Math.floor(t / 60)).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0");
+}
+function scProgressText(run, now){
+  if(!run) return "";
+  const parts = [];
+  if(run.progress) parts.push(`${run.progress.label} : ${run.progress.percent.toFixed(1).replace(".", ",")} %`);
+  else parts.push(run.step || "En cours…");
+  if(run.disk != null) parts.push(scFmtBytes(run.disk) + " sur le disque");
+  parts.push(scFmtElapsed(now - run.started));
+  return parts.join(" · ");
+}
+function scReset(){
+  sc = null; scTarget = ""; scBranch = "public"; scBranches = ["public"];
+  scRender();
+}
+async function scLoad(profile, seq){
+  try{
+    const r = await invoke("steamcmd_state", {profile});
+    if(seq !== siSeq || !siMatches(profile)) return;
+    sc = {
+      busy: !!r?.busy, path: typeof r?.path === "string" ? r.path : "",
+      branch: typeof r?.branch === "string" && r.branch ? r.branch : "public",
+      buildId: typeof r?.buildId === "string" ? r.buildId : "", installComplete: !!r?.installComplete
+    };
+    scBranch = sc.branch;
+    if(!scBranches.includes(scBranch)) scBranches = [...scBranches, scBranch];
+    scRender();
+  }catch(err){ /* l'état SteamCMD est facultatif : la section reste utilisable sans lui */ }
+}
+function scRender(){
+  const box = $("#scBox"); if(!box) return;
+  const active = mode === "server" && !!S && !isFtp() && !!siProfile && siProfile === S.profile;
+  if(!active){ box.hidden = true; return; }
+  box.hidden = false;
+  const focusId = box.contains(document.activeElement) ? document.activeElement.id : "";
+  const running = !!scRun;
+  const serverUp = srActive(sr);
+  const busy = running || !!(siLoading || siBusy) || serverUp;
+  const target = scTarget || sc?.path || "";
+  const installed = sc?.buildId
+    ? `<div class="sipath"><span>Build installé</span><code>${esc(sc.buildId)}</code><span>branche</span><code>${esc(sc.branch)}</code>${sc.installComplete ? "" : `<span class="sihint">(installation inachevée)</span>`}</div>`
+    : "";
+  const options = scBranches.map(b => `<option value="${esc(b)}" ${b === scBranch ? "selected" : ""}>${esc(b)}</option>`).join("");
+  const goLabel = sc?.installComplete ? "Mettre à jour" : "Installer";
+  $("#scBody").innerHTML = `
+    ${serverUp ? `<p class="sihint">Un serveur lancé par l'application est en cours : arrête-le avant d'installer ou de mettre à jour.</p>` : ""}
+    <p class="sihint">SteamCMD s'utilise en connexion anonyme : aucun compte ni mot de passe Steam n'est demandé ni enregistré. Le serveur est installé dans un dossier à part, séparé du jeu et des sauvegardes (Zomboid). Le serveur doit être arrêté. Premier téléchargement : environ 2 Go (7 Go sur disque).</p>
+    <div class="sipath"><span>Dossier d'installation</span>${target ? `<code title="${esc(target)}">${esc(target)}</code>` : `<span class="sihint">à choisir</span>`}</div>
+    ${installed}
+    <div class="scrow">
+      <label for="scBranchSel">Branche</label>
+      <select id="scBranchSel" ${busy ? "disabled" : ""}>${options}</select>
+      <button class="btn small ghost" id="scBranchesBtn" type="button" ${busy ? "disabled" : ""} title="Interroge Steam pour lister les branches disponibles (public est la branche stable)">Lister les branches</button>
+    </div>
+    <div class="siacts">
+      <button class="btn" id="scPick" type="button" ${busy ? "disabled" : ""} title="Choisir un dossier vide ou une installation existante du serveur dédié">Choisir le dossier…</button>
+      <button class="btn primary" id="scGo" type="button" ${busy || !target ? "disabled" : ""} title="Installer ou mettre à jour le serveur dédié (app 380870) dans ce dossier">${running && !scRun.validate ? `<span class="sispin" aria-hidden="true"></span>En cours…` : goLabel}</button>
+      <button class="btn" id="scValidate" type="button" ${busy || !target ? "disabled" : ""} aria-describedby="scValidateNote" title="Vérifier tous les fichiers du serveur">${running && scRun.validate ? `<span class="sispin" aria-hidden="true"></span>Validation…` : "Valider les fichiers"}</button>
+    </div>
+    <p class="sihint" id="scValidateNote">${esc(SC_VALIDATE_NOTE)}</p>`;
+  if(focusId){ const el = box.querySelector("#" + CSS.escape(focusId)); if(el && !el.disabled) el.focus({preventScroll:true}); }
+  scRenderProgress();
+}
+function scRenderProgress(){
+  const prog = $("#scProg"); if(!prog) return;
+  prog.hidden = !scRun;
+  if(!scRun) return;
+  const bar = $("#scBar"), fill = $("#scBarFill");
+  if(scRun.progress){
+    bar.classList.remove("ind"); fill.style.width = scRun.progress.percent + "%";
+    bar.setAttribute("aria-valuenow", String(Math.round(scRun.progress.percent)));
+  } else { bar.classList.add("ind"); fill.style.width = ""; bar.removeAttribute("aria-valuenow"); }
+  $("#scProgText").textContent = scProgressText(scRun, Date.now());
+}
+function scLogAdd(text){
+  const log = $("#scLog"); log.hidden = false; appendLogLine(log, text);
+  log.scrollTop = log.scrollHeight;
+}
+async function scChoose(){
+  if(!siIdle() || scRun) return;
+  const profile = siProfile, seq = siSeq;
+  siBusy = "choose"; clearSiMsg(); renderServerInstall();
+  try{
+    const p = await invoke("steamcmd_choose_target", {profile});
+    if(seq !== siSeq || !siMatches(profile)) return;
+    siBusy = null;
+    if(typeof p === "string" && p) scTarget = p;
+    renderServerInstall();
+  }catch(err){
+    if(seq !== siSeq || !siMatches(profile)) return;
+    siBusy = null; setSiError("Dossier refusé : " + siErrText(err)); renderServerInstall();
+  }
+}
+async function scListBranches(){
+  if(!siIdle() || scRun) return;
+  const profile = siProfile, seq = siSeq;
+  siBusy = "branches"; clearSiMsg(); setSiStatus("Lecture des branches auprès de Steam (SteamCMD peut d'abord se mettre à jour)…", "info"); renderServerInstall();
+  try{
+    const r = await invoke("steamcmd_branches");
+    if(seq !== siSeq || !siMatches(profile)) return;
+    siBusy = null;
+    const names = (Array.isArray(r) ? r : []).map(b => b && typeof b.name === "string" ? b.name : "").filter(Boolean);
+    if(names.length) scBranches = names;
+    if(!scBranches.includes(scBranch)) scBranch = "public";
+    setSiStatus(`Branches disponibles : ${scBranches.join(", ")}.`, "ok"); renderServerInstall();
+  }catch(err){
+    if(seq !== siSeq || !siMatches(profile)) return;
+    siBusy = null; setSiError("Impossible de lister les branches : " + siErrText(err)); renderServerInstall();
+  }
+}
+async function scStart(validate){
+  if(!siIdle() || scRun) return;
+  const target = scTarget || sc?.path || "";
+  if(!target){ setSiError("Choisis d'abord le dossier d'installation."); renderServerInstall(); return; }
+  if(sc?.installComplete && sc.branch !== scBranch && !await dialog(
+      "Changer de branche ?",
+      `Le serveur installé suit la branche « ${esc(sc.branch)} ». Passer sur « ${esc(scBranch)} » peut rendre les mondes existants incompatibles (par ex. build 41 ↔ 42). Sauvegarde-les avant de continuer.`,
+      [["Annuler", null], ["Changer de branche", true, true]])) return;
+  const profile = siProfile, seq = siSeq;
+  scRun = {profile, validate, step: "Démarrage…", progress: null, disk: null, started: Date.now()};
+  $("#scLog").replaceChildren();
+  siBusy = "steamcmd"; clearSiMsg(); renderServerInstall();
+  scTimer = setInterval(scRenderProgress, 1000);
+  try{
+    const r = await invoke("steamcmd_install", {profile, path: target, branch: scBranch, validate});
+    scRun = null;
+    if(seq === siSeq && siMatches(profile)){
+      si = siNormalize(r, profile); scTarget = "";
+      sc = {busy: false, path: si.path || target, branch: typeof r?.branch === "string" ? r.branch : scBranch, buildId: typeof r?.buildId === "string" ? r.buildId : "", installComplete: true};
+      scBranch = sc.branch;
+      setSiStatus(`${validate ? "Fichiers validés" : "Serveur dédié à jour"} pour « ${profile} » (build ${sc.buildId || "inconnu"}, branche ${sc.branch}).`, "ok");
+    }
+  }catch(err){
+    scRun = null;
+    if(seq === siSeq && siMatches(profile)) setSiError("L'opération SteamCMD a échoué : " + siErrText(err));
+  }finally{
+    scRun = null; clearInterval(scTimer); scTimer = null;
+    if(seq === siSeq && siMatches(profile)){
+      siBusy = null; renderServerInstall(); scLoad(profile, siSeq);
+    }
+  }
+}
+$("#scBox").addEventListener("click", e => {
+  const b = e.target.closest?.("button"); if(!b || b.disabled) return;
+  if(b.id === "scPick") scChoose();
+  else if(b.id === "scBranchesBtn") scListBranches();
+  else if(b.id === "scGo") scStart(false);
+  else if(b.id === "scValidate") scStart(true);
+});
+$("#scBox").addEventListener("change", e => {
+  if(e.target.id === "scBranchSel" && scBranches.includes(e.target.value)) scBranch = e.target.value;
+});
+window.__TAURI__.event.listen("steamcmd-step", e => { if(scRun){ scRun.step = String(e.payload ?? ""); scLogAdd("▸ " + scRun.step); scRenderProgress(); } });
+window.__TAURI__.event.listen("steamcmd-line", e => { if(scRun) scLogAdd(e.payload); });
+window.__TAURI__.event.listen("steamcmd-progress", e => {
+  const p = e.payload;
+  if(scRun && p && Number.isFinite(p.percent) && typeof p.label === "string"){ scRun.progress = {label: p.label, percent: Math.min(100, Math.max(0, p.percent))}; scRenderProgress(); }
+});
+window.__TAURI__.event.listen("steamcmd-disk", e => { if(scRun && Number.isFinite(e.payload)){ scRun.disk = e.payload; scRenderProgress(); } });
 
 // ================================================================ modes
 async function setMode(m, profile){

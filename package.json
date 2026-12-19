@@ -6,7 +6,7 @@
     "tauri": "tauri",
     "dev": "tauri dev",
     "build": "tauri build",
-    "test:ui": "node --test scripts/test-mod-ui-state.cjs scripts/test-webview-security.cjs"
+    "test:ui": "node --test scripts/test-mod-ui-state.cjs scripts/test-webview-security.cjs scripts/test-steamcmd-ui.cjs"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2"

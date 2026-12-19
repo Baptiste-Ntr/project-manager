@@ -30,11 +30,25 @@ La détection et la validation sont en lecture seule. Seul le bouton **Lancer le
 
 Comportements observés sur un serveur et un monde jetables (Build 42, Windows) : `-cachedir` déplace entièrement `Server`, `Saves` et `Logs` (le dossier Zomboid réel reste intact) ; `save` puis `quit` envoyés sur stdin sauvegardent le monde et terminent le processus avec le code 0 ; le démarrage complet prend environ 80 s avec les mods de base ; un serveur lancé sans Job Object survit à la fermeture de son parent, même quand ses tubes sont fermés.
 
+### Installer ou mettre à jour le serveur avec SteamCMD
+
+Le même panneau permet d'installer le serveur dédié (app 380870) ou de le mettre à jour avec **SteamCMD**, en connexion **anonyme** : l'app ne demande ni ne stocke aucun compte ni mot de passe Steam. Tu choisis le dossier d'installation (vide, ou une installation existante) ; il doit rester séparé du jeu Project Zomboid (client), des données de sauvegarde (`%USERPROFILE%\Zomboid`) et de SteamCMD lui-même. Les chemins avec espaces ou caractères accentués sont acceptés.
+
+- **Branche** : `public` par défaut ; « Lister les branches » interroge Steam à l'exécution (aujourd'hui `public` et `pre-release`). Changer de branche sur une installation existante demande une confirmation (un changement build 41 ↔ 42 peut rendre les mondes incompatibles : sauvegarde-les avant).
+- **Valider les fichiers** compare tous les fichiers à ceux de Steam et restaure ceux qui ont été modifiés : tes réglages dans `ProjectZomboid64.json` (mémoire, `-Xmx`) ou `StartServer64.bat` sont alors annulés. Les mondes et les `.ini` ne sont pas touchés.
+- **Refus** si un serveur local tourne (ou si la détection est incertaine), si une autre opération SteamCMD est en cours, et le lancement du serveur est refusé pendant une installation. L'app n'arrête jamais un processus pour forcer l'opération.
+- **Résultat** : un succès n'est annoncé que si SteamCMD rend le code 0, que le manifeste `appmanifest_380870.acf` indique « complètement installé » (build affiché) et que les fichiers du serveur sont présents. Sinon l'opération est en échec, avec le code retour et la ligne `ERROR!` de SteamCMD.
+- **Progression** : hors console, SteamCMD ne vide sa sortie qu'à la fin ; l'app affiche donc le chronomètre, la taille déjà présente sur le disque et, quand elle arrive, la progression. Premier téléchargement : environ 2 Go (7 Go sur disque).
+- SteamCMD est téléchargé (`steamcmd.zip`, extrait avec `tar.exe` de Windows) dans `steamcmd\` du dossier de données de l'app, ou dans `%PROGRAMDATA%\ProjectManager\steamcmd` si ce chemin contient des caractères non ASCII (SteamCMD ne démarre pas depuis un tel chemin). Son premier lancement se met à jour tout seul (code 7) : l'app le gère avant toute installation.
+
+À l'installation, l'app associe le dossier au profil, comme un choix manuel. La détection reconnaît le dossier `natives` du build 42 (DLL directement dans `natives\`) comme l'ancien `natives\win64`.
+
 ## Structure
 - `ui/index.html` : toute l'interface (pas de bundler).
 - `src-tauri/src/lib.rs` : le moteur (lecture du workshop et des mod.info, .ini serveur, API Steam publique, conflits, presets, sauvegardes, serveurs).
 - `src-tauri/src/solo.rs` : fichiers de mods du solo (format exact conservé, fins de ligne CRLF).
 - `src-tauri/src/a2s.rs` : requêtes A2S_INFO / A2S_RULES (challenge, réponses en plusieurs paquets).
+- `src-tauri/src/server_install.rs` / `steamcmd.rs` : détection de l'installation du serveur dédié ; installation et mise à jour via SteamCMD (anonyme).
 - `src-tauri/src/ftp.rs` : FTP / FTPS (TLS explicite), envoi via fichier temporaire puis renommage, mot de passe chiffré par DPAPI.
 - `src-tauri/tauri.conf.json` : fenêtre, installateur NSIS (installation par utilisateur, sans droits admin).
 
