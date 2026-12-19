@@ -17,6 +17,7 @@ mod ftp;
 mod solo;
 mod runtime;
 mod server_install;
+mod server_run;
 
 const APP_ID: &str = "108600";
 const STEAM_API: &str = "https://api.steampowered.com/ISteamRemoteStorage/";
@@ -1225,10 +1226,8 @@ fn server_install_state_value(
     }))
 }
 
-fn server_install_launch_spec(
-    st: &AppState,
-    profile: &str,
-) -> R<server_install::LaunchSpec> {
+/// Dossier d'installation associé à un profil local, revalidé à chaque lancement (profil, `.ini` et fichiers du serveur).
+fn server_install_root(st: &AppState, profile: &str) -> R<PathBuf> {
     local_server_profile_path(st, profile)?;
     let settings = st.load_json("settings.json");
     let path = settings
@@ -1236,7 +1235,11 @@ fn server_install_launch_spec(
         .and_then(|paths| paths.get(profile))
         .and_then(Value::as_str)
         .ok_or("aucune installation associée à ce profil")?;
-    server_install::launch_spec(Path::new(path), profile)
+    let validation = server_install::validate_installation(Path::new(path));
+    if !validation.valid {
+        return Err(format!("installation incomplète : {}", validation.missing.join(", ")));
+    }
+    Ok(PathBuf::from(path))
 }
 
 #[tauri::command]
@@ -1244,13 +1247,99 @@ async fn server_install_state(app: AppHandle, profile: String) -> R<Value> {
     blocking(app, move |st| server_install_state_data(st, &profile)).await
 }
 
-#[tauri::command]
-async fn server_install_launch(app: AppHandle, profile: String) -> R<()> {
-    blocking(app, move |st| {
-        let spec = server_install_launch_spec(st, &profile)?;
-        server_install::spawn_server(&spec)
+// ---------------------------------------------------------------- démarrage du serveur local (voir server_run.rs)
+/// Mot de passe jetable d'un essai (monde sans valeur) : jamais celui d'un vrai serveur.
+fn trial_password() -> String {
+    use std::hash::{BuildHasher, Hasher};
+    let mut hasher = std::collections::hash_map::RandomState::new().build_hasher();
+    hasher.write_u128(SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0));
+    format!("Essai-{:010x}", hasher.finish() & 0xff_ffff_ffff)
+}
+
+fn server_run_defaults(st: &AppState, profile: &str) -> Value {
+    json!({
+        "memory": {"min": server_run::MIN_MEMORY_MB, "max": server_run::MAX_MEMORY_MB, "default": server_run::DEFAULT_MEMORY_MB},
+        "defaultTrialDir": st.data_dir.join("server-trials").join(safe_name(profile)).to_string_lossy(),
     })
-    .await
+}
+
+fn server_run_start_sync(app: &AppHandle, st: &AppState, profile: String, memory_mb: u32, mode: String, data_dir: Option<String>) -> R<Value> {
+    let runs = app.state::<server_run::ServerRuns>();
+    let mode = server_run::RunMode::parse(&mode)?;
+    let _claim = runs.claim()?;
+
+    let root = server_install_root(st, &profile)?;
+    let memory_mb = server_run::validate_memory(memory_mb)?;
+    let ini = local_server_profile_path(st, &profile)?;
+    let (data_dir, ini) = match mode {
+        server_run::RunMode::Real => {
+            if data_dir.as_deref().is_some_and(|d| !d.trim().is_empty()) {
+                return Err("un dossier de données ne s'applique qu'aux essais isolés".into());
+            }
+            (None, ini)
+        }
+        server_run::RunMode::Trial => {
+            let requested = match data_dir.as_deref().map(str::trim).filter(|d| !d.is_empty()) {
+                Some(dir) => PathBuf::from(dir),
+                None => st.data_dir.join("server-trials").join(safe_name(&profile)),
+            };
+            let mut protected = vec![home().join("Zomboid")];
+            if let Some(parent) = st.server_dir().parent() {
+                protected.push(parent.to_path_buf());
+            }
+            let dir = server_run::prepare_trial_dir(&requested, &protected)?;
+            let trial_ini = dir.join("Server").join(format!("{profile}.ini"));
+            (Some(dir), trial_ini)
+        }
+    };
+
+    // une seule instance : ni autre serveur Project Zomboid en cours, ni port déjà pris
+    match runtime::local_server_process_state() {
+        runtime::RuntimeState::Stopped => {}
+        runtime::RuntimeState::Running => {
+            return Err("Un serveur Project Zomboid local est déjà en cours d'exécution (lancé depuis Steam, un terminal ou une autre instance) : arrête-le avant d'en démarrer un autre, pour ne pas partager un monde ni des ports.".into());
+        }
+        runtime::RuntimeState::Unknown(reason) => {
+            return Err(format!("{reason} Le démarrage est bloqué par sécurité."));
+        }
+    }
+    server_run::check_ports_free(&server_run::read_ports(Some(&ini)))?;
+
+    let spec = server_run::launch_spec(&root, &profile, memory_mb, data_dir.as_deref())?;
+    let handle = app.clone();
+    let emitter: std::sync::Arc<dyn Fn(Value) + Send + Sync> = std::sync::Arc::new(move |payload| {
+        let _ = handle.emit("server-run", payload);
+    });
+    let request = server_run::StartRequest {
+        profile,
+        mode,
+        memory_mb,
+        data_dir,
+        trial_password: (mode == server_run::RunMode::Trial).then(trial_password),
+    };
+    runs.spawn(&spec, request, emitter)
+}
+
+#[tauri::command]
+async fn server_run_start(app: AppHandle, profile: String, memory_mb: u32, mode: String, data_dir: Option<String>) -> R<Value> {
+    let handle = app.clone();
+    blocking(app, move |st| server_run_start_sync(&handle, st, profile, memory_mb, mode, data_dir)).await
+}
+
+#[tauri::command]
+async fn server_run_state(app: AppHandle, profile: Option<String>) -> R<Value> {
+    let runs = app.state::<server_run::ServerRuns>();
+    let run = runs.snapshot();
+    let defaults = profile
+        .filter(|p| valid_local_profile_name(p))
+        .map(|p| server_run_defaults(&app.state::<AppState>(), &p))
+        .unwrap_or(Value::Null);
+    Ok(json!({"run": run, "defaults": defaults}))
+}
+
+#[tauri::command]
+fn server_run_admin_password(app: AppHandle, password: String) -> R<()> {
+    app.state::<server_run::ServerRuns>().provide_admin_password(&password)
 }
 
 #[tauri::command]
@@ -1463,6 +1552,7 @@ pub fn run() {
             let dir = app.path().app_data_dir().unwrap_or_else(|_| data_dir_fallback());
             app.manage(AppState::new(dir));
             app.manage(PendingUpdate::default());
+            app.manage(server_run::ServerRuns::default());
             // Pas de mise à jour en développement ni pour l'exe portable.
             if !cfg!(debug_assertions) && is_installed() {
                 let handle = app.handle().clone();
@@ -1477,7 +1567,7 @@ pub fn run() {
         .register_uri_scheme_protocol("poster", |ctx, req| poster_response(ctx.app_handle(), req.uri().path()))
         .invoke_handler(tauri::generate_handler![
             get_state, save, steam, collection, get_conflicts, presets_get, presets_set, backups, restore, open_thing, open_url,
-            choose_server_dir, reset_server_dir, server_install_state, server_install_set, server_install_choose, server_install_launch, solo_state, solo_save, servers_get, servers_set, server_query, server_from_log, server_join, server_check_join, ftp_test, ftp_list,
+            choose_server_dir, reset_server_dir, server_install_state, server_install_set, server_install_choose, server_run_start, server_run_state, server_run_admin_password, solo_state, solo_save, servers_get, servers_set, server_query, server_from_log, server_join, server_check_join, ftp_test, ftp_list,
             ftp_pull, ftp_upload, ftp_forget_password, export_ini, update_pending, update_install
         ])
         .run(tauri::generate_context!())
@@ -2042,7 +2132,7 @@ mod workshop_tests {
             "StartServer64.bat",
             "jre64/bin/java.exe",
             "java/example.jar",
-            "natives/win64/example.dll",
+            "natives/example.dll",
         ] {
             let file = root.join(relative);
             fs::create_dir_all(file.parent().unwrap()).unwrap();
@@ -2105,15 +2195,15 @@ mod workshop_tests {
     }
 
     #[test]
-    fn server_install_launch_gate_revalidates_profile_association_and_install() {
+    fn server_install_root_revalidates_profile_association_and_install() {
         let (st, data_dir) = test_app_state();
         let profile_path = st.server_dir().join("alpha.ini");
         fs::write(&profile_path, b"").unwrap();
         let install = data_dir.join("dedicated");
 
-        assert!(server_install_launch_spec(&st, "ftp:alpha").is_err());
-        assert!(server_install_launch_spec(&st, "alpha").is_err());
-        assert!(server_install_launch_spec(&st, "../world").is_err());
+        assert!(server_install_root(&st, "ftp:alpha").is_err());
+        assert!(server_install_root(&st, "alpha").is_err());
+        assert!(server_install_root(&st, "../world").is_err());
 
         let mut settings = st.load_json("settings.json");
         set_install_path(
@@ -2122,16 +2212,16 @@ mod workshop_tests {
             Some(install.to_string_lossy().to_string()),
         );
         st.save_json("settings.json", &settings).unwrap();
-        assert!(server_install_launch_spec(&st, "alpha").is_err());
+        assert!(server_install_root(&st, "alpha").is_err());
 
         write_complete_server_install(&install);
-        assert!(server_install_launch_spec(&st, "alpha").is_ok());
+        assert!(server_install_root(&st, "alpha").is_ok());
 
         fs::remove_file(install.join("StartServer64.bat")).unwrap();
-        assert!(server_install_launch_spec(&st, "alpha").is_err());
+        assert!(server_install_root(&st, "alpha").is_err());
         fs::write(install.join("StartServer64.bat"), b"fixture").unwrap();
         fs::remove_file(profile_path).unwrap();
-        assert!(server_install_launch_spec(&st, "alpha").is_err());
+        assert!(server_install_root(&st, "alpha").is_err());
         let _ = fs::remove_dir_all(data_dir);
     }
 }

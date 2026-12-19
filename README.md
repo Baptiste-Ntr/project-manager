@@ -18,7 +18,17 @@ Dans le mode **Serveur**, ouvre un profil `.ini` local pour afficher le panneau 
 
 L'association entre un profil local et le dossier du serveur est enregistrée dans les réglages de l'application. Plusieurs profils peuvent ainsi partager la même installation. Cette association est distincte de `serverDir` (le dossier des fichiers `.ini`) et des données de jeu dans `%USERPROFILE%\Zomboid`.
 
-La détection et la validation sont en lecture seule. Seul le bouton de lancement démarre explicitement le serveur, avec le nom du profil sélectionné ; un lancement peut créer ou mettre à jour les fichiers de données habituels du serveur. L'app ne lance pas cette installation via une URI Steam. Un profil FTP, un profil non local ou une installation incomplète ne peut pas être lancé depuis ce panneau.
+La détection et la validation sont en lecture seule. Seul le bouton **Lancer le serveur** démarre explicitement le serveur. Un profil FTP, un profil non local ou une installation incomplète ne peut pas être lancé depuis l'app.
+
+### Démarrer le serveur et lire ses journaux
+- **Lancement direct** : l'app lance le Java de l'installation (`jre64\bin\java.exe`) avec la classe, le classpath et les arguments de `ProjectZomboid64.json`, le nom du profil (`-servername`) et une mémoire validée (1 024 à 65 536 Mo). Elle n'utilise ni Steam ni `StartServer64.bat`, et ne passe par aucun interpréteur de commandes.
+- **Deux modes** : un **essai isolé** (par défaut) utilise un `-cachedir` dédié (par défaut `…\fr.pzmodmanager.app\server-trials\<profil>`) et ne touche jamais au dossier Zomboid réel ; le dossier est refusé s'il est relatif, contient `..`, est une racine, recouvre `Zomboid`, ou n'est pas vide sans avoir été créé par un essai. Le **serveur réel** utilise les fichiers habituels dans Zomboid.
+- **État et journaux** : démarrage, en cours (marqueur `*** SERVER STARTED ****`), arrêté ou échec (avec le code de sortie). stdout et stderr sont lus en continu, sans bloquer l'interface, par lots d'environ 150 ms. L'app garde au plus 2 000 lignes de 4 000 octets, et l'interface n'affiche chaque ligne que comme du texte.
+- **Premier démarrage** : le serveur demande un mot de passe administrateur sur son entrée standard. Dans un essai, l'app en génère un jetable (affiché dans le panneau) ; pour un profil réel, le panneau affiche un champ de saisie. Le mot de passe n'est jamais journalisé.
+- **Une seule instance** : l'app refuse de démarrer si elle gère déjà un serveur, si un processus serveur Project Zomboid tourne déjà (Steam, terminal, autre instance) ou si les ports UDP (`DefaultPort`, `UDPPort`) ou RCON du profil sont occupés. Elle refuse aussi si elle ne peut pas vérifier les processus.
+- **Fermeture de l'app** : le serveur appartient à l'app tant qu'elle tourne (elle tient ses tubes stdin/stdout/stderr), mais l'app ne l'arrête jamais de force et n'utilise aucun Job Object. Si tu fermes l'app (ou lances la mise à jour) alors qu'il tourne, elle te demande de choisir entre rester et quitter en laissant le serveur actif ; il continue alors de tourner, sans journaux dans l'app ni commande possible. L'arrêt propre (`save` puis `quit` sur stdin) est un ticket séparé.
+
+Comportements observés sur un serveur et un monde jetables (Build 42, Windows) : `-cachedir` déplace entièrement `Server`, `Saves` et `Logs` (le dossier Zomboid réel reste intact) ; `save` puis `quit` envoyés sur stdin sauvegardent le monde et terminent le processus avec le code 0 ; le démarrage complet prend environ 80 s avec les mods de base ; un serveur lancé sans Job Object survit à la fermeture de son parent, même quand ses tubes sont fermés.
 
 ## Structure
 - `ui/index.html` : toute l'interface (pas de bundler).
