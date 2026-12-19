@@ -400,6 +400,7 @@ aside.detail #p-detail{display:flex}
 .srlog{height:260px;overflow:auto;background:#0e100d;border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:12px/1.45 Consolas,monospace;color:#cfd2c2;resize:vertical;min-height:90px}
 .srlog .logline{white-space:pre-wrap;overflow-wrap:anywhere}
 .srlog .logline.err{color:#ffb3a3}
+.sihint.srfail{font-size:13px;color:#f3cfc6;background:#2e1d17;border:1px solid #6a2e21;border-radius:8px;padding:8px 10px}
 .srlog .logline.app{color:#a9d6ef;font-style:italic}
 .srlog:empty::before{content:"Aucun message pour l'instant.";color:var(--muted)}
 .srform{display:flex;gap:8px 14px;flex-wrap:wrap;align-items:flex-end}
@@ -1607,9 +1608,10 @@ function renderServerRun(){
   if(sr.mode === "trial") note.push(`Données de l'essai : ${sr.dataDir || "?"}${sr.trialPassword ? ` · mot de passe administrateur de l'essai : ${sr.trialPassword}` : ""}.`);
   else note.push("Profil réel : le serveur utilise tes fichiers habituels dans Zomboid.");
   if(srActive(sr)) note.push("Le serveur est lié à l'application. Si tu fermes l'application, il continue de tourner (il n'est jamais arrêté de force), mais ses journaux ne s'afficheront plus ici. L'arrêt propre depuis l'application n'est pas encore disponible.");
-  else if(sr.state === "failed") note.push(sr.reason || "Le serveur s'est arrêté en erreur.");
+  else if(sr.state === "failed") note.unshift(sr.reason || "Le serveur s'est arrêté en erreur.");
   else if(sr.state === "stopped") note.push(`Le serveur s'est arrêté${sr.exitCode != null ? ` (code ${sr.exitCode})` : ""}.`);
   $("#srNote").textContent = note.join(" ");
+  $("#srNote").className = "sihint" + (sr.state === "failed" ? " srfail" : "");
   $("#srPwRow").hidden = !sr.awaitingPassword;
 }
 function onServerRun(p){

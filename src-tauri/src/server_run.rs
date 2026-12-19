@@ -315,6 +315,31 @@ impl LineSplitter {
     }
 }
 
+// ---------------------------------------------------------------- diagnostic des échecs
+/// Cause probable d'un arrêt, d'après une ligne du serveur. Ne sert qu'à expliquer un échec : rien n'est corrigé automatiquement.
+pub(crate) fn diagnose_line(text: &str) -> Option<String> {
+    if let Some(rest) = text.split("onItemNotDownloaded itemID=").nth(1) {
+        let id: String = rest.chars().take_while(char::is_ascii_digit).collect();
+        let code: String = rest.split("result=").nth(1).unwrap_or("").chars().take_while(char::is_ascii_digit).collect();
+        if !id.is_empty() {
+            let code = if code.is_empty() { String::new() } else { format!(" (code Steam {code})") };
+            return Some(format!(
+                "Steam n'a pas pu télécharger l'item Workshop {id}{code}. Le serveur refuse de démarrer tant qu'un item de WorkshopItems n'est pas téléchargé : vérifie que Steam est lancé et connecté et que l'item existe toujours, ou désactive-le (onglet Problèmes) puis réessaie."
+            ));
+        }
+    }
+    if text.contains("OutOfMemoryError") || text.contains("Could not reserve enough space") || text.contains("Invalid maximum heap size") || text.contains("insufficient memory") {
+        return Some("Mémoire insuffisante : diminue la mémoire du serveur (ou libère de la RAM) puis réessaie.".into());
+    }
+    if text.contains("Address already in use") || text.contains("BindException") {
+        return Some("Un port du serveur est déjà utilisé par un autre programme.".into());
+    }
+    if text.contains("Unsupported class file major version") || text.contains("UnsupportedClassVersionError") {
+        return Some("La version de Java de l'installation ne correspond pas au serveur : valide ou réinstalle les fichiers du serveur.".into());
+    }
+    None
+}
+
 // ---------------------------------------------------------------- état d'un lancement
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -381,6 +406,8 @@ pub(crate) struct Run {
     ended_at: Option<u64>,
     exit_code: Option<i32>,
     reason: Option<String>,
+    /// Cause probable d'un échec, déduite des messages du serveur (la première reconnue est gardée).
+    hint: Option<String>,
     logs: VecDeque<LogLine>,
     next_seq: u64,
     emitted_seq: u64,
@@ -414,6 +441,9 @@ impl Run {
 
     /// Réagit aux marqueurs connus : démarrage terminé, invites du mot de passe administrateur.
     fn observe(&mut self, text: &str) {
+        if self.hint.is_none() {
+            self.hint = diagnose_line(text);
+        }
         if self.state == RunState::Starting && text.contains(MARKER_STARTED) {
             self.set_state(RunState::Running);
         }
@@ -462,6 +492,7 @@ impl Run {
         self.password = None;
         self.prompt = Prompt::None;
         let described = code.map(|c| format!("code {c}")).unwrap_or_else(|| "sans code de sortie".into());
+        let cause = self.hint.as_ref().map(|h| format!(" Cause probable : {h}")).unwrap_or_default();
         if self.state == RunState::Stopped || self.state == RunState::Failed {
             return;
         }
@@ -469,13 +500,19 @@ impl Run {
             self.set_state(RunState::Stopped);
             self.push_line("app", format!("Le serveur s'est arrêté ({described})."));
         } else if was_running {
-            self.reason = Some(format!("Le serveur s'est arrêté de façon inattendue ({described})."));
+            let message = format!("Le serveur s'est arrêté de façon inattendue ({described}).{cause}");
+            self.reason = Some(message.clone());
             self.set_state(RunState::Failed);
-            self.push_line("app", format!("Le serveur s'est arrêté de façon inattendue ({described})."));
+            self.push_line("app", message);
         } else {
-            self.reason = Some(format!("Le serveur s'est arrêté avant d'être prêt ({described}). Regarde les derniers messages du journal."));
+            let message = if cause.is_empty() {
+                format!("Le serveur s'est arrêté avant d'être prêt ({described}). Aucune cause connue n'a été reconnue : lis les derniers messages du journal, juste en dessous.")
+            } else {
+                format!("Le serveur s'est arrêté avant d'être prêt ({described}).{cause}")
+            };
+            self.reason = Some(message.clone());
             self.set_state(RunState::Failed);
-            self.push_line("app", format!("Le serveur s'est arrêté avant d'être prêt ({described})."));
+            self.push_line("app", message);
         }
         self.state_dirty = true;
     }
@@ -639,6 +676,7 @@ impl ServerRuns {
             ended_at: None,
             exit_code: None,
             reason: None,
+            hint: None,
             logs: VecDeque::new(),
             next_seq: 0,
             emitted_seq: 0,
@@ -883,7 +921,7 @@ mod tests {
         Run {
             id: 1, profile: "alpha".into(), mode: RunMode::Trial, memory_mb: 2048, data_dir: None, pid: None,
             state: RunState::Starting, started_at: 0, ended_at: None, exit_code: None, reason: None,
-            logs: VecDeque::new(), next_seq: 0, emitted_seq: 0, state_dirty: false, stdin: None,
+            hint: None, logs: VecDeque::new(), next_seq: 0, emitted_seq: 0, state_dirty: false, stdin: None,
             prompt: Prompt::None, password: None, password_done: false, trial_password: None,
         }
     }
@@ -911,6 +949,29 @@ mod tests {
         let mut early_zero = sample_run();
         early_zero.finished(Some(0));
         assert_eq!(early_zero.state, RunState::Failed, "une sortie avant le démarrage complet est un échec");
+    }
+
+    #[test]
+    fn failures_get_a_probable_cause_from_the_server_messages() {
+        let hint = diagnose_line("LOG  : General      f:0 st:1> Workshop: onItemNotDownloaded itemID=3478633453 result=2").unwrap();
+        assert!(hint.contains("3478633453") && hint.contains("code Steam 2"));
+        assert!(diagnose_line("java.lang.OutOfMemoryError: Java heap space").unwrap().contains("Mémoire"));
+        assert!(diagnose_line("Error occurred during initialization of VM\nCould not reserve enough space for object heap").is_some());
+        assert!(diagnose_line("java.net.BindException: Address already in use").unwrap().contains("port"));
+        assert!(diagnose_line("LOG  : General > un message ordinaire").is_none());
+
+        let mut run = sample_run();
+        run.observe("Workshop: onItemNotDownloaded itemID=42 result=2");
+        run.observe("Workshop: onItemNotDownloaded itemID=43 result=2");
+        run.finished(Some(1));
+        let reason = run.reason.clone().unwrap();
+        assert!(reason.contains("avant d'être prêt") && reason.contains("Cause probable") && reason.contains("item Workshop 42"), "{reason}");
+        assert!(!reason.contains("43"), "la première cause est gardée");
+        assert!(run.logs.back().unwrap().text.contains("Cause probable"), "la cause est aussi dans le journal");
+
+        let mut unknown = sample_run();
+        unknown.finished(Some(1));
+        assert!(unknown.reason.unwrap().contains("Aucune cause connue"));
     }
 
     fn collect_updates() -> (Emitter, mpsc::Receiver<Value>) {
