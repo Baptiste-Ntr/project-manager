@@ -250,6 +250,7 @@ details.raw table{border-collapse:collapse;margin-top:6px;width:100%} details.ra
 .rail-item svg{flex:none}
 .rail-dot{position:absolute;top:6px;right:16px;width:9px;height:9px;border-radius:50%;background:var(--st-on);border:2px solid var(--s0)}
 .rail-dot.warn{background:var(--st-starting)}
+.rail-item[data-draft]::after{content:"";position:absolute;top:6px;left:16px;width:9px;height:9px;border-radius:50%;background:var(--info);border:2px solid var(--s0)}
 .rail .spacer{flex:1}
 .n-badge{margin-left:var(--sp-1);padding:0 6px;border-radius:8px;background:var(--s4);font-size:var(--fs-1)} .n-badge:empty{display:none}
 .n-badge.warn{background:var(--warn-bg);color:var(--warn)} .n-badge.bad{background:var(--bad-bg);color:var(--bad)}
@@ -879,6 +880,18 @@ async function go(dest){
   await setMode(r.mode);
 }
 
+// ---------------------------------------------------------------- brouillons par cible
+// Un seul brouillon par fichier cible (« mode:profil »). Quitter une cible (page, partie, serveur) le met de côté ; y revenir le restitue,
+// à condition que le fichier n'ait pas changé entre-temps (base identique), sinon il est abandonné avec un message.
+const drafts = new Map();
+let sKey = "";
+function stashDraft(){
+  if(!S || !sKey || mode === "servers") return;   // en mode « servers », S n'est plus la cible affichée : le brouillon est déjà de côté
+  if(dirty()) drafts.set(sKey, {order:[...order], keep:[...keep], maps:[...maps], base:saved, history, future});
+  else drafts.delete(sKey);
+}
+const draftKeys = () => new Set([...drafts.keys(), ...(S && sKey && mode !== "servers" && dirty() ? [sKey] : [])]);
+
 // ---------------------------------------------------------------- historique (annuler / rétablir)
 function mutate(fn){
   const focus = captureMutationFocus(document);
@@ -904,11 +917,19 @@ async function load(profile, rescan){
   const enabled = new Set(order);
   keep = new Set(S.workshop.filter(w => { const it = itemById(w); return it && !it.mods.some(m => enabled.has(m.id)); }));
   saved = snapshot(); history = []; future = [];
+  sKey = mode + ":" + S.profile;
+  const draft = drafts.get(sKey); drafts.delete(sKey);
+  let draftDropped = false;
+  if(draft){
+    if(draft.base === saved){ order = [...draft.order]; keep = new Set(draft.keep); maps = [...draft.maps]; history = draft.history; future = draft.future; }
+    else draftDropped = true;
+  }
   // mémorise les cibles de ce mode pour le sélecteur « Mods de … » (l'autre mode n'est pas chargé)
   try{ localStorage["pzmmCtx_"+mode] = JSON.stringify({profiles:S.profiles, labels:S.profileLabels||{}}); }catch{}
   renderCtx();
   $("#mapsHint").innerHTML = isSolo() ? "Section <code>maps</code> du fichier de mods. Laisse vide si tu ne sais pas : le jeu choisit la map à la création de la partie." : "Ligne <code>Map=</code> du serveur. Les maps de mods doivent être <b>avant</b> la map de base (Muldraugh, KY).";
   render();
+  if(draftDropped) showSaveNotice("Tes changements en attente sur cette liste ont été abandonnés : le fichier a changé depuis.", "warn");
   if(mode === "server" && !isFtp()) loadServerInstall(S.profile);
   loadSteam(rescan);
 }
@@ -1175,7 +1196,16 @@ function summarizeChanges(savedSnap, curOrder, curKeep, curMaps){
 }
 // barre fixe « Appliquer (N) » : état du brouillon de la cible affichée, message d'écriture refusée ou en cours
 let barMsg = null, saveBlocked = null;
+function updateDraftMarks(){
+  const keys = [...draftKeys()];
+  for(const m of ["solo", "server"]){
+    const el = document.querySelector(`#rail [data-act="nav-${m}"]`), has = keys.some(k => k.startsWith(m + ":"));
+    el.toggleAttribute("data-draft", has);
+    if(has) el.setAttribute("aria-description", "Changements en attente"); else el.removeAttribute("aria-description");
+  }
+}
 function renderApplyBar(){
+  updateDraftMarks();
   const bar = $("#savebar");
   bar.hidden = !S || mode === "servers";
   if(bar.hidden) return;
@@ -1468,6 +1498,7 @@ async function doSave(preview=false){
     const saveBody = {...body};
     if(ftpTarget) saveBody.confirmRemoteServerStopped = true;
     const r = await api("/api/save", saveBody);
+    drafts.delete(targetMode + ":" + targetProfile);
     if(r.upload && !r.upload.ok) await ftpFailed(r.upload.error, targetProfile.slice(4));
     else toast((r.upload ? "Appliqué et envoyé sur le serveur ✓" : "Appliqué ✓") + "  Version précédente : " + r.backup.split("\\").pop());
     if(stillOnTarget()){
@@ -1712,10 +1743,7 @@ $("#ctxMenu").onclick = async e => {
   if(m === "__ftp") return go("join");
   if(m === "__dir") return changeServerDir();
   if(m === mode && p === S.profile) return;
-  if(m === mode){
-    if(dirty() && !await dialog("Changer de liste ?","Les modifications non enregistrées seront perdues.",[["Annuler",null],["Continuer",true,true]])) return;
-    return load(p);
-  }
+  if(m === mode){ stashDraft(); return load(p); }
   await setMode(m, p);
 };
 $("#fixAll").onclick = () => { mutate(fixAll); toast("Corrigé (pense à enregistrer)"); };
@@ -1743,7 +1771,7 @@ document.addEventListener("keydown", e => {
 const appWin = window.__TAURI__.window.getCurrentWindow();
 appWin.onCloseRequested(async e => {
   const server = await activeServerRun();
-  const unsaved = !!S && mode !== "servers" && dirty();
+  const pending = draftKeys().size, unsaved = pending > 0;
   if(!server && !unsaved) return;
   e.preventDefault();
   // le serveur lancé par l'application n'est jamais arrêté de force : on le dit, et l'utilisateur choisit
@@ -1752,9 +1780,11 @@ appWin.onCloseRequested(async e => {
        <p>Si tu quittes, <b>il n'est pas arrêté</b> : il continue de tourner, mais l'application ne pourra plus afficher ses journaux ni lui envoyer de commande. Ne le coupe pas de force (risque de perte de progression) : l'arrêt propre depuis l'application n'est pas encore disponible.</p>`,
       [["Rester dans l'application", null, true], ["Quitter, serveur laissé en marche", "quit"]]) !== "quit") return;
   if(!unsaved){ appWin.destroy(); return; }
-  const r = await dialog("Quitter sans enregistrer ?", "Des modifications ne sont pas enregistrées.", [["Rester", null], ["Enregistrer", "save", true], ["Quitter sans enregistrer", "quit"]]);
+  const here = !!S && mode !== "servers" && dirty();
+  const r = await dialog("Quitter sans appliquer ?", pending > 1 ? `Des changements ne sont pas appliqués sur ${pending} listes de mods.` : "Des changements ne sont pas appliqués.",
+    [["Rester", null], ...(here ? [["Appliquer", "save", true]] : []), ["Quitter sans appliquer", "quit"]]);
   if(r === "quit") appWin.destroy();
-  else if(r === "save"){ await doSave().catch(err => toast(err.message)); if(!dirty()) appWin.destroy(); }
+  else if(r === "save"){ await doSave().catch(err => toast(err.message)); if(!draftKeys().size) appWin.destroy(); }
 });
 // Réglages : dialogue minimal (mise à jour, aide, dossier des serveurs). Pas de page lourde à ce stade.
 async function openSettings(){
@@ -1783,12 +1813,16 @@ async function openSettings(){
   await p;
 }
 async function changeServerDir(){
-  if(S && mode !== "servers" && dirty() && !await dialog("Changer de dossier ?","Les modifications non enregistrées seront perdues.",[["Annuler",null],["Continuer",true,true]])) return;
+  if([...draftKeys()].some(k => k.startsWith("server:")) && !await dialog("Changer de dossier ?","Les changements en attente sur tes serveurs seront perdus.",[["Annuler",null],["Continuer",true,true]])) return;
   return chooseServerDir();
 }
 async function chooseServerDir(){
   const p = await invoke("choose_server_dir");
-  if(p){ toast("Dossier serveur : " + p); await boot(); }
+  if(p){
+    stashDraft();
+    for(const k of [...drafts.keys()]) if(k.startsWith("server:")) drafts.delete(k);   // les .ini ne sont plus les mêmes
+    toast("Dossier serveur : " + p); await boot();
+  }
 }
 // premier lancement (aucun mode mémorisé) : serveur local détecté → « server », sinon jeu/mods détectés → « solo », sinon null (écran d'accueil)
 async function detectStartMode(){
@@ -2405,11 +2439,11 @@ window.__TAURI__.event.listen("steamcmd-disk", e => { if(scRun && Number.isFinit
 // ================================================================ modes
 async function setMode(m, profile){
   if(m === mode && m !== "servers" && !profile) return;
-  if(S && mode !== "servers" && dirty() && !await dialog(m === "servers" ? "Quitter sans enregistrer ?" : "Changer de liste ?","Les modifications non enregistrées seront perdues.",[["Annuler",null],["Continuer",true,true]])) return;
-  if(S){ saved = snapshot(); history = []; future = []; }
+  stashDraft();   // le brouillon de la cible quittée est gardé, rien n'est perdu
   detailWid = null;
   mode = localStorage.pzmmMode = m;
   S = mode === "servers" ? S : null;
+  renderApplyBar();
   resetServerInstall();
   await boot(profile);
 }
