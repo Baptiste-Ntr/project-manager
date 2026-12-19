@@ -43,23 +43,28 @@ Résultat : `C:\pzt\release\bundle\nsis\Project Manager_<version>_x64-setup.exe`
 
 Pour développer : `npx tauri dev`.
 
+## Contribuer
+Les issues sont sur [GitHub Issues](https://github.com/Baptiste-Ntr/project-manager/issues). Une branche et une PR par issue (`Closes #N`), fusion en squash, titre de PR au format Conventional Commits. `main` est protégé (PR + CI verte). Les règles complètes, pour humains et agents, sont dans [`AGENTS.md`](AGENTS.md).
+
 ## CI / Releases (GitHub Actions)
-- `.github/workflows/ci.yml` : à chaque push sur `main` et chaque pull request, clippy + `cargo test --lib` sous Windows.
-- `.github/workflows/release.yml` : quand un tag `vX.Y.Z` est poussé, compile l'app, signe la mise à jour et publie une Release dans le dépôt **public** [project-manager-releases](https://github.com/Baptiste-Ntr/project-manager-releases) (installateur NSIS, `.sig`, `latest.json`, exe portable). Le code reste dans ce dépôt privé. Le build échoue si le tag ne correspond pas à la version de `tauri.conf.json`.
-- Secrets du dépôt : `RELEASES_TOKEN` (token GitHub, « Contents: read and write » sur project-manager-releases) et `TAURI_SIGNING_PRIVATE_KEY` (contenu de la clé privée).
+- `.github/workflows/ci.yml` (job `ci`) : à chaque push sur `main` et chaque pull request, clippy, `cargo test --lib` et `npm run test:ui` sous Windows. C'est le check exigé pour fusionner.
+- `.github/workflows/release.yml` : à chaque tag `vX.Y.Z`, compile l'app, signe la mise à jour, crée la Release **en brouillon** dans ce dépôt, y joint l'installateur NSIS, `.sig`, `latest.json`, l'exe portable et `SHA256SUMS.txt`, contrôle le tout, puis la publie. Rien n'est public tant que les contrôles n'ont pas passé. Les notes de version viennent des PR fusionnées (catégories : `.github/release.yml`).
+- Lancé à la main (Actions > Release > Run workflow), il fait une répétition : compile et signe, sans rien publier. À faire après toute modification du workflow ou de la clé.
+- Un seul secret du dépôt : `TAURI_SIGNING_PRIVATE_KEY` (contenu du fichier de la clé privée : `gh secret set TAURI_SIGNING_PRIVATE_KEY < "$HOME\.tauri\project-manager.key"`). Pas d'autre dépôt, pas de token.
+
+### Publier une version
+```powershell
+.\scripts\release.ps1 1.4.0         # branche release/v1.4.0, version mise à jour, PR ouverte
+# ... CI verte, fusionner la PR (squash) sur GitHub, puis :
+.\scripts\release.ps1 1.4.0 -Tag     # tag v1.4.0 sur main -> le workflow Release publie
+gh run watch
+```
+La version vit dans `src-tauri/Cargo.toml` (source de vérité, `tauri.conf.json` n'en a pas) et `package.json`. Le workflow échoue si le tag ne correspond pas. Si un tag a échoué : `gh release delete vX.Y.Z --cleanup-tag`, corriger, retaguer.
 
 ### Mise à jour automatique
-Au lancement, la version **installée** lit `latest.json` de la dernière Release publique, télécharge la nouvelle version en arrière-plan et l'installe (petite fenêtre de progression, puis redémarrage). S'il y a des modifications non enregistrées, elle demande d'abord. L'exe portable et `npx tauri dev` ne se mettent pas à jour. Code : `fetch_update` / `update_install` dans `lib.rs`, `onUpdateReady` dans `ui/index.html`.
+Au lancement, la version **installée** lit `latest.json` de la dernière Release de ce dépôt, télécharge la nouvelle version en arrière-plan et l'installe (petite fenêtre de progression, puis redémarrage). S'il y a des modifications non enregistrées, elle demande d'abord. L'exe portable et `npx tauri dev` ne se mettent pas à jour. Code : `fetch_update` / `update_install` dans `lib.rs`, `onUpdateReady` dans `ui/index.html`.
 
-Clé de signature : `C:\Users\Baptiste\.tauri\project-manager.key` (privée, hors du dépôt), clé publique dans `tauri.conf.json` > `plugins.updater.pubkey`. **Sauvegarde la clé privée** (gestionnaire de mots de passe) : sans elle, les apps installées refuseront toute nouvelle mise à jour.
-
-Publier une version (arbre git propre requis) :
-
-```powershell
-.\scripts\release.ps1 1.3.0
-```
-
-Le script met la version dans `package.json`, `tauri.conf.json` et `Cargo.toml` (et les lockfiles), commite, crée le tag `v1.3.0` et pousse. Suivi : `gh run watch`.
+Clé de signature : fichier `project-manager.key` dans `~/.tauri/` (privée, hors du dépôt), clé publique dans `tauri.conf.json` > `plugins.updater.pubkey`. **Sauvegarde la clé privée** (gestionnaire de mots de passe) : sans elle, ou si elle change, les apps installées refuseront toute nouvelle mise à jour et il faudra les réinstaller à la main.
 
 ## Diagnostic
 Avec une version debug (qui a une console) :
@@ -68,7 +73,7 @@ Avec une version debug (qui a une console) :
 - `project-manager.exe --query 1.2.3.4:16261` : interroge un serveur et affiche la réponse brute.
 - `project-manager.exe --last-connection` : dernière tentative de connexion lue dans les journaux du jeu (mods, items, diagnostic, heure).
 
-Tests : `cargo test --lib` (le test FTP réel est ignoré par défaut : `cargo test -- --ignored` avec un serveur FTP local sur 2121 et FTPS sur 2990, utilisateur `pz`).
+Tests : `cargo test --lib` et `npm run test:ui` (le test FTP réel est ignoré par défaut : `cargo test -- --ignored` avec un serveur FTP local sur 2121 et FTPS sur 2990, utilisateur `pz`).
 
 ## Données
 Presets, cache Steam, réglages, serveurs (`servers.json`) et copies locales des .ini distants (`remote\`) : `%APPDATA%\fr.pzmodmanager.app`.
@@ -76,3 +81,6 @@ Sauvegardes des .ini : `Zomboid\Server\pzmm_backups` (pour un serveur FTP, la ve
 
 ## Distribution
 L'exe n'est pas signé : Windows SmartScreen affiche « Windows a protégé votre ordinateur » au premier lancement (Informations complémentaires → Exécuter quand même). Seul un certificat de signature de code supprime ce message.
+
+## Licence
+MIT : voir [`LICENSE`](LICENSE).
