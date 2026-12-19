@@ -77,6 +77,9 @@ main{display:grid;grid-template-columns:1fr 400px;min-height:0}
 .modrow:first-of-type{border-top:0}
 .modrow .nm{flex:1;min-width:0;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .modrow .nm code{color:var(--muted);font-size:11px}
+.mod-state{flex:none;padding:1px 5px;border-radius:4px;background:var(--panel3);font-size:10px;font-weight:600;white-space:nowrap}
+.mod-state.active{color:var(--accent)} .mod-state.inactive{color:var(--muted)} .mod-state.missing{color:var(--bad)}
+.mod-pending{flex:none;padding:1px 5px;border:1px solid #315242;border-radius:4px;color:var(--new);font-size:10px;white-space:nowrap}
 .warnline{font-size:12px;color:var(--warn)} .warnline.bad{color:var(--bad)}
 .foot{display:flex;gap:6px;padding:8px 12px;border-top:1px solid var(--line);align-items:center}
 .foot .keep{margin-left:auto;font-size:12px;color:var(--muted);display:flex;align-items:center;gap:4px;cursor:pointer}
@@ -306,7 +309,7 @@ aside.detail #p-detail{display:flex}
 .dstats small{font-size:11.5px;color:var(--muted)} .dstats b{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dmod{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:9px;background:var(--bg);border:1px solid #2a2f27}
 .dmod .hd{display:flex;align-items:center;gap:10px}
-.dmod .hd span{flex:1;min-width:0;display:flex;flex-direction:column} .dmod .hd b{font-size:13.5px} .dmod .hd code{font:11.5px Consolas,monospace;color:#8b8f80}
+.dmod .hd span:not(.mod-state):not(.mod-pending){flex:1;min-width:0;display:flex;flex-direction:column} .dmod .hd b{font-size:13.5px} .dmod .hd code{font:11.5px Consolas,monospace;color:#8b8f80}
 .dline{font-size:12.5px;color:var(--muted);display:flex;gap:7px} .dline i{font-style:normal;font-weight:700;width:12px;flex:none}
 .dline.ok i{color:var(--accent)} .dline.bad i{color:var(--bad)} .dline.warn i{color:var(--warn)}
 .dmod .desc{margin-top:2px;max-height:180px}
@@ -490,7 +493,21 @@ function getModState(id, currentIds, savedIds, installedIds){
     pending: currentIds.has(id) !== savedIds.has(id),
   };
 }
-
+function renderModState(state){
+  return `<span class="mod-state ${state.active?"active":"inactive"}">${state.active?"Actif":"Inactif"}</span>${state.pending?`<span class="mod-pending">En attente</span>`:""}`;
+}
+function renderMissingModState(state){
+  return state.missing ? `<span class="mod-state missing">Manquant</span>${state.pending?`<span class="mod-pending">En attente</span>`:""}` : "";
+}
+function describeModState(state){
+  return `${state.active?"Actif":"Inactif"}${state.pending?", en attente d'application":""}`;
+}
+function parseSavedModIds(snapshot){
+  try{
+    const ids = JSON.parse(snapshot)?.[0];
+    return new Set(Array.isArray(ids) ? ids : []);
+  }catch{ return new Set(); }
+}
 // ---------------------------------------------------------------- historique (annuler / rétablir)
 function mutate(fn){
   const before = snapshot();
@@ -630,7 +647,11 @@ function render(){
   const issues = analyse();
   const byMod = {}, byWid = {};
   for(const is of issues){ if(is.mod) (byMod[is.mod] ||= []).push(is); if(is.wid) (byWid[is.wid] ||= []).push(is); }
-  const enabled = new Set(order);
+  const currentIds = new Set(order);
+  const savedIds = savedModIds();
+  const installedIds = new Set(Object.keys(modIndex));
+  const stateForMod = id => getModState(id, currentIds, savedIds, installedIds);
+  const enabled = currentIds;
   const q = $("#search").value.trim().toLowerCase();
   const now = Date.now()/1000;
   const since = S.lastSave || now - 7*DAY;
@@ -664,7 +685,7 @@ function render(){
   list.sort(cmp);
 
   $("#grid").className = view==="list" ? "list" : "";
-  $("#grid").innerHTML = list.length ? list.map(r => card(r, byMod, byWid)).join("") : `<div class="empty">Aucun mod ne correspond.</div>`;
+  $("#grid").innerHTML = list.length ? list.map(r => card(r, byMod, byWid, stateForMod)).join("") : `<div class="empty">Aucun mod ne correspond.</div>`;
 
   // actions groupées
   const narrowed = (filter!=="all" || cat || q) && list.length;
@@ -680,8 +701,8 @@ function render(){
   const total = activeItems.reduce((s,r)=>s + (steam[r.it.wid]?.size || r.it.size || 0), 0);
   $("#stats").innerHTML = `<b>${order.length}</b> mods · <b>${activeItems.length}</b> items · <b title="Taille totale que les joueurs doivent télécharger">${fmtSize(total)}</b>`;
 
-  renderOrder(byMod);
-  renderIssues(issues);
+  renderOrder(byMod, stateForMod);
+  renderIssues(issues, stateForMod);
   renderMaps();
   scheduleConflicts();
 
@@ -691,7 +712,7 @@ function render(){
   $("#nMaps").textContent = maps.length;
 
   renderBanner(issues);
-  renderDetail();
+  renderDetail(stateForMod);
 
   const d = dirty();
   const nChg = d ? changeCount() : 0;
@@ -702,8 +723,11 @@ function render(){
   $("#status").className = "status" + (d ? " dirty" : "");
 }
 
-function card({it, on, prob, st, recent, map}, byMod, byWid){
-  const enabled = new Set(order);
+function savedModIds(){
+  return parseSavedModIds(saved);
+}
+
+function card({it, on, prob, st, recent, map}, byMod, byWid, stateForMod){
   const sd = steam[it.wid] || {};
   const local = it.mods.find(m=>m.poster)?.poster;
   const img = sd.preview || local;
@@ -729,7 +753,10 @@ function card({it, on, prob, st, recent, map}, byMod, byWid){
         <div class="byline">${esc([m0.author, sd.updated ? "mis à jour " + ago(sd.updated) : ""].filter(Boolean).join(", "))}</div>
         <div class="meta listflag"><span>#${it.wid}</span>${m0.author?`<span>${esc(m0.author)}</span>`:""}${sd.updated?`<span title="${esc(fmtDate(sd.updated))}">MAJ ${ago(sd.updated)}</span>`:""}</div>
       </div>
-      <div class="modrows">${it.mods.length ? it.mods.slice(0, view==="list" ? 99 : 3).map(m => `<label class="modrow"><input type="checkbox" class="sw" data-mod="${esc(m.id)}" ${enabled.has(m.id)?"checked":""}><span class="nm" title="${esc(m.name)} (${esc(m.id)})">${it.mods.length>1?esc(m.name)+" ":""}<code>${esc(m.id)}</code></span></label>`).join("")
+      <div class="modrows">${it.mods.length ? it.mods.slice(0, view==="list" ? 99 : 3).map(m => {
+        const state = stateForMod(m.id);
+        return `<label class="modrow"><input type="checkbox" class="sw" data-mod="${esc(m.id)}" ${state.active?"checked":""} aria-label="${esc(m.name)} : ${describeModState(state)}"><span class="nm" title="${esc(m.name)} (${esc(m.id)})">${it.mods.length>1?esc(m.name)+" ":""}<code>${esc(m.id)}</code></span>${renderModState(state)}</label>`;
+      }).join("")
         + (view!=="list" && it.mods.length > 3 ? `<button class="more" data-act="info" data-wid="${it.wid}">+ ${it.mods.length-3} autre${it.mods.length>4?"s":""} mod${it.mods.length>4?"s":""} dans cet item</button>` : "")
         : `<div class="warnline">Aucun mod.info (contenu sans mod)</div>`}</div>
       ${warns.slice(0,2).map(w=>`<div class="warnline ${w.sev==="bad"?"bad":""}">⚠ ${w.text.replace(/<[^>]+>/g,"")}</div>`).join("")}
@@ -764,6 +791,7 @@ function issueBtn(is, cls=""){
     is.kind==="depmissing" ? `<a class="btn small ${cls}" href="https://steamcommunity.com/workshop/browse/?appid=108600&searchtext=${encodeURIComponent(is.dep)}">Chercher sur le Workshop</a>` :
     is.kind==="mapmissing" || is.kind==="maporder" ? `<button class="btn small ${cls}" data-act="fixmaps">Corriger les maps</button>` :
     is.kind==="removed" ? `<button class="btn small ${cls}" data-act="rmwid" data-wid="${is.wid}">Le désactiver</button>` :
+    is.kind==="notinstalled" ? `<button class="btn small ${cls}" data-act="disable" data-id="${esc(is.mod)}" aria-label="Désactiver le mod manquant ${esc(is.mod)}">Le désactiver</button>` :
     `<button class="btn small ${cls}" data-act="disable" data-id="${esc(is.mod)}">Le désactiver</button>`;
 }
 function renderBanner(issues){
@@ -778,14 +806,14 @@ function renderBanner(issues){
 }
 
 // fiche d'un item, dans le panneau de droite
-function renderDetail(){
+function renderDetail(stateForMod){
   const aside = document.querySelector("aside");
   const it = detailWid && S && itemById(detailWid);
   aside.classList.toggle("detail", !!it);
   if(!it){ $("#p-detail").innerHTML = ""; return; }
-  const wid = it.wid, sd = steam[wid] || {}, enabled = new Set(order);
+  const wid = it.wid, sd = steam[wid] || {};
   const local = it.mods.find(m=>m.poster)?.poster, img = sd.preview || local;
-  const st = it.mods.filter(m=>enabled.has(m.id)).length;
+  const st = it.mods.filter(m=>stateForMod(m.id).active).length;
   $("#p-detail").innerHTML = `
     <div class="dtop"><button class="btn ghost" data-act="closedetail"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Retour</button></div>
     <div class="dimg" ${img?`style="--img:url('${esc(local||img)}')"`:""}>${img?`<img src="${esc(img)}" alt="">`:""}</div>
@@ -793,11 +821,12 @@ function renderDetail(){
       <div><h2>${esc(title(it))}</h2><div class="byline">${esc([it.mods[0]?.author ? "par " + it.mods[0].author : "", sd.updated ? "mis à jour " + ago(sd.updated) : ""].filter(Boolean).join(", "))}</div></div>
       <div class="dstats"><div><small>Taille</small><b>${fmtSize(sd.size || it.size) || "?"}</b></div><div><small>Abonnés</small><b>${sd.subs ? fmtNum(sd.subs) : "?"}</b></div><div><small>Actifs</small><b>${st} sur ${it.mods.length}</b></div></div>
       ${it.mods.map(m => {
-        const req = m.require.map(r => enabled.has(r) ? `<div class="dline ok"><i>✓</i>A besoin de ${esc(name(r))}, activé</div>` : modIndex[r] ? `<div class="dline warn"><i>!</i>A besoin de ${esc(name(r))}, désactivé</div>` : `<div class="dline bad"><i>✕</i>A besoin de ${esc(r)}, pas installé</div>`).join("");
+        const state = stateForMod(m.id);
+        const req = m.require.map(r => stateForMod(r).active ? `<div class="dline ok"><i>✓</i>A besoin de ${esc(name(r))}, activé</div>` : modIndex[r] ? `<div class="dline warn"><i>!</i>A besoin de ${esc(name(r))}, désactivé</div>` : `<div class="dline bad"><i>✕</i>A besoin de ${esc(r)}, pas installé</div>`).join("");
         const deps = dependents(m.id);
         const compat = {ok:["ok","✓",`Compatible avec ta version (${esc(S.gameVersion||"?")})`], tooNew:["bad","✕",`Demande une version du jeu plus récente que la tienne (${esc(S.gameVersion||"?")})`], legacy:["warn","!","Fait pour l'ancienne version (Build 41)"]}[m.compat];
         return `<div class="dmod">
-          <div class="hd"><input type="checkbox" class="sw" data-mod="${esc(m.id)}" ${enabled.has(m.id)?"checked":""} aria-label="${esc(m.name)} activé"><span><b>${esc(m.name)}</b><code>${esc(m.id)}</code></span></div>
+          <div class="hd"><input type="checkbox" class="sw" data-mod="${esc(m.id)}" ${state.active?"checked":""} aria-label="${esc(m.name)} : ${describeModState(state)}"><span><b>${esc(m.name)}</b><code>${esc(m.id)}</code></span>${renderModState(state)}</div>
           ${req}${compat?`<div class="dline ${compat[0]}"><i>${compat[1]}</i>${compat[2]}</div>`:""}
           ${deps.length?`<div class="dline"><i>·</i>Utilisé par ${deps.map(d=>esc(name(d))).join(", ")}</div>`:""}
           ${m.maps.length?`<div class="dline"><i>·</i>Ajoute la map ${m.maps.map(esc).join(", ")}</div>`:""}
@@ -809,22 +838,26 @@ function renderDetail(){
     </div>`;
 }
 
-function renderOrder(byMod){
+function renderOrder(byMod, stateForMod){
   const f = $("#orderFilter").value.trim().toLowerCase();
   $("#order").innerHTML = order.map((id,i) => {
     const p = byMod[id];
+    const state = stateForMod(id);
     const hide = f && !(name(id)+" "+id).toLowerCase().includes(f);
-    return `<li draggable="true" data-id="${esc(id)}" class="${hide?"dim":""}" title="${esc(id)}"><span class="grip" aria-hidden="true"></span><span class="num">${i+1}</span>${p?`<span class="flag ${p.some(x=>x.sev==="bad")?"bad":""}" title="${esc(p.map(x=>x.text.replace(/<[^>]+>/g,"")).join("\n"))}"></span>`:""}<span class="nm" data-act="goto" data-id="${esc(id)}">${esc(name(id))}</span>
-      <span class="acts"><button data-act="top" data-id="${esc(id)}" title="Tout en haut">⤒</button><button data-act="up" data-id="${esc(id)}" title="Monter">↑</button><button data-act="down" data-id="${esc(id)}" title="Descendre">↓</button><button data-act="bottom" data-id="${esc(id)}" title="Tout en bas">⤓</button><button data-act="disable" data-id="${esc(id)}" title="Désactiver">✕</button></span></li>`;
+    return `<li draggable="true" data-id="${esc(id)}" class="${hide?"dim":""}" title="${esc(id)}"><span class="grip" aria-hidden="true"></span><span class="num">${i+1}</span>${p?`<span class="flag ${p.some(x=>x.sev==="bad")?"bad":""}" title="${esc(p.map(x=>x.text.replace(/<[^>]+>/g,"")).join("\n"))}"></span>`:""}<span class="nm" data-act="goto" data-id="${esc(id)}">${esc(name(id))}</span>${renderMissingModState(state)}
+      <span class="acts"><button data-act="top" data-id="${esc(id)}" title="Tout en haut">⤒</button><button data-act="up" data-id="${esc(id)}" title="Monter">↑</button><button data-act="down" data-id="${esc(id)}" title="Descendre">↓</button><button data-act="bottom" data-id="${esc(id)}" title="Tout en bas">⤓</button><button data-act="disable" data-id="${esc(id)}" title="Désactiver ${esc(id)}" aria-label="Désactiver ${esc(id)}">✕</button></span></li>`;
   }).join("");
 }
 
-function renderIssues(issues){
+function renderIssues(issues, stateForMod){
   if(!issues.length){ $("#issues").innerHTML = `<div class="empty small">✓ Aucun problème détecté.</div>`; return; }
   const groups = {};
   issues.forEach(is => (groups[is.group] ||= []).push(is));
-  $("#issues").innerHTML = Object.entries(groups).map(([g, arr]) => `<div class="group">${esc(g)} (${arr.length})</div>` + arr.map(is => `<div class="issue ${is.sev}"><span class="dot"></span><span class="tx">${is.text}</span>${
-    is.kind==="removed" ? `<button class="btn small" data-act="goto-wid" data-wid="${is.wid}">Voir</button>` : ""}${issueBtn(is)}</div>`).join("")).join("");
+  $("#issues").innerHTML = Object.entries(groups).map(([g, arr]) => `<div class="group">${esc(g)} (${arr.length})</div>` + arr.map(is => {
+    const state = is.mod ? stateForMod(is.mod) : null;
+    return `<div class="issue ${is.sev}"><span class="dot"></span>${state?renderMissingModState(state):""}<span class="tx">${is.text}</span>${
+      is.kind==="removed" ? `<button class="btn small" data-act="goto-wid" data-wid="${is.wid}">Voir</button>` : ""}${issueBtn(is)}</div>`;
+  }).join("")).join("");
 }
 
 function renderMaps(){

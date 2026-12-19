@@ -4,9 +4,16 @@ const path = require("node:path");
 const test = require("node:test");
 
 const html = fs.readFileSync(path.join(__dirname, "..", "ui", "index.html"), "utf8");
-const match = html.match(/function getModState\([\s\S]*?\n\}/);
-assert.ok(match, "ui/index.html must define getModState");
-const getModState = new Function(`${match[0]}; return getModState;`)();
+function extractFunction(name, dependencies = "") {
+  const match = html.match(new RegExp(`function ${name}\\([\\s\\S]*?\\n\\}`));
+  assert.ok(match, `ui/index.html must define ${name}`);
+  return new Function(`${dependencies}\n${match[0]}; return ${name};`)();
+}
+
+const getModState = extractFunction("getModState");
+const renderModState = extractFunction("renderModState");
+const renderMissingModState = extractFunction("renderMissingModState");
+const parseSavedModIds = extractFunction("parseSavedModIds");
 
 const sets = (current, saved, installed) => [
   new Set(current),
@@ -53,3 +60,32 @@ test("removing a missing enabled mod is both missing and pending", () => {
   );
   assert.deepEqual(result, { active: false, missing: true, pending: true });
 });
+
+test("mod state rendering keeps active state visible and adds pending only when changed", () => {
+  assert.equal(
+    renderModState({ active: true, pending: false }),
+    '<span class="mod-state active">Actif</span>',
+  );
+  assert.equal(
+    renderModState({ active: false, pending: true }),
+    '<span class="mod-state inactive">Inactif</span><span class="mod-pending">En attente</span>',
+  );
+});
+
+test("missing mod rendering keeps the missing label and optional pending marker distinct", () => {
+  assert.equal(
+    renderMissingModState({ missing: true, pending: false }),
+    '<span class="mod-state missing">Manquant</span>',
+  );
+  assert.equal(
+    renderMissingModState({ missing: true, pending: true }),
+    '<span class="mod-state missing">Manquant</span><span class="mod-pending">En attente</span>',
+  );
+});
+
+test("saved mod IDs parse from the loaded snapshot and malformed snapshots fall back to empty", () => {
+  assert.deepEqual([...parseSavedModIds(JSON.stringify([["saved-a", "saved-b"]]))], ["saved-a", "saved-b"]);
+  assert.deepEqual([...parseSavedModIds("{bad json")], []);
+  assert.deepEqual([...parseSavedModIds(JSON.stringify([null]))], []);
+});
+
