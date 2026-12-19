@@ -1,3 +1,12 @@
 node_modules/
 src-tauri/target/
 src-tauri/gen/
+
+# worktrees d'agents (un seul emplacement, voir AGENTS.md)
+.worktrees/
+.claude/settings.local.json
+.claude/worktrees/
+CLAUDE.local.md
+
+# docs locales (specs, plans) : non versionnées
+docs/

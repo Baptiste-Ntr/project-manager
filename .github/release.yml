@@ -1,0 +1,14 @@
+# Catégories des notes de version générées automatiquement par GitHub (à partir des PR).
+changelog:
+  exclude:
+    labels: [skip-changelog]
+    authors: [dependabot]
+  categories:
+    - title: Nouveautés
+      labels: [feat]
+    - title: Corrections
+      labels: [fix]
+    - title: Améliorations
+      labels: [improvement]
+    - title: Autres changements
+      labels: ["*"]
