@@ -1,5 +1,7 @@
 # CI : vérifie que le code compile et que les tests passent.
 # Se lance à chaque push sur main et sur chaque pull request.
+# Le job s'appelle « ci » : c'est ce nom que le ruleset de main exige (.github/rulesets/main.json).
+# Pas de filtre `paths:` ici, sinon une PR resterait bloquée sur un check qui ne se déclenche jamais.
 name: CI
 
 on:
@@ -7,34 +9,46 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
 # Si on pousse deux fois de suite, on annule l'ancienne exécution.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  check:
+  ci:
+    name: ci
     runs-on: windows-latest # l'app dépend de winreg / DPAPI : Windows obligatoire
-    defaults:
-      run:
-        working-directory: src-tauri
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: lts/*
 
       - name: Installer Rust stable
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           components: clippy
 
       # Garde en cache les dépendances compilées : ~1-2 min au lieu de ~8 min.
       - name: Cache Rust
-        uses: Swatinem/rust-cache@v2
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: src-tauri
 
-      # Pas de -D warnings : les avertissements s'affichent sans bloquer.
+      # Pas de -D warnings pour l'instant : les avertissements s'affichent sans bloquer.
       - name: Clippy
+        working-directory: src-tauri
         run: cargo clippy --all-targets
 
-      - name: Tests
+      - name: Tests Rust
+        working-directory: src-tauri
         run: cargo test --lib
+
+      - name: Tests de l'interface
+        run: npm run test:ui
