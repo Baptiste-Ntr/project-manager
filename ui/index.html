@@ -339,6 +339,7 @@ header .btn{height:var(--h-lg);padding:0 var(--sp-4)}
 .ctxmenu{display:none;position:absolute;top:44px;left:0;z-index:20;width:380px;max-height:70vh;overflow:auto;padding:8px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);box-shadow:var(--sh-pop)}
 .ctx.open .ctxmenu{display:block}
 .ctxgrp{padding:8px 10px 4px;font-size:var(--fs-1);font-weight:600;color:var(--muted)}
+.mapacts{display:inline-flex;gap:var(--sp-1);flex:none}
 .ctxgrp+.ctxgrp,.ctxitem+.ctxgrp{margin-top:4px;border-top:1px solid var(--line);padding-top:10px}
 .ctxitem{display:flex;align-items:center;gap:10px;width:100%;min-height:50px;padding:4px 10px;border-radius:8px;border:1px solid transparent;background:transparent;text-align:left}
 .ctxitem:hover{background:var(--panel3)}
@@ -576,7 +577,7 @@ aside.detail #p-detail{display:flex}
         <span id="ctxName">…</span>
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
       </button>
-      <div class="ctxmenu" id="ctxMenu" role="menu"></div>
+      <div class="ctxmenu" id="ctxMenu" role="menu" aria-label="Changer de cible"></div>
     </div>
   </div>
   <div class="spacer"></div>
@@ -584,14 +585,14 @@ aside.detail #p-detail{display:flex}
   <button type="button" class="btn play" id="btnPlay" title="Lancer Project Zomboid via Steam"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4v16l14-8z"/></svg>Jouer</button>
 </header>
 <div class="pagebar editonly">
-  <div class="searchwrap"><input id="search" class="field" placeholder="Rechercher un mod, un auteur, un ID…  ( / )" autocomplete="off"></div>
+  <div class="searchwrap"><input id="search" class="field" placeholder="Rechercher un mod, un auteur, un ID…  (Ctrl+F)" aria-label="Rechercher un mod" autocomplete="off"></div>
   <div class="spacer"></div>
   <button class="btn iconbtn" id="undo" title="Annuler la dernière action (Ctrl+Z)" aria-label="Annuler" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
   <button class="btn iconbtn" id="redo" title="Rétablir (Ctrl+Y)" aria-label="Rétablir" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
   <button class="btn" id="revert" title="Revenir à ce qui est enregistré" hidden>Tout annuler</button>
   <div class="drop" id="tools">
     <button class="btn" id="toolsBtn" aria-haspopup="true" aria-expanded="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>Outils de liste<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
-    <div class="dropmenu" role="menu">
+    <div class="dropmenu" role="menu" aria-label="Outils de liste">
       <button id="btnPresets" role="menuitem"><span>Mes listes enregistrées<small>Basculer entre plusieurs listes de mods</small></span></button>
       <button class="editonly" id="btnCollection" role="menuitem"><span>Importer une collection Steam<small>Activer les mods d'une collection</small></span></button>
       <button class="editonly" id="btnBackups" role="menuitem"><span>Versions précédentes<small>Les copies gardées à chaque enregistrement</small></span></button>
@@ -695,7 +696,7 @@ aside.detail #p-detail{display:flex}
 </div>
 <div id="scrim" data-act="drawer-close"></div>
 
-<dialog id="dlg" aria-labelledby="dlgH"><div class="dh" id="dlgH"></div><div class="db" id="dlgB"></div><div class="df" id="dlgF"></div></dialog>
+<dialog id="dlg" aria-labelledby="dlgH" aria-describedby="dlgB"><div class="dh" id="dlgH"></div><div class="db" id="dlgB"></div><div class="df" id="dlgF"></div></dialog>
 <div id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 
 <script>
@@ -1252,10 +1253,16 @@ function renderIssues(issues, stateForMod){
   }).join("")).join("");
 }
 
+// déplace v de `delta` rangs dans arr (copie ; bornes respectées, v absent = inchangé)
+function moveItem(arr, v, delta){
+  const i = arr.indexOf(v), j = i + delta;
+  if(i < 0 || j < 0 || j >= arr.length) return arr.slice();
+  const out = arr.slice(); out.splice(i, 1); out.splice(j, 0, v); return out;
+}
 function renderMaps(){
   $("#maplist").innerHTML = maps.map(m => {
     const o = mapOwner(m);
-    return `<li draggable="true" data-map="${esc(m)}"><span class="nm">${esc(m)}<br><span class="muted" style="font-size:var(--fs-1)">${o ? "fournie par "+esc(o.mod.name) : m===VANILLA_MAP ? "map de base" : "map vanilla ou inconnue"}</span></span><button class="btn small danger" data-act="rmmap" data-map="${esc(m)}">Retirer</button></li>`;
+    return `<li draggable="true" data-map="${esc(m)}"><span class="nm">${esc(m)}<br><span class="muted" style="font-size:var(--fs-1)">${o ? "fournie par "+esc(o.mod.name) : m===VANILLA_MAP ? "map de base" : "map vanilla ou inconnue"}</span></span><span class="mapacts"><button class="btn small" data-act="mapup" data-map="${esc(m)}" aria-label="Monter la map ${esc(m)}" title="Monter">↑</button><button class="btn small" data-act="mapdown" data-map="${esc(m)}" aria-label="Descendre la map ${esc(m)}" title="Descendre">↓</button><button class="btn small danger" data-act="rmmap" data-map="${esc(m)}">Retirer</button></span></li>`;
   }).join("") || `<div class="empty small">Map= est vide.</div>`;
   const avail = [];
   for(const x of Object.values(modIndex)) for(const mp of x.mod.maps) if(!maps.includes(mp)) avail.push([mp, x]);
@@ -1289,12 +1296,18 @@ function renderConflicts(){
 function dialog(h, body, buttons, wide){
   return new Promise(res => {
     const d = $("#dlg");
+    // le focus revient à l'élément qui a ouvert le dialogue (le déclencheur du menu si l'action vient d'un menu qui se referme)
+    let opener = document.activeElement;
+    if(opener?.closest?.('[role="menu"]')) opener = opener.closest(".ctx,.drop")?.querySelector("[aria-expanded]") || opener;
     d.style.maxWidth = wide ? "920px" : "720px";
     $("#dlgH").innerHTML = h; $("#dlgB").innerHTML = body; $("#dlgB").onclick = null;
     $("#dlgF").innerHTML = buttons.map(([l,v,p],i)=>`<button class="btn ${p?"primary":""}" data-i="${i}">${l}</button>`).join("");
     $("#dlgF").onclick = e => { const b = e.target.closest("button"); if(!b) return; d._v = buttons[+b.dataset.i][1]; d.close(); };
     d._v = null;
-    d.onclose = () => res(d._v);
+    d.onclose = () => {
+      if(opener && opener !== document.body && opener.isConnected && opener.getClientRects().length) opener.focus({preventScroll:true});
+      res(d._v);
+    };
     d.showModal();
   });
 }
@@ -1580,6 +1593,11 @@ document.addEventListener("click", async e => {
     case "bottom": move(() => order.length); break;
     case "up": move(i => Math.max(0, i-1)); break;
     case "down": move(i => Math.min(order.length, i+1)); break;
+    case "mapup": case "mapdown": {   // alternative clavier au glisser-déposer des maps
+      const m = b.dataset.map; mutate(() => { maps = moveItem(maps, m, act === "mapup" ? -1 : 1); });
+      document.querySelector(`#maplist [data-act="${act}"][data-map="${CSS.escape(m)}"]`)?.focus({preventScroll:true});
+      break;
+    }
     case "rmmap": mutate(() => maps = maps.filter(m => m !== b.dataset.map)); break;
     case "addmap": mutate(() => { if(id && !order.includes(id)) enableWithDeps(id); addMap(b.dataset.map); }); break;
     case "bulkOn": case "bulkOff": {
@@ -1659,20 +1677,49 @@ function renderCtx(){
     return `<button class="ctxitem ${on?"on":""}" role="menuitem" data-ctx="${m}" data-p="${esc(p)}"><span class="ci">${c.ico}</span><span class="ct"><b>${esc(c.name)}</b><span>${esc(c.sub)}</span></span><span class="ok">✓</span></button>`; };
   const list = ctxList(mode);
   $("#ctxMenu").innerHTML = isSolo()
-    ? `<div class="ctxgrp">Mes parties solo</div>${list.profiles.map(p => item("solo", p, list.labels)).join("")}`
-    : `<div class="ctxgrp">Mes serveurs</div>${list.profiles.map(p => item("server", p, list.labels)).join("")}
-    <button class="ctxitem add" data-ctx="__ftp">${ICO_FTP.replace('width="16"','width="15"')}Ajouter un serveur hébergé ailleurs (FTP)</button>
-    <button class="ctxitem add" data-ctx="__dir" style="border-style:solid;border-color:transparent;color:var(--muted)">Changer de dossier des serveurs…</button>`;
+    ? `<div class="ctxgrp" role="presentation">Mes parties solo</div>${list.profiles.map(p => item("solo", p, list.labels)).join("")}`
+    : `<div class="ctxgrp" role="presentation">Mes serveurs</div>${list.profiles.map(p => item("server", p, list.labels)).join("")}
+    <button class="ctxitem add" role="menuitem" data-ctx="__ftp">${ICO_FTP.replace('width="16"','width="15"')}Ajouter un serveur hébergé ailleurs (FTP)</button>
+    <button class="ctxitem add" role="menuitem" data-ctx="__dir" style="border-style:solid;border-color:transparent;color:var(--muted)">Changer de dossier des serveurs…</button>`;
 }
-function closeMenus(except){ document.querySelectorAll(".ctx.open,.drop.open").forEach(x => { if(x !== except){ x.classList.remove("open"); x.querySelector("[aria-expanded]")?.setAttribute("aria-expanded","false"); } }); }
-function toggleMenu(box){ const open = !box.classList.contains("open"); closeMenus(box); box.classList.toggle("open", open); box.querySelector("[aria-expanded]")?.setAttribute("aria-expanded", String(open)); }
+function closeMenus(except, refocus){
+  document.querySelectorAll(".ctx.open,.drop.open").forEach(x => {
+    if(x === except) return;
+    const trigger = x.querySelector("[aria-expanded]"), inside = x.contains(document.activeElement);
+    x.classList.remove("open"); trigger?.setAttribute("aria-expanded","false");
+    if(refocus && inside) trigger?.focus({preventScroll:true});   // Échap : le focus ne tombe pas sur <body>
+  });
+}
+const menuItems = box => [...box.querySelectorAll('[role="menuitem"]')].filter(x => x.getClientRects().length);
+function toggleMenu(box){
+  const open = !box.classList.contains("open"); closeMenus(box); box.classList.toggle("open", open); box.querySelector("[aria-expanded]")?.setAttribute("aria-expanded", String(open));
+  if(open){ const it = menuItems(box); (it.find(x => x.classList.contains("on")) || it[0])?.focus({preventScroll:true}); }
+}
+// menus (role="menu") : ↑ ↓ Début Fin entre les entrées ; ↓ sur le déclencheur ouvre ; Tab ou clic ailleurs referme
+document.addEventListener("keydown", e => {
+  const box = e.target.closest?.(".ctx.open,.drop.open");
+  if(!box){
+    if(e.key === "ArrowDown" && e.target.matches?.("#ctxBtn,#toolsBtn") && !e.altKey){ e.preventDefault(); e.target.click(); }
+    return;
+  }
+  const items = menuItems(box); if(!items.length) return;
+  const i = items.indexOf(document.activeElement);
+  let j = null;
+  if(e.key === "ArrowDown") j = i < 0 ? 0 : (i + 1) % items.length;
+  else if(e.key === "ArrowUp") j = i < 0 ? items.length - 1 : (i - 1 + items.length) % items.length;
+  else if(e.key === "Home") j = 0;
+  else if(e.key === "End") j = items.length - 1;
+  if(j === null) return;
+  e.preventDefault(); items[j].focus({preventScroll:true});
+});
+document.addEventListener("focusin", e => { if(!e.target.closest(".ctx,.drop")) closeMenus(); });
 $("#ctxBtn").onclick = e => { e.stopPropagation(); toggleMenu($("#ctx")); };
 $("#toolsBtn").onclick = e => { e.stopPropagation(); toggleMenu($("#tools")); };
-document.addEventListener("click", e => { if(!e.target.closest(".ctx,.drop")) closeMenus(); else if(e.target.closest(".dropmenu button")) closeMenus(); });
-document.addEventListener("keydown", e => { if(e.key === "Escape"){ closeMenus(); if(!$("#dlg").open) closeDrawer(); } });
+document.addEventListener("click", e => { if(!e.target.closest(".ctx,.drop")) closeMenus(); else if(e.target.closest(".dropmenu button")) closeMenus(undefined, true); });
+document.addEventListener("keydown", e => { if(e.key === "Escape"){ closeMenus(undefined, true); if(!$("#dlg").open) closeDrawer(); } });
 $("#ctxMenu").onclick = async e => {
   const b = e.target.closest("[data-ctx]"); if(!b) return;
-  closeMenus();
+  closeMenus(undefined, true);
   const m = b.dataset.ctx, p = b.dataset.p;
   if(m === "__ftp") return go("join");
   if(m === "__dir") return changeServerDir();
@@ -1694,6 +1741,13 @@ function isTextEditingControl(element){
   if(tag!=="INPUT") return !!element?.isContentEditable;
   return ["text","search","email","url","tel","password","number","date","datetime-local","month","time","week"].includes(String(element.type || "text").toLowerCase());
 }
+// Alt+↑ / Alt+↓ sur une ligne de l'ordre ou des maps : même effet que les boutons Monter / Descendre
+document.addEventListener("keydown", e => {
+  if(!e.altKey || e.ctrlKey || e.metaKey || (e.key !== "ArrowUp" && e.key !== "ArrowDown") || $("#dlg").open) return;
+  const li = e.target.closest?.("#order li, #maplist li"); if(!li) return;
+  e.preventDefault();
+  li.querySelector(e.key === "ArrowUp" ? '[data-act="up"],[data-act="mapup"]' : '[data-act="down"],[data-act="mapdown"]')?.click();
+});
 document.addEventListener("keydown", e => {
   if($("#dlg").open) return;
   if(!inEditor()) return;
@@ -1701,7 +1755,9 @@ document.addEventListener("keydown", e => {
   if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==="s"){ e.preventDefault(); if(dirty()) doSave().catch(err=>toast(err.message)); }
   else if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==="z" && !typing){ e.preventDefault(); e.shiftKey ? redo() : undo(); }
   else if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==="y" && !typing){ e.preventDefault(); redo(); }
-  else if(e.key==="/" && !typing){ e.preventDefault(); $("#search").focus(); }
+  else if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==="f"){ e.preventDefault(); $("#search").focus(); $("#search").select(); }
+  // « / » seul (WCAG 2.1.4) : seulement quand le focus est déjà dans la grille ou le panneau d'analyse ; Ctrl+F marche partout
+  else if(e.key==="/" && !typing && !e.ctrlKey && !e.altKey && !e.metaKey && document.activeElement?.closest?.("#gridwrap,#aside")){ e.preventDefault(); $("#search").focus(); }
   else if(e.key==="Escape" && document.activeElement===$("#search")){ $("#search").value=""; render(); $("#search").blur(); }
 });
 // avertit à la fermeture de la fenêtre s'il reste des modifications non enregistrées
@@ -2806,6 +2862,11 @@ document.getElementById("svWrap").addEventListener("submit", async e => {
   SV.servers.push(s);
   await storeServers();
   queryServer(SV.servers.find(x => x.id === s.id));
+});
+document.getElementById("svWrap").addEventListener("keydown", e => {
+  if(e.key !== "Escape") return;
+  const card = e.target.closest(".srv.menu"); if(!card) return;
+  card.classList.remove("menu"); const b = card.querySelector('[data-sv="menu"]'); b?.setAttribute("aria-expanded", "false"); b?.focus();
 });
 document.getElementById("svWrap").addEventListener("click", async e => {
   const b = e.target.closest("[data-sv]"); if(!b) return;

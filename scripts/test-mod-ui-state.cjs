@@ -234,3 +234,13 @@ test("Rejoindre : sans liste de mods, on ne dit jamais « Tu peux rejoindre »",
   assert.equal(vl({partial: true}).tone, "warn");
   assert.equal(vl({level: "warn"}).tone, "warn");   // un avertissement sans cause identifiée n'est pas masqué
 });
+
+const moveItem = extractFunction("moveItem");
+test("moveItem déplace d'un rang, respecte les bornes et ignore un élément absent", () => {
+  assert.deepEqual(moveItem(["a", "b", "c"], "b", -1), ["b", "a", "c"]);
+  assert.deepEqual(moveItem(["a", "b", "c"], "b", 1), ["a", "c", "b"]);
+  assert.deepEqual(moveItem(["a", "b", "c"], "a", -1), ["a", "b", "c"]);
+  assert.deepEqual(moveItem(["a", "b", "c"], "c", 1), ["a", "b", "c"]);
+  assert.deepEqual(moveItem(["a", "b"], "z", 1), ["a", "b"]);
+  const src = ["a", "b"]; assert.notEqual(moveItem(src, "a", 1), src);
+});
