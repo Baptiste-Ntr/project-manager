@@ -323,7 +323,7 @@ header .btn{height:var(--h-lg);padding:0 var(--sp-4)}
 .ctxitem .ct span{font-size:var(--fs-1);color:var(--muted)}
 .ctxitem .ok{color:var(--accent);font-weight:700;visibility:hidden} .ctxitem.on .ok{visibility:visible}
 .ctxitem.add{min-height:42px;margin-top:6px;border:1px dashed var(--line);color:var(--accent);font-size:var(--fs-2)}
-/* menu « Listes et sauvegardes » */
+/* menu « Outils de liste » */
 .drop{position:relative}
 .dropmenu{display:none;position:absolute;top:50px;right:0;z-index:20;min-width:270px;padding:6px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);box-shadow:var(--sh-pop)}
 .drop.open .dropmenu{display:block}
@@ -563,11 +563,11 @@ aside.detail #p-detail{display:flex}
   <button class="btn iconbtn" id="redo" title="Rétablir (Ctrl+Y)" aria-label="Rétablir" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
   <button class="btn" id="revert" title="Revenir à ce qui est enregistré" hidden>Tout annuler</button>
   <div class="drop" id="tools">
-    <button class="btn" id="toolsBtn" aria-haspopup="true" aria-expanded="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>Listes et sauvegardes<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+    <button class="btn" id="toolsBtn" aria-haspopup="true" aria-expanded="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>Outils de liste<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
     <div class="dropmenu" role="menu">
-      <button id="btnPresets" role="menuitem"><span>Presets<small>Tes listes de mods enregistrées</small></span></button>
+      <button id="btnPresets" role="menuitem"><span>Mes listes enregistrées<small>Basculer entre plusieurs listes de mods</small></span></button>
       <button class="editonly" id="btnCollection" role="menuitem"><span>Importer une collection Steam<small>Activer les mods d'une collection</small></span></button>
-      <button class="editonly" id="btnBackups" role="menuitem"><span>Sauvegardes<small>Revenir à une version précédente</small></span></button>
+      <button class="editonly" id="btnBackups" role="menuitem"><span>Versions précédentes<small>Les copies gardées à chaque enregistrement</small></span></button>
       <button class="editonly" id="btnExport" role="menuitem"><span>Exporter<small>Enregistrer une copie du fichier où tu veux</small></span></button>
     </div>
   </div>
@@ -585,7 +585,7 @@ aside.detail #p-detail{display:flex}
   <button type="button" class="btn drawerbtn" id="drawerBtn" data-act="drawer-toggle" aria-expanded="false" aria-controls="aside" title="Ordre de chargement, problèmes, conflits et maps">Ordre et problèmes<span class="n-badge" id="drawerN"></span></button>
   <span class="status" id="status"></span>
   <span class="stat" id="stats"></span>
-  <button class="btn small ghost" id="rescan" title="Relire le workshop et les infos Steam">↻ Relire</button>
+  <button class="btn small ghost" id="rescan" title="Actualiser les mods installés et les infos Steam">↻ Actualiser</button>
 </div>
 <section id="homeView" aria-labelledby="homeTitle"><div class="homewrap">
   <h2 id="homeTitle" tabindex="-1">Que veux-tu faire ?</h2>
@@ -608,7 +608,7 @@ aside.detail #p-detail{display:flex}
           <div class="sisub" id="siSub"></div>
         </div>
         <span id="siPill" class="pill"></span>
-        <button class="btn small ghost" id="siRefresh" type="button" title="Relire l'état de l'installation pour ce profil">↻ Actualiser</button>
+        <button class="btn small ghost" id="siRefresh" type="button" title="Revérifier l'installation pour ce profil">↻ Revérifier</button>
       </div>
       <div id="siBody" class="sibody"></div>
       <div id="srRun" class="srrun" hidden>
@@ -1363,12 +1363,12 @@ async function doSave(){
       ${nothing?"<p>Aucun changement.</p>":""}
       ${issues.length?`<p class="warnline">⚠ ${issues.length} problème(s) restent non résolus (onglet Problèmes).</p>`:""}
       ${targetMode === "solo" && targetProfile.startsWith("save:") && diff.modsRemoved.length ? `<div class="note bad">Tu retires des mods d'une <b>partie existante</b> : les objets, véhicules ou bâtiments qu'ils ajoutaient peuvent disparaître ou corrompre la sauvegarde. Seul le fichier de mods est sauvegardé, pas la partie.</div>` : ""}
-      ${ftpTarget ? `<div class="note info">Le fichier sera aussi <b>envoyé sur le serveur</b> par FTP. La version actuellement sur le serveur est sauvegardée avant d'être remplacée. Redémarre le serveur pour appliquer.</div>
+      ${ftpTarget ? `<div class="note info">Le fichier sera aussi <b>envoyé sur le serveur</b> par FTP. La version actuellement sur le serveur est gardée comme version précédente avant d'être remplacée. Redémarre le serveur pour appliquer.</div>
         <label class="saveack" for="confirmRemoteServerStopped">
           <input type="checkbox" id="confirmRemoteServerStopped" aria-describedby="remoteServerStoppedHelp">
           <span><b>Je confirme avoir arrêté le serveur distant.</b><span id="remoteServerStoppedHelp">L'état du serveur ne peut pas être vérifié depuis l'application. C'est une confirmation manuelle, pas un contrôle automatique. Arrête le serveur depuis le panneau de ton hébergeur avant de cocher. Le bouton Enregistrer reste désactivé tant que cette case n'est pas cochée.</span></span>
         </label>` : ""}
-      <p class="muted" style="font-size:var(--fs-1)">Une sauvegarde de l'ancien fichier sera créée (${targetMode === "solo" ? "Zomboid\\pzmm_backups\\solo" : "Zomboid\\Server\\pzmm_backups"}).</p>`;
+      <p class="muted" style="font-size:var(--fs-1)">L'ancien fichier sera gardé comme version précédente (${targetMode === "solo" ? "Zomboid\\pzmm_backups\\solo" : "Zomboid\\Server\\pzmm_backups"}).</p>`;
     const confirmation = dialog(`Enregistrer ${esc(targetMode === "solo" || ftpTarget ? "« "+label(targetProfile)+" »" : targetProfile+".ini")} ?`, html, [["Annuler",null],["Enregistrer",true,true]]);
     if(ftpTarget){
       const ack = $("#confirmRemoteServerStopped");
@@ -1411,7 +1411,7 @@ async function doSave(){
     if(ftpTarget) saveBody.confirmRemoteServerStopped = true;
     const r = await api("/api/save", saveBody);
     if(r.upload && !r.upload.ok) await ftpFailed(r.upload.error, targetProfile.slice(4));
-    else toast((r.upload ? "Enregistré et envoyé sur le serveur ✓" : "Enregistré ✓") + "  Sauvegarde : " + r.backup.split("\\").pop());
+    else toast((r.upload ? "Enregistré et envoyé sur le serveur ✓" : "Enregistré ✓") + "  Version précédente : " + r.backup.split("\\").pop());
     if(stillOnTarget()){
       try{ await load(targetProfile); }
       catch(err){
@@ -1448,7 +1448,7 @@ async function openCollection(){
           <button class="btn" data-col="add">Activer les mods de la collection</button>
           <button class="btn" data-col="exact" title="Active la collection et désactive tout le reste">Utiliser exactement cette collection</button>
         </div>
-        ${miss.length?`<div class="group" style="padding-left:0">À installer (abonne-toi dans Steam, puis clique « Relire »)</div>`+miss.map(w=>`<div class="row"><span class="grow">${esc(c.details[w]?.title || "#"+w)} <span class="muted">#${esc(w)}</span></span><a class="btn small" href="steam://url/CommunityFilePage/${encodeURIComponent(w)}">S'abonner dans Steam</a></div>`).join(""):""}
+        ${miss.length?`<div class="group" style="padding-left:0">À installer (abonne-toi dans Steam, puis clique « Actualiser »)</div>`+miss.map(w=>`<div class="row"><span class="grow">${esc(c.details[w]?.title || "#"+w)} <span class="muted">#${esc(w)}</span></span><a class="btn small" href="steam://url/CommunityFilePage/${encodeURIComponent(w)}">S'abonner dans Steam</a></div>`).join(""):""}
         <div class="group" style="padding-left:0">Installés</div>${inst.map(w=>`<div class="row"><span class="grow">${esc(title(itemById(w)))} <span class="muted">#${esc(w)}</span></span><span class="muted">${itemById(w).mods.length} mod(s)</span></div>`).join("")}`;
       $("#colRes").onclick = e => {
         const b = e.target.closest("[data-col]"); if(!b) return;
@@ -1469,22 +1469,22 @@ async function openCollection(){
 async function openPresets(){
   const presets = await api("/api/presets");
   const names = Object.keys(presets).sort((a,b)=>presets[b].time-presets[a].time);
-  const body = `<p class="muted">Enregistre la sélection actuelle sous un nom, pour basculer entre plusieurs configurations (ex : « Vanilla+ », « Full Viewpoint »).</p>
-    <div style="display:flex;gap:8px;margin-bottom:12px"><input class="field" id="prName" style="flex:1" placeholder="Nom du preset" maxlength="60"><button class="btn primary" id="prSave">Enregistrer la sélection actuelle</button></div>
+  const body = `<p class="muted">Garde la liste de mods actuelle sous un nom, pour basculer entre plusieurs listes (ex : « Vanilla+ », « Full Viewpoint »). Utiliser une liste ne modifie aucun fichier tant que tu n'as pas enregistré.</p>
+    <div style="display:flex;gap:8px;margin-bottom:12px"><input class="field" id="prName" style="flex:1" placeholder="Nom de la liste" maxlength="60"><button class="btn primary" id="prSave">Garder la liste actuelle</button></div>
     ${names.length ? names.map(n => `<div class="row"><span class="grow"><b>${esc(n)}</b> <span class="muted">· ${presets[n].mods.length} mods · ${esc(fmtDate(presets[n].time))}</span></span>
-      <button class="btn small" data-pr="apply" data-n="${esc(n)}">Appliquer</button><button class="btn small" data-pr="export" data-n="${esc(n)}">Copier le code</button><button class="btn small danger" data-pr="del" data-n="${esc(n)}">Supprimer</button></div>`).join("") : `<p class="muted">Aucun preset pour l'instant.</p>`}
+      <button class="btn small" data-pr="apply" data-n="${esc(n)}">Utiliser</button><button class="btn small" data-pr="export" data-n="${esc(n)}">Copier le code</button><button class="btn small danger" data-pr="del" data-n="${esc(n)}">Supprimer</button></div>`).join("") : `<p class="muted">Aucune liste enregistrée pour l'instant.</p>`}
     <div class="group" style="padding-left:0;margin-top:14px">Partager</div>
-    <p class="muted" style="margin-top:0">« Copier le code » donne un texte à envoyer à un ami ; colle ici un code reçu pour l'appliquer.</p>
-    <div style="display:flex;gap:8px"><button class="btn" id="prExportCur">Copier le code de la sélection actuelle</button></div>
+    <p class="muted" style="margin-top:0">« Copier le code » donne un texte à envoyer à un ami ; colle ici un code reçu pour l'utiliser.</p>
+    <div style="display:flex;gap:8px"><button class="btn" id="prExportCur">Copier le code de la liste actuelle</button></div>
     <textarea class="field" id="prImport" placeholder="Colle un code PZMM ici…" style="margin-top:8px"></textarea>
-    <button class="btn" id="prImportGo" style="margin-top:6px">Appliquer ce code</button>`;
-  const p = dialog("Presets", body, [["Fermer", null]], true);
+    <button class="btn" id="prImportGo" style="margin-top:6px">Utiliser ce code</button>`;
+  const p = dialog("Mes listes enregistrées", body, [["Fermer", null]], true);
   const code = o => "PZMM1:" + btoa(unescape(encodeURIComponent(JSON.stringify(o))));
   const copy = async t => { try{ await navigator.clipboard.writeText(t); toast("Code copié dans le presse-papier"); }catch{ $("#prImport").value = t; toast("Code affiché ci-dessous, copie-le"); } };
   const apply = o => { mutate(() => { order = o.mods.slice(); keep = new Set(o.keep||[]); if(o.map?.length) maps = o.map.slice(); }); $("#dlg").close();
-    const miss = o.mods.filter(m=>!modIndex[m]); toast(miss.length ? `Appliqué · ${miss.length} mod(s) non installé(s), voir Problèmes` : "Preset appliqué (pense à enregistrer)"); };
+    const miss = o.mods.filter(m=>!modIndex[m]); toast(miss.length ? `Liste utilisée · ${miss.length} mod(s) non installé(s), voir Problèmes` : "Liste utilisée (pense à enregistrer)"); };
   $("#prSave").onclick = async () => { const n = $("#prName").value.trim(); if(!n) return $("#prName").focus();
-    await api("/api/presets", {name:n, mods:order, keep:[...keep], map:maps}); toast(`Preset « ${n} » enregistré`); $("#dlg").close(); openPresets(); };
+    await api("/api/presets", {name:n, mods:order, keep:[...keep], map:maps}); toast(`Liste « ${n} » gardée`); $("#dlg").close(); openPresets(); };
   $("#prExportCur").onclick = () => copy(code({mods:order, keep:[...keep], map:maps}));
   $("#prImportGo").onclick = () => {
     try{ const t = $("#prImport").value.trim(); const o = JSON.parse(decodeURIComponent(escape(atob(t.replace(/^PZMM1:/,""))))); if(!Array.isArray(o.mods)) throw 0; apply(o); }
@@ -1501,15 +1501,15 @@ async function openPresets(){
 
 async function openBackups(){
   const list = await api("/api/backups");
-  const body = `<p class="muted">Chaque enregistrement crée une sauvegarde. Restaurer remplace « ${esc(label(S.profile))} » (qui est lui-même sauvegardé avant).${isFtp() ? " La restauration modifie la copie locale ; enregistre ensuite pour l'envoyer au serveur." : ""}</p>
-    ${list.length ? list.map(b => `<div class="row"><span class="grow">${esc(fmtDate(b.time))} <span class="muted">· ${b.mods} mods · ${esc(b.name)}</span></span><button class="btn small" data-bk="${esc(b.name)}">Restaurer</button></div>`).join("") : `<p class="muted">Aucune sauvegarde.</p>`}`;
-  const p = dialog("Sauvegardes", body, [["Ouvrir le dossier", "folder"], ["Fermer", null]], true);
+  const body = `<p class="muted">Chaque enregistrement garde une version précédente. Restaurer remplace « ${esc(label(S.profile))} » (qui est lui-même gardé avant).${isFtp() ? " La restauration modifie la copie locale ; enregistre ensuite pour l'envoyer au serveur." : ""}</p>
+    ${list.length ? list.map(b => `<div class="row"><span class="grow">${esc(fmtDate(b.time))} <span class="muted">· ${b.mods} mods · ${esc(b.name)}</span></span><button class="btn small" data-bk="${esc(b.name)}">Restaurer</button></div>`).join("") : `<p class="muted">Aucune version précédente.</p>`}`;
+  const p = dialog("Versions précédentes", body, [["Ouvrir le dossier", "folder"], ["Fermer", null]], true);
   $("#dlgB").onclick = async e => {
     const b = e.target.closest("[data-bk]"); if(!b) return;
     if(b.dataset.confirm !== "1"){ b.dataset.confirm = "1"; b.textContent = "Confirmer ?"; b.classList.add("primary"); return; }
     await api("/api/restore", {profile:S.profile, name:b.dataset.bk});
     if(isFtp()){ $("#dlg").close(); await load(S.profile); saved = "restored"; render(); toast("Copie locale restaurée : enregistre pour l'envoyer au serveur"); return; }
-    $("#dlg").close(); toast("Sauvegarde restaurée"); await load(S.profile);
+    $("#dlg").close(); toast("Version précédente restaurée"); await load(S.profile);
   };
   if(await p === "folder") api("/api/open", {what: isSolo() ? "solobackups" : "backups"});
 }
@@ -1598,7 +1598,7 @@ $("#btnPlay").onclick = async () => {
 $("#saveBtn").onclick = () => doSave().catch(err => toast("Erreur : "+err.message));
 $("#revert").onclick = async () => { if(await dialog("Tout annuler ?","Revenir à ce qui est enregistré dans le fichier ? Les modifications en cours seront perdues.",[["Non",null],["Tout annuler",true,true]])) load(S.profile); };
 $("#undo").onclick = undo; $("#redo").onclick = redo;
-$("#rescan").onclick = async () => { if(dirty() && !await dialog("Relire ?","Les modifications non enregistrées seront perdues.",[["Annuler",null],["Relire",true,true]])) return; await load(S.profile,true); toast("Workshop relu"); };
+$("#rescan").onclick = async () => { if(dirty() && !await dialog("Actualiser ?","Les modifications non enregistrées seront perdues.",[["Annuler",null],["Actualiser",true,true]])) return; await load(S.profile,true); toast("Mods actualisés"); };
 // ---------------------------------------------------------------- sélecteur « Mods de … »
 const ICO_SOLO = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c.8-3.6 3.6-5.4 7-5.4s6.2 1.8 7 5.4"/></svg>`;
 const ICO_SRV = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="4" width="16" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="16" height="6.5" rx="1.5"/><path d="M8 7.2h.01M8 16.7h.01"/></svg>`;
@@ -1832,7 +1832,7 @@ async function loadServerInstall(profile){
 // ---- démarrage du serveur local et journaux (moteur : server_run.rs)
 let sr = null, srDefaults = null, srSeq = 0;
 const srForm = {memory: null, mode: "trial", dir: ""};
-const SR_STATE = {starting:["info","Démarrage…"], running:["ok","En cours"], stopped:["","Arrêté"], failed:["bad","Échec"]};
+const SR_STATE = {starting:["warn","Démarrage…"], running:["ok","En marche"], stopped:["","Arrêté"], failed:["bad","Problème"]};
 const srActive = r => !!r && (r.state === "starting" || r.state === "running");
 function appendServerLogLines(lines){
   const el = $("#srLog"); if(!el || !Array.isArray(lines)) return;
@@ -1871,7 +1871,7 @@ function renderServerRun(){
   box.hidden = !(sr && siProfile && siMatches(siProfile) && (mine || srActive(sr)));
   if(box.hidden) return;
   const pill = $("#srPill");
-  const [tone, text] = sr.awaitingPassword ? ["warn", "Mot de passe administrateur requis"] : (SR_STATE[sr.state] || ["", String(sr.state)]);
+  const [tone, text] = sr.awaitingPassword ? ["warn", "Mot de passe à créer"] : (SR_STATE[sr.state] || ["", String(sr.state)]);
   pill.className = "pill " + tone;
   pill.textContent = text;
   const meta = [`profil « ${sr.profile} »`, sr.mode === "trial" ? "essai isolé" : "profil réel", `${sr.memoryMb} Mo`, sr.pid ? `PID ${sr.pid}` : ""].filter(Boolean);
@@ -1934,7 +1934,7 @@ function srFormHtml(){
 
 function siStateHtml(){
   if(siLoading && !si) return `<p class="sihint sip"><span class="sispin" aria-hidden="true"></span>Lecture de l'installation associée à ce profil…</p>`;
-  if(!si) return `<p class="sihint">État de l'installation indisponible pour le moment. Clique sur « Actualiser » pour réessayer.</p>`;
+  if(!si) return `<p class="sihint">État de l'installation indisponible pour le moment. Clique sur « Revérifier » pour réessayer.</p>`;
   const pathRow = si.path ? `<div class="sipath"><span>Dossier associé</span><code title="${esc(si.path)}">${esc(si.path)}</code></div>` : "";
   let detail;
   if(si.state === "detected"){
@@ -2024,7 +2024,7 @@ function renderServerInstall(){
   else { pill.className = "pill " + (SI_PILL[si.state] || ""); pill.textContent = SI_LABEL[si.state] || si.state; }
   const refreshBtn = $("#siRefresh");
   refreshBtn.disabled = !!(siLoading || siBusy);
-  refreshBtn.innerHTML = siBusy === "refresh" ? `<span class="sispin" aria-hidden="true"></span>Actualisation…` : "↻ Actualiser";
+  refreshBtn.innerHTML = siBusy === "refresh" ? `<span class="sispin" aria-hidden="true"></span>Vérification…` : "↻ Revérifier";
   $("#siBody").innerHTML = siStateHtml() + siActionsHtml() + siCandidatesHtml();
   if(hadFocus) siRestorePending = true;
   siRestoreFocus();
@@ -2529,9 +2529,9 @@ function renderServers(){
                 .filter(x => !known.has(`${x.host}:${x.port}`));
   $("#svWrap").innerHTML = `
     <div class="svhead">
-      <div style="flex:1;min-width:280px"><h2>Les serveurs où tu joues</h2>
+      <div style="flex:1;min-width:280px"><h2>Serveurs à rejoindre</h2>
         <div class="muted" style="font-size:var(--fs-3);line-height:1.5;max-width:70ch">Avant de te connecter, l'app vérifie que tu as les mêmes mods et la même version que le serveur (ton jeu : <b style="color:var(--text)">${esc(SV.gameVersion || "?")}</b>). Pour modifier les mods d'un serveur hébergé ailleurs, ajoute son accès FTP.</div></div>
-      ${SV.servers.length ? `<button class="btn" data-sv="queryall" style="height:38px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>Tout vérifier à nouveau</button>` : ""}
+      ${SV.servers.length ? `<button class="btn" data-sv="queryall" style="height:38px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>Tout revérifier</button>` : ""}
     </div>
     <form class="svform" id="svAdd" autocomplete="off" style="margin-bottom:20px">
       <div class="row1">
@@ -2562,10 +2562,10 @@ function srvCard(s){
       </div>
     </div>
     <div class="srvmore">
-      <button class="btn" data-sv="query" ${busy ? "disabled" : ""}>Vérifier à nouveau</button>
+      <button class="btn" data-sv="query" ${busy ? "disabled" : ""}>Revérifier</button>
       <button class="btn" data-sv="fromlog" title="Lire dans le journal du jeu ta dernière connexion à ce serveur : liste complète des mods et cause d'un échec">Lire la dernière connexion</button>
       <button class="btn" data-sv="ftp" title="Lire et modifier le .ini du serveur via FTP">${s.ftp ? "Accès FTP : configuré" : "Configurer l'accès FTP"}</button>
-      ${v.lists ? `<button class="btn" data-sv="preset" title="Enregistrer la liste de mods du serveur comme preset">Copier ses mods dans un preset</button>` : ""}
+      ${v.lists ? `<button class="btn" data-sv="preset" title="Garder la liste de mods du serveur dans Mes listes enregistrées">Garder ses mods dans une liste</button>` : ""}
       <button class="btn" data-sv="edit">Renommer ou changer l'adresse</button>
       <button class="btn danger" data-sv="del" style="color:var(--bad)">Retirer de la liste</button>
     </div>
@@ -2651,7 +2651,7 @@ document.getElementById("svWrap").addEventListener("click", async e => {
       const keepWs = v.lists.ws.filter(w => !(itemById(w)?.mods || []).some(m => set.has(m.id)));
       const n = (s.name || s.host).slice(0, 60);
       await api("/api/presets", {name: n, mods: v.lists.mods, keep: keepWs, map: []});
-      toast(`Preset « ${n} » créé : applique-le en mode Serveur ou Solo (bouton Presets)`);
+      toast(`Liste « ${n} » gardée : utilise-la dans Solo ou Mon serveur (Outils de liste)`);
     }
     else if(act === "ftp") openFtp(s);
     else if(act === "editini"){ await setModeFtp(s.id); }

@@ -2,11 +2,14 @@
 
 Gestionnaire de mods Project Zomboid : moteur en Rust (Tauri 2) et interface HTML (`ui/index.html`) affichée par WebView2.
 
-## Modes
-- **Serveur** : édite `Mods=`, `WorkshopItems=` et `Map=` d'un .ini de `Zomboid\Server`, ou la copie locale d'un .ini distant récupéré par FTP (envoyée au serveur à l'enregistrement).
+## Navigation
+Barre latérale à quatre destinations (**Accueil**, **Solo**, **Mon serveur**, **Rejoindre**) et **Réglages** en pied (mise à jour, aide, dossier des serveurs). Le header ne garde que le titre de la page et la cible courante (un menu permet de changer de partie ou de serveur), la pastille « Serveur en marche » quand un serveur lancé par l'app tourne, et **Jouer**. Recherche, historique, **Outils de liste** (listes enregistrées, collection Steam, versions précédentes, export) et **Enregistrer** sont dans la barre de la page d'édition. Sous 1100 px, le panneau Ordre / Problèmes / Conflits / Maps devient un tiroir.
+
+## Destinations
+- **Mon serveur** : édite `Mods=`, `WorkshopItems=` et `Map=` d'un .ini de `Zomboid\Server`, ou la copie locale d'un .ini distant récupéré par FTP (envoyée au serveur à l'enregistrement).
 - **Solo** : édite `Zomboid\mods\default.txt` (liste du menu Mods) ou le `mods.txt` d'une partie existante.
-- **En ligne** : liste de serveurs (IP + port). L'app interroge chaque serveur (protocole Steam A2S, avec recherche du port de requête via l'API Steam) et compare sa liste de mods et sa version à ce qui est installé ici. Le jeu ne publie qu'un extrait de la liste (≈120 caractères, avec le total dans `modCount`) : pour la liste complète, « Lire la dernière connexion » lit le journal du jeu (`Zomboid\Logs\<date>_DebugLog.txt`, horodaté et complet ; `console.txt` n'en garde que la fin), sinon .ini par FTP, ou liste collée à la main.
-  - **Rejoindre** lance le jeu via Steam avec `+connect ip:port` et retient le serveur et l'heure (`join.json`). Au retour sur l'app (focus de la fenêtre), la tentative faite après le clic est attribuée à ce serveur : liste complète des mods, et cause d'un échec.
+- **Rejoindre** (écran « Serveurs à rejoindre ») : liste de serveurs (IP + port). L'app interroge chaque serveur (protocole Steam A2S, avec recherche du port de requête via l'API Steam) et compare sa liste de mods et sa version à ce qui est installé ici. Le jeu ne publie qu'un extrait de la liste (≈120 caractères, avec le total dans `modCount`) : pour la liste complète, « Lire la dernière connexion » lit le journal du jeu (`Zomboid\Logs\<date>_DebugLog.txt`, horodaté et complet ; `console.txt` n'en garde que la fin), sinon .ini par FTP, ou liste collée à la main.
+  - Le bouton **Rejoindre** d'un serveur lance le jeu via Steam avec `+connect ip:port` et retient le serveur et l'heure (`join.json`). Au retour sur l'app (focus de la fenêtre), la tentative faite après le clic est attribuée à ce serveur : liste complète des mods, et cause d'un échec.
   - **Diagnostic de connexion** (`solo::parse_attempt`) : mot de passe refusé (`InvalidServerPassword`), refus du serveur (`ReceiveAccessDenied: …`), item de version différente du serveur (`CheckItemState -> Fail`), téléchargement Steam raté (`onItemNotDownloaded … result=N`), dépendances introuvables.
   - **Mods mis à jour** : les items du serveur mis à jour sur Steam depuis la dernière connexion réussie (ou ces 48 h) sont signalés, car le serveur refuse tant qu'il n'a pas redémarré.
 
@@ -14,7 +17,7 @@ Pour chaque mod, l'app choisit le dossier de version comme le jeu (`common` + le
 
 ## Serveur dédié local
 
-Dans le mode **Serveur**, ouvre un profil `.ini` local pour afficher le panneau **Serveur dédié local**. Il détecte les installations dans les bibliothèques Steam et permet aussi de choisir manuellement le dossier d'installation. Le manifeste Steam (app 380870) sert à repérer un candidat, mais l'app vérifie également les fichiers requis, dont `StartServer64.bat` et le runtime Java ; un chemin invalide reste modifiable et affiche les marqueurs manquants.
+Dans **Mon serveur**, ouvre un profil `.ini` local pour afficher le panneau **Serveur dédié local**. Il détecte les installations dans les bibliothèques Steam et permet aussi de choisir manuellement le dossier d'installation. Le manifeste Steam (app 380870) sert à repérer un candidat, mais l'app vérifie également les fichiers requis, dont `StartServer64.bat` et le runtime Java ; un chemin invalide reste modifiable et affiche les marqueurs manquants.
 
 L'association entre un profil local et le dossier du serveur est enregistrée dans les réglages de l'application. Plusieurs profils peuvent ainsi partager la même installation. Cette association est distincte de `serverDir` (le dossier des fichiers `.ini`) et des données de jeu dans `%USERPROFILE%\Zomboid`.
 
