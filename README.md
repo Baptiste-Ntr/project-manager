@@ -51,6 +51,7 @@ Le même panneau permet d'installer le serveur dédié (app 380870) ou de le met
 - `src-tauri/src/lib.rs` : le moteur (lecture du workshop et des mod.info, .ini serveur, API Steam publique, conflits, presets, sauvegardes, serveurs).
 - `src-tauri/src/solo.rs` : fichiers de mods du solo (format exact conservé, fins de ligne CRLF).
 - `src-tauri/src/a2s.rs` : requêtes A2S_INFO / A2S_RULES (challenge, réponses en plusieurs paquets).
+- `src-tauri/src/env_detect.rs` : commande `detect_env` (lecture seule), JSON décrivant Steam, le jeu, le dossier `Zomboid`, les mods du Workshop, le serveur dédié et les profils `.ini`, pour les états de premier lancement.
 - `src-tauri/src/server_install.rs` / `steamcmd.rs` : détection de l'installation du serveur dédié ; installation et mise à jour via SteamCMD (anonyme).
 - `src-tauri/src/ftp.rs` : FTP / FTPS (TLS explicite), envoi via fichier temporaire puis renommage, mot de passe chiffré par DPAPI.
 - `src-tauri/tauri.conf.json` : fenêtre, installateur NSIS (installation par utilisateur, sans droits admin).
@@ -98,6 +99,7 @@ Avec une version debug (qui a une console) :
 - `project-manager.exe --dump-state servertest` : état du mode Serveur, en JSON.
 - `project-manager.exe --dump-solo [cible]` : état du mode Solo.
 - `project-manager.exe --query 1.2.3.4:16261` : interroge un serveur et affiche la réponse brute.
+- `project-manager.exe --detect-env` : environnement détecté (Steam, jeu, dossier Zomboid, mods du Workshop, serveur dédié, profils `.ini`), en JSON. C'est la même réponse que la commande Tauri `detect_env`, en lecture seule ; un état inconnu vaut `null` avec une `reason` en français.
 - `project-manager.exe --last-connection` : dernière tentative de connexion lue dans les journaux du jeu (mods, items, diagnostic, heure).
 
 Tests : `cargo test --lib` et `npm run test:ui` (le test FTP réel est ignoré par défaut : `cargo test -- --ignored` avec un serveur FTP local sur 2121 et FTPS sur 2990, utilisateur `pz`).
