@@ -520,6 +520,10 @@ fn valid_profile(p: &str) -> bool {
     !p.is_empty() && p.chars().all(|c| c.is_alphanumeric() || " ._-".contains(c))
 }
 
+fn valid_local_profile_name(profile: &str) -> bool {
+    !profile.starts_with("ftp:") && valid_profile(profile)
+}
+
 /// Nom de fichier sûr pour un profil (les profils distants contiennent « : »).
 fn safe_name(p: &str) -> String {
     p.replace(':', "_")
@@ -565,7 +569,7 @@ fn ini_path(st: &AppState, profile: &str) -> R<PathBuf> {
 }
 
 fn local_server_profile_path(st: &AppState, profile: &str) -> R<PathBuf> {
-    if profile.starts_with("ftp:") {
+    if !valid_local_profile_name(profile) {
         return Err("un profil local est requis".into());
     }
     ini_path(st, profile)
@@ -1221,9 +1225,32 @@ fn server_install_state_value(
     }))
 }
 
+fn server_install_launch_spec(
+    st: &AppState,
+    profile: &str,
+) -> R<server_install::LaunchSpec> {
+    local_server_profile_path(st, profile)?;
+    let settings = st.load_json("settings.json");
+    let path = settings
+        .get("serverInstallPaths")
+        .and_then(|paths| paths.get(profile))
+        .and_then(Value::as_str)
+        .ok_or("aucune installation associée à ce profil")?;
+    server_install::launch_spec(Path::new(path), profile)
+}
+
 #[tauri::command]
 async fn server_install_state(app: AppHandle, profile: String) -> R<Value> {
     blocking(app, move |st| server_install_state_data(st, &profile)).await
+}
+
+#[tauri::command]
+async fn server_install_launch(app: AppHandle, profile: String) -> R<()> {
+    blocking(app, move |st| {
+        let spec = server_install_launch_spec(st, &profile)?;
+        server_install::spawn_server(&spec)
+    })
+    .await
 }
 
 #[tauri::command]
@@ -1450,7 +1477,7 @@ pub fn run() {
         .register_uri_scheme_protocol("poster", |ctx, req| poster_response(ctx.app_handle(), req.uri().path()))
         .invoke_handler(tauri::generate_handler![
             get_state, save, steam, collection, get_conflicts, presets_get, presets_set, backups, restore, open_thing, open_url,
-            choose_server_dir, reset_server_dir, server_install_state, server_install_set, server_install_choose, solo_state, solo_save, servers_get, servers_set, server_query, server_from_log, server_join, server_check_join, ftp_test, ftp_list,
+            choose_server_dir, reset_server_dir, server_install_state, server_install_set, server_install_choose, server_install_launch, solo_state, solo_save, servers_get, servers_set, server_query, server_from_log, server_join, server_check_join, ftp_test, ftp_list,
             ftp_pull, ftp_upload, ftp_forget_password, export_ini, update_pending, update_install
         ])
         .run(tauri::generate_context!())
@@ -2010,6 +2037,19 @@ mod workshop_tests {
         (st, data_dir)
     }
 
+    fn write_complete_server_install(root: &Path) {
+        for relative in [
+            "StartServer64.bat",
+            "jre64/bin/java.exe",
+            "java/example.jar",
+            "natives/win64/example.dll",
+        ] {
+            let file = root.join(relative);
+            fs::create_dir_all(file.parent().unwrap()).unwrap();
+            fs::write(file, b"fixture").unwrap();
+        }
+    }
+
     #[test]
     fn server_install_paths_are_independent_and_shared_per_profile() {
         let mut settings = json!({"serverDir":"C:/Users/test/Zomboid/Server","other":true});
@@ -2061,6 +2101,37 @@ mod workshop_tests {
         set_install_path(&mut settings, "alpha", None);
         assert!(settings["serverInstallPaths"].get("alpha").is_none());
         assert_eq!(settings["serverInstallPaths"]["beta"], "D:/Shared Install");
+        let _ = fs::remove_dir_all(data_dir);
+    }
+
+    #[test]
+    fn server_install_launch_gate_revalidates_profile_association_and_install() {
+        let (st, data_dir) = test_app_state();
+        let profile_path = st.server_dir().join("alpha.ini");
+        fs::write(&profile_path, b"").unwrap();
+        let install = data_dir.join("dedicated");
+
+        assert!(server_install_launch_spec(&st, "ftp:alpha").is_err());
+        assert!(server_install_launch_spec(&st, "alpha").is_err());
+        assert!(server_install_launch_spec(&st, "../world").is_err());
+
+        let mut settings = st.load_json("settings.json");
+        set_install_path(
+            &mut settings,
+            "alpha",
+            Some(install.to_string_lossy().to_string()),
+        );
+        st.save_json("settings.json", &settings).unwrap();
+        assert!(server_install_launch_spec(&st, "alpha").is_err());
+
+        write_complete_server_install(&install);
+        assert!(server_install_launch_spec(&st, "alpha").is_ok());
+
+        fs::remove_file(install.join("StartServer64.bat")).unwrap();
+        assert!(server_install_launch_spec(&st, "alpha").is_err());
+        fs::write(install.join("StartServer64.bat"), b"fixture").unwrap();
+        fs::remove_file(profile_path).unwrap();
+        assert!(server_install_launch_spec(&st, "alpha").is_err());
         let _ = fs::remove_dir_all(data_dir);
     }
 }

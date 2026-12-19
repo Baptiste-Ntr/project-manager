@@ -1,4 +1,5 @@
 use serde::Serialize;
+use std::ffi::OsString;
 use std::fs;
 use std::path::{Component, Path, PathBuf};
 
@@ -17,6 +18,12 @@ pub(crate) struct InstallationCandidate {
     pub(crate) path: PathBuf,
     pub(crate) valid: bool,
     pub(crate) missing: Vec<String>,
+}
+
+pub(crate) struct LaunchSpec {
+    pub(crate) current_dir: PathBuf,
+    pub(crate) command: OsString,
+    pub(crate) args: Vec<OsString>,
 }
 
 pub(crate) fn validate_installation(root: &Path) -> InstallationValidation {
@@ -80,6 +87,54 @@ pub(crate) fn discover_candidates(libraries: &[PathBuf]) -> Vec<InstallationCand
     }
 
     candidates
+}
+
+pub(crate) fn launch_spec(root: &Path, profile: &str) -> Result<LaunchSpec, String> {
+    if !crate::valid_local_profile_name(profile) {
+        return Err("profil local invalide".into());
+    }
+
+    let validation = validate_installation(root);
+    if !validation.valid {
+        return Err(format!(
+            "installation incomplète : {}",
+            validation.missing.join(", ")
+        ));
+    }
+
+    Ok(LaunchSpec {
+        current_dir: root.to_path_buf(),
+        command: OsString::from("cmd.exe"),
+        args: [
+            "/D",
+            "/S",
+            "/C",
+            &format!("\"StartServer64.bat\" -servername \"{profile}\""),
+        ]
+        .into_iter()
+        .map(OsString::from)
+        .collect(),
+    })
+}
+
+pub(crate) fn spawn_server(spec: &LaunchSpec) -> Result<(), String> {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        std::process::Command::new(&spec.command)
+            .args(&spec.args)
+            .current_dir(&spec.current_dir)
+            .creation_flags(0x0000_0010)
+            .spawn()
+            .map(|_| ())
+            .map_err(|error| format!("impossible de lancer le serveur dédié : {error}"))
+    }
+
+    #[cfg(not(windows))]
+    {
+        let _ = spec;
+        Err("le lancement du serveur dédié est disponible uniquement sous Windows".into())
+    }
 }
 
 fn is_single_directory_name(name: &str) -> bool {
@@ -356,5 +411,35 @@ mod tests {
         write_complete_install(&install);
         assert!(validate_installation(&install).valid);
         remove_fixture(&install);
+    }
+
+    #[test]
+    fn launch_spec_uses_install_directory_and_exact_profile() {
+        let root = fixture_dir("PZ Server");
+        write_complete_install(&root);
+        let spec = launch_spec(&root, "My Server").unwrap();
+        assert_eq!(spec.current_dir, root);
+        assert_eq!(spec.command, std::ffi::OsString::from("cmd.exe"));
+        assert_eq!(spec.args[0], std::ffi::OsString::from("/D"));
+        assert_eq!(spec.args[1], std::ffi::OsString::from("/S"));
+        assert_eq!(spec.args[2], std::ffi::OsString::from("/C"));
+        assert_eq!(
+            spec.args[3],
+            std::ffi::OsString::from("\"StartServer64.bat\" -servername \"My Server\"")
+        );
+        assert!(!spec
+            .args
+            .iter()
+            .any(|arg| arg.to_string_lossy().starts_with("steam://")));
+        remove_fixture(&root);
+    }
+
+    #[test]
+    fn launch_spec_rejects_incomplete_install_and_unsafe_profile() {
+        let root = fixture_dir("incomplete-launch-install");
+        assert!(launch_spec(&root, "My Server").is_err());
+        write_complete_install(&root);
+        assert!(launch_spec(&root, "../world").is_err());
+        remove_fixture(&root);
     }
 }
