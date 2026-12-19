@@ -340,9 +340,9 @@ mod tests {
         let library = fixture_dir("bad-manifest");
         let manifest = library.join("steamapps").join("appmanifest_380870.acf");
         write_manifest(&manifest, "108600", "Project Zomboid Dedicated Server");
-        assert!(discover_candidates(&[library.clone()]).is_empty());
+        assert!(discover_candidates(std::slice::from_ref(&library)).is_empty());
         fs::write(&manifest, "not a VDF manifest").unwrap();
-        assert!(discover_candidates(&[library.clone()]).is_empty());
+        assert!(discover_candidates(std::slice::from_ref(&library)).is_empty());
         remove_fixture(&library);
     }
 
@@ -362,7 +362,7 @@ mod tests {
             .map(|entry| entry.unwrap().file_name())
             .collect();
 
-        let _ = discover_candidates(&[library.clone()]);
+        let _ = discover_candidates(std::slice::from_ref(&library));
         assert_eq!(fs::read(&sentinel).unwrap(), before);
         let data_entries_after: Vec<_> = fs::read_dir(&data)
             .unwrap()
@@ -379,7 +379,7 @@ mod tests {
         let library = fixture_dir("unsafe-install-dir");
         let manifest = library.join("steamapps").join("appmanifest_380870.acf");
         write_manifest(&manifest, "380870", "..\\outside");
-        assert!(discover_candidates(&[library.clone()]).is_empty());
+        assert!(discover_candidates(std::slice::from_ref(&library)).is_empty());
         fs::write(
             &manifest,
             r#""AppState"
@@ -389,7 +389,7 @@ mod tests {
 }"#,
         )
         .unwrap();
-        assert!(discover_candidates(&[library.clone()]).is_empty());
+        assert!(discover_candidates(std::slice::from_ref(&library)).is_empty());
         remove_fixture(&library);
     }
 
@@ -398,7 +398,7 @@ mod tests {
         let library = fixture_dir("missing-steam-target");
         let manifest = library.join("steamapps").join("appmanifest_380870.acf");
         write_manifest(&manifest, "380870", "Missing Server");
-        let candidates = discover_candidates(&[library.clone()]);
+        let candidates = discover_candidates(std::slice::from_ref(&library));
         assert_eq!(candidates.len(), 1);
         assert!(!candidates[0].valid);
         assert!(!candidates[0].missing.is_empty());
