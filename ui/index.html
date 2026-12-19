@@ -483,6 +483,14 @@ const title = it => steam[it.wid]?.title || it.mods[0]?.name || `Item ${it.wid}`
 const snapshot = () => JSON.stringify([order, [...keep].sort(), maps]);
 const dirty = () => saved !== snapshot();
 
+function getModState(id, currentIds, savedIds, installedIds){
+  return {
+    active: currentIds.has(id),
+    missing: !installedIds.has(id),
+    pending: currentIds.has(id) !== savedIds.has(id),
+  };
+}
+
 // ---------------------------------------------------------------- historique (annuler / rétablir)
 function mutate(fn){
   const before = snapshot();
