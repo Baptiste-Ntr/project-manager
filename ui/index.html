@@ -336,6 +336,56 @@ aside.detail #p-detail{display:flex}
 .srvbody{display:block;padding:12px 18px 14px;border-top:1px solid #2a2f27;background:#161915}
 .chk{font-size:13.5px;line-height:1.45}
 .chk .ic{width:16px}
+/* installation du serveur dédié local (profil serveur local uniquement) */
+.sipanel{margin:12px 16px 0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;outline:none}
+.sipanel[hidden]{display:none}
+.sipanel.ok{border-color:var(--accent-d)}
+.sipanel.warn{border-color:#8a6524}
+.sihead{display:flex;align-items:center;gap:7px 10px;flex-wrap:wrap;margin-bottom:10px}
+.sititles{flex:1 1 180px;min-width:0;display:flex;flex-direction:column;gap:1px}
+.sititles h2{margin:0;font:700 15px/1.25 var(--head);letter-spacing:.02em}
+.sisub{font-size:12.5px;color:var(--muted);overflow-wrap:anywhere}
+.sisub b{color:var(--text);font-weight:600}
+#siRefresh{height:30px;padding:0 8px;font-size:12.5px;color:var(--muted);flex:none}
+#siRefresh:hover:not(:disabled){color:var(--text)}
+.sibody{display:flex;flex-direction:column;gap:9px;min-width:0;margin-bottom:10px}
+.sipath{display:flex;align-items:baseline;gap:4px 8px;flex-wrap:wrap;font-size:12.5px;min-width:0}
+.sipath > span{color:var(--muted);flex:none}
+.sipath code{font:12.5px/1.5 Consolas,monospace;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:2px 7px;word-break:break-all;max-width:100%}
+.sistate{margin:0;font-size:13.5px;line-height:1.45;color:var(--muted)}
+.sistate b{color:var(--text);font-weight:600}
+.sistate.ok{color:#cfe79a}
+.sistate.warn{color:#ffd58a}
+.simiss{margin:2px 0 0;padding-left:18px;font:12.5px/1.55 Consolas,monospace;color:#ffd58a}
+.simiss.bad{color:#ffb3a3}
+.siacts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.siacts .btn{height:36px;padding:0 14px;font-size:13.5px}
+.siacts .btn.primary{min-width:150px;justify-content:center}
+.sicand{display:flex;flex-direction:column;gap:5px;padding-top:9px;border-top:1px solid var(--line)}
+.sigroup{font-size:12px;font-weight:600;color:var(--muted)}
+.cand{display:flex;align-items:flex-start;gap:7px 9px;flex-wrap:wrap;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);font-size:13px}
+.cand .ct{flex:1 1 180px;min-width:0;display:flex;flex-direction:column;gap:2px}
+.cand .ct code{font:12px/1.5 Consolas,monospace;color:var(--text);word-break:break-all}
+.cand .pill{flex:none}
+.cand .btn{height:28px;padding:0 10px;font-size:12.5px;flex:none}
+.sihint{margin:0;font-size:12px;line-height:1.5;color:var(--muted)}
+.sihint code{font:11.5px Consolas,monospace;color:var(--text)}
+.sip{display:flex;align-items:center;gap:7px}
+.simsg{font-size:13px;line-height:1.45;border-radius:8px;padding:8px 10px;border:1px solid transparent;overflow-wrap:anywhere;margin:0 0 10px}
+.simsg.ok{background:#233317;border-color:#4c6423;color:#d6e9ac}
+.simsg.info{background:#1d3442;border-color:#33586d;color:#c6e4f2}
+.simsg.err{background:#2e1d17;border-color:#6a2e21;color:#f3cfc6}
+.simsg:empty{margin:0;padding:0;border:0;background:transparent}
+.sispin{display:inline-block;width:12px;height:12px;flex:none;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sispin .7s linear infinite;vertical-align:-2px;margin-right:6px}
+.sip .sispin,.sipanel .pill .sispin{margin-right:0;vertical-align:0}
+@keyframes sispin{to{transform:rotate(360deg)}}
+@media (max-width:640px){
+  .siacts{width:100%}
+  .siacts .btn{flex:1 1 auto;justify-content:center}
+  .siacts .btn.primary{min-width:0}
+  .cand .btn{flex:1 1 100%;justify-content:center}
+}
+@media (prefers-reduced-motion:reduce){ .sispin{animation:none;border-right-color:currentColor;opacity:.6} }
 </style>
 </head>
 <body>
@@ -387,6 +437,20 @@ aside.detail #p-detail{display:flex}
   <section id="gridwrap">
     <div id="saveNotice" role="status" aria-live="polite" aria-atomic="true"></div>
     <div id="banner"></div>
+    <section id="siPanel" class="sipanel" aria-labelledby="siTitle" tabindex="-1" hidden>
+      <div class="sihead">
+        <div class="sititles">
+          <h2 id="siTitle">Serveur dédié local</h2>
+          <div class="sisub" id="siSub"></div>
+        </div>
+        <span id="siPill" class="pill"></span>
+        <button class="btn small ghost" id="siRefresh" type="button" title="Relire l'état de l'installation pour ce profil">↻ Actualiser</button>
+      </div>
+      <div id="siBody" class="sibody"></div>
+      <div id="siStatus" class="simsg info" role="status" aria-live="polite" aria-atomic="true"></div>
+      <div id="siAlert" class="simsg err" role="alert" aria-live="assertive" aria-atomic="true"></div>
+      <p class="sihint">La détection de l'installation est en lecture seule : elle ne modifie rien. Lancer le serveur est une action explicite de ta part : le serveur peut ensuite créer ou mettre à jour ses fichiers habituels dans <code>Zomboid</code>.</p>
+    </section>
     <div class="bulk" id="bulk"></div>
     <div id="grid"></div>
   </section>
@@ -496,6 +560,7 @@ function redo(){ if(!future.length) return; history.push(snapshot()); restoreSna
 
 // ---------------------------------------------------------------- chargement
 async function load(profile, rescan){
+  resetServerInstall();
   const q = new URLSearchParams(); if(profile) q.set("profile", profile); if(rescan) q.set("rescan","1");
   S = await api("/api/state?"+q);
   showSaveNotice("");
@@ -511,6 +576,7 @@ async function load(profile, rescan){
   renderCtx();
   $("#mapsHint").innerHTML = isSolo() ? "Section <code>maps</code> du fichier de mods. Laisse vide si tu ne sais pas : le jeu choisit la map à la création de la partie." : "Ligne <code>Map=</code> du serveur. Les maps de mods doivent être <b>avant</b> la map de base (Muldraugh, KY).";
   render();
+  if(mode === "server" && !isFtp()) loadServerInstall(S.profile);
   loadSteam(rescan);
 }
 function rebuildIndex(){
@@ -1296,6 +1362,278 @@ function dnd(listSel, attr, getArr, setArr){
 dnd("#order", "id", () => order, a => order = a);
 dnd("#maplist", "map", () => maps, a => maps = a);
 
+// ================================================================ installation du serveur dédié local
+// Section propre aux profils serveur locaux (fichier .ini) ; distincte du dossier `serverDir` et jamais affichée en FTP ou en solo.
+const SI_LABEL = {detected:"Détecté", invalid:"Chemin invalide", notInstalled:"Serveur non installé"};
+const SI_PILL = {detected:"ok", invalid:"warn", notInstalled:""};
+let si = null, siProfile = null, siLoading = false, siBusy = null, siSeq = 0;
+let siFocus = null, siRestorePending = false;
+const SI_PLAY = `<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4v16l14-8z"/></svg>`;
+const siErrText = e => { const m = typeof e === "string" ? e : (e?.message ?? String(e ?? "")); return String(m || "").replace(/^Error:\s*/i, "").trim() || "erreur inconnue"; };
+const siNorm = p => String(p ?? "").replace(/[\\/]+$/, "").replace(/\//g, "\\").toLowerCase();
+const siMatches = profile => mode === "server" && !!S && S.profile === profile && !!profile && !String(profile).startsWith("ftp:");
+const siIdle = () => !siLoading && !siBusy && !!siProfile && siMatches(siProfile);
+function siNormalize(r, profile){
+  const state = ["detected","invalid","notInstalled"].includes(r?.state) ? r.state : "notInstalled";
+  const rawPath = r?.path;
+  const path = typeof rawPath === "string" && rawPath ? rawPath : null;
+  const missing = Array.isArray(r?.missing) ? r.missing.map(String) : [];
+  const candidates = (Array.isArray(r?.candidates) ? r.candidates : [])
+    .filter(c => c && typeof c.path === "string" && c.path)
+    .map(c => ({path: c.path, valid: !!c.valid, missing: Array.isArray(c.missing) ? c.missing.map(String) : []}));
+  return {profile: typeof r?.profile === "string" && r.profile ? r.profile : profile, path, state, missing, candidates};
+}
+function clearSiMsg(){ $("#siStatus").textContent = ""; $("#siAlert").textContent = ""; }
+function setSiStatus(text, tone){ const el = $("#siStatus"); el.className = "simsg " + (tone === "ok" ? "ok" : "info"); el.textContent = text; $("#siAlert").textContent = ""; }
+function setSiError(text){ const el = $("#siAlert"); el.className = "simsg err"; el.textContent = text; $("#siStatus").textContent = ""; }
+
+function resetServerInstall(){
+  siSeq++;
+  si = null; siProfile = null; siLoading = false; siBusy = null;
+  siFocus = null; siRestorePending = false;
+  clearSiMsg();
+  renderServerInstall();
+}
+async function loadServerInstall(profile){
+  if(mode !== "server" || !S || !profile || String(profile).startsWith("ftp:")){ resetServerInstall(); return; }
+  const seq = ++siSeq;
+  siProfile = profile; si = null; siLoading = true; siBusy = null;
+  siFocus = null; siRestorePending = false;
+  clearSiMsg();
+  renderServerInstall();
+  try{
+    const r = await invoke("server_install_state", {profile});
+    if(seq !== siSeq || !siMatches(profile)) return;
+    si = siNormalize(r, profile); siLoading = false;
+    renderServerInstall();
+  }catch(err){
+    if(seq !== siSeq || !siMatches(profile)) return;
+    siLoading = false; si = null;
+    setSiError("Impossible de vérifier l'installation du serveur dédié : " + siErrText(err));
+    renderServerInstall();
+  }
+}
+
+function siStateHtml(){
+  if(siLoading && !si) return `<p class="sihint sip"><span class="sispin" aria-hidden="true"></span>Lecture de l'installation associée à ce profil…</p>`;
+  if(!si) return `<p class="sihint">État de l'installation indisponible pour le moment. Clique sur « Actualiser » pour réessayer.</p>`;
+  const pathRow = si.path ? `<div class="sipath"><span>Dossier associé</span><code title="${esc(si.path)}">${esc(si.path)}</code></div>` : "";
+  let detail;
+  if(si.state === "detected"){
+    detail = `<p class="sistate ok">Installation complète : le serveur dédié peut être lancé pour « <b>${esc(siProfile)}</b> ».</p>`;
+  } else if(si.state === "invalid"){
+    detail = si.missing.length
+      ? `<p class="sistate warn">L'installation associée à ce profil est incomplète : il manque ${si.missing.length > 1 ? "ces éléments" : "cet élément"}.</p><ul class="simiss bad" aria-label="Éléments manquants dans le dossier associé">${si.missing.map(m => `<li>${esc(m)}</li>`).join("")}</ul>`
+      : `<p class="sistate warn">L'installation associée à ce profil est incomplète : le dossier ne contient pas tous les fichiers du serveur dédié.</p>`;
+  } else {
+    const nextStep = si.candidates.length ? "Choisis une installation ci-dessous ou un dossier sur ce PC." : "Choisis un dossier d'installation sur ce PC (SteamCMD ou autre).";
+    detail = `<p class="sistate">Aucune installation du serveur dédié n'est associée à ce profil. ${nextStep}</p>`;
+  }
+  return pathRow + detail;
+}
+function siActionsHtml(){
+  const busy = !!(siLoading || siBusy);
+  const launchOk = !!si && si.state === "detected" && !busy;
+  const launchLabel = siBusy === "launch" ? `<span class="sispin" aria-hidden="true"></span>Lancement…` : `${SI_PLAY}Lancer le serveur`;
+  const launchTitle = launchOk
+    ? `Lancer StartServer64.bat pour le profil « ${siProfile} ». Le serveur peut créer ou mettre à jour ses fichiers habituels dans Zomboid.`
+    : si && si.state === "invalid" ? "Lancement indisponible : l'installation associée est incomplète."
+    : si && si.state === "notInstalled" ? "Lancement indisponible : aucune installation n'est associée à ce profil."
+    : "Lancement indisponible tant que l'état de l'installation n'est pas vérifié.";
+  const chooseLabel = siBusy === "choose" ? `<span class="sispin" aria-hidden="true"></span>Ouverture du sélecteur…` : si?.path ? "Changer de dossier…" : "Choisir un dossier…";
+  const chooseTitle = "Choisir le dossier d'installation du serveur dédié sur ce PC (dossier Steam ou SteamCMD). Ce n'est pas le dossier des fichiers .ini.";
+  const clearLabel = siBusy === "clear" ? `<span class="sispin" aria-hidden="true"></span>Dissociation…` : "Dissocier";
+  return `<div class="siacts">
+    <button class="btn primary" id="siLaunch" type="button" ${launchOk ? "" : "disabled"} title="${esc(launchTitle)}">${launchLabel}</button>
+    <button class="btn" id="siChoose" type="button" ${busy ? "disabled" : ""} title="${esc(chooseTitle)}">${chooseLabel}</button>
+    ${si?.path ? `<button class="btn danger" id="siClear" type="button" ${busy ? "disabled" : ""} title="Retirer l'association pour ce profil ; les fichiers du serveur ne sont pas supprimés">${clearLabel}</button>` : ""}
+  </div>`;
+}
+function siCandidatesHtml(){
+  if(!si) return "";
+  const busy = !!(siLoading || siBusy);
+  if(!si.candidates.length){
+    if(si.state === "detected") return "";
+    return `<p class="sihint">Steam ne signale aucune installation du serveur dédié (app 380870). Tu peux choisir un dossier SteamCMD ou toute installation complète avec « Choisir un dossier… ».</p>`;
+  }
+  const rows = si.candidates.map((c, i) => {
+    const linked = !!si.path && siNorm(si.path) === siNorm(c.path);
+    const mine = siBusy === "set:" + i;
+    const label = linked ? "Associée ✓" : mine ? `<span class="sispin" aria-hidden="true"></span>Association…` : "Associer";
+    const miss = !c.valid
+      ? (c.missing.length
+          ? `<ul class="simiss" aria-label="Éléments manquants dans cette installation">${c.missing.map(m => `<li>${esc(m)}</li>`).join("")}</ul>`
+          : `<span class="sihint">Fichiers du serveur dédié incomplets.</span>`)
+      : "";
+    const aria = linked ? `Installation déjà associée au profil ${siProfile}` : `Associer l'installation ${c.path} au profil ${siProfile}`;
+    return `<div class="cand">
+      <div class="ct"><code title="${esc(c.path)}">${esc(c.path)}</code>${miss}</div>
+      <span class="pill ${c.valid ? "ok" : "warn"}">${c.valid ? "Complète" : "Incomplète"}</span>
+      <button class="btn small" type="button" data-si-link="${i}" ${linked || busy ? "disabled" : ""} aria-label="${esc(aria)}">${label}</button>
+    </div>`;
+  }).join("");
+  return `<div class="sicand"><div class="sigroup">Installations trouvées par Steam</div>${rows}</div>`;
+}
+
+function siCaptureFocusBeforeRender(panel){
+  return panel.contains(document.activeElement);
+}
+function siRestoreFocus(){
+  const panel = $("#siPanel");
+  if(!siRestorePending || panel.hidden) return;
+  let el = null;
+  if(siFocus?.id){ const q = panel.querySelector("#" + CSS.escape(siFocus.id)); if(q && !q.disabled) el = q; }
+  if(!el && siFocus?.link != null){ const q = panel.querySelector(`[data-si-link="${CSS.escape(String(siFocus.link))}"]`); if(q && !q.disabled) el = q; }
+  if(!el) el = ["siLaunch","siChoose","siRefresh"].map(id => panel.querySelector("#" + id)).find(x => x && !x.disabled) || null;
+  if(el){ el.focus({preventScroll:true}); siRestorePending = false; }
+  else if(document.activeElement !== panel){ panel.focus({preventScroll:true}); }
+}
+function renderServerInstall(){
+  const panel = $("#siPanel"); if(!panel) return;
+  const active = mode === "server" && !!S && !isFtp() && !!siProfile && siProfile === S.profile;
+  if(!active){ panel.hidden = true; siRestorePending = false; return; }
+  const hadFocus = siCaptureFocusBeforeRender(panel);
+  panel.hidden = false;
+  panel.classList.toggle("ok", si?.state === "detected");
+  panel.classList.toggle("warn", si?.state === "invalid");
+  panel.setAttribute("aria-busy", String(!!(siLoading || siBusy)));
+  $("#siSub").innerHTML = `Profil « <b>${esc(siProfile)}</b> »`;
+  const pill = $("#siPill");
+  if(siLoading){ pill.className = "pill info"; pill.innerHTML = `<span class="sispin" aria-hidden="true"></span>Vérification…`; }
+  else if(!si){ pill.className = "pill"; pill.textContent = "État inconnu"; }
+  else { pill.className = "pill " + (SI_PILL[si.state] || ""); pill.textContent = SI_LABEL[si.state] || si.state; }
+  const refreshBtn = $("#siRefresh");
+  refreshBtn.disabled = !!(siLoading || siBusy);
+  refreshBtn.innerHTML = siBusy === "refresh" ? `<span class="sispin" aria-hidden="true"></span>Actualisation…` : "↻ Actualiser";
+  $("#siBody").innerHTML = siStateHtml() + siActionsHtml() + siCandidatesHtml();
+  if(hadFocus) siRestorePending = true;
+  siRestoreFocus();
+}
+
+async function siSetPath(path, index){
+  if(!siIdle() || !si) return;
+  const profile = siProfile, seq = siSeq;
+  const target = typeof path === "string" ? path : "";
+  if(!target || (si.path && siNorm(si.path) === siNorm(target))) return;
+  siBusy = "set:" + index; clearSiMsg(); renderServerInstall();
+  try{
+    const r = await invoke("server_install_set", {profile, path: target});
+    if(seq !== siSeq || !siMatches(profile)) return;
+    si = siNormalize(r, profile); siBusy = null;
+    if(si.state === "detected") setSiStatus(`Installation associée pour « ${profile} » : état détecté.`, "ok");
+    else if(si.state === "invalid"){
+      const n = si.missing.length;
+      setSiStatus(`Installation associée pour « ${profile} », mais il manque ${n ? n + " élément" + (n > 1 ? "s" : "") : "des éléments"} pour lancer le serveur.`, "info");
+    }
+    else setSiStatus(`Association enregistrée pour « ${profile} ».`, "info");
+    renderServerInstall();
+  }catch(err){
+    if(seq !== siSeq || !siMatches(profile)) return;
+    siBusy = null;
+    setSiError("Impossible d'associer cette installation : " + siErrText(err));
+    renderServerInstall();
+  }
+}
+async function siClear(){
+  if(!siIdle() || !si?.path) return;
+  const profile = siProfile, seq = siSeq;
+  siBusy = "clear"; clearSiMsg(); renderServerInstall();
+  try{
+    const r = await invoke("server_install_set", {profile, path: null});
+    if(seq !== siSeq || !siMatches(profile)) return;
+    si = siNormalize(r, profile); siBusy = null;
+    setSiStatus(`Association retirée pour « ${profile} ».`, "ok");
+    renderServerInstall();
+  }catch(err){
+    if(seq !== siSeq || !siMatches(profile)) return;
+    siBusy = null;
+    setSiError("Impossible de retirer l'association : " + siErrText(err));
+    renderServerInstall();
+  }
+}
+async function siChoose(){
+  if(!siIdle()) return;
+  const profile = siProfile, seq = siSeq;
+  siBusy = "choose"; clearSiMsg(); renderServerInstall();
+  try{
+    const r = await invoke("server_install_choose", {profile});
+    if(seq !== siSeq || !siMatches(profile)) return;
+    siBusy = null;
+    if(r == null){
+      setSiStatus("Choix de dossier annulé : l'association n'a pas changé.", "info");
+      renderServerInstall(); return;
+    }
+    si = siNormalize(r, profile);
+    if(si.state === "detected") setSiStatus(`Dossier associé pour « ${profile} » : installation détectée.`, "ok");
+    else if(si.state === "invalid") setSiStatus(`Dossier associé pour « ${profile} », mais l'installation est incomplète : il manque ${si.missing.join(", ") || "des fichiers du serveur"}.`, "info");
+    else setSiStatus(`Dossier associé pour « ${profile} ».`, "info");
+    renderServerInstall();
+  }catch(err){
+    if(seq !== siSeq || !siMatches(profile)) return;
+    siBusy = null;
+    setSiError("Impossible de choisir le dossier d'installation : " + siErrText(err));
+    renderServerInstall();
+  }
+}
+async function siRefresh(){
+  if(!siIdle()) return;
+  const profile = siProfile, seq = siSeq;
+  siBusy = "refresh"; clearSiMsg(); renderServerInstall();
+  try{
+    const r = await invoke("server_install_state", {profile});
+    if(seq !== siSeq || !siMatches(profile)) return;
+    si = siNormalize(r, profile); siBusy = null;
+    setSiStatus(`Installation vérifiée : ${SI_LABEL[si.state] || si.state}.`, si.state === "detected" ? "ok" : "info");
+    renderServerInstall();
+  }catch(err){
+    if(seq !== siSeq || !siMatches(profile)) return;
+    siBusy = null;
+    setSiError("Impossible de vérifier l'installation : " + siErrText(err));
+    renderServerInstall();
+  }
+}
+async function siLaunch(){
+  if(!siIdle()) return;
+  if(!si || si.state !== "detected"){
+    setSiError(si?.state === "invalid"
+      ? `Lancement impossible : l'installation associée est incomplète.${si.missing.length ? " Il manque : " + si.missing.join(", ") + "." : ""}`
+      : "Lancement impossible : aucune installation du serveur dédié n'est associée à ce profil. Choisis d'abord un dossier.");
+    renderServerInstall(); return;
+  }
+  const profile = siProfile, seq = siSeq;
+  siBusy = "launch"; clearSiMsg(); renderServerInstall();
+  try{
+    await invoke("server_install_launch", {profile});
+    if(seq !== siSeq || !siMatches(profile)) return;
+    siBusy = null;
+    setSiStatus(`Serveur lancé pour « ${profile} ». Il peut créer ou mettre à jour ses fichiers habituels dans Zomboid.`, "ok");
+    renderServerInstall();
+  }catch(err){
+    if(seq !== siSeq || !siMatches(profile)) return;
+    siBusy = null;
+    setSiError("Impossible de lancer le serveur dédié : " + siErrText(err));
+    renderServerInstall();
+  }
+}
+
+$("#siPanel").addEventListener("focusin", e => {
+  const t = e.target.closest?.("button"); if(!t || !$("#siPanel").contains(t)) return;
+  if(t.id) siFocus = {id: t.id};
+  else if(t.dataset.siLink != null) siFocus = {link: t.dataset.siLink};
+});
+$("#siPanel").addEventListener("click", e => {
+  const b = e.target.closest("button"); if(!b || b.disabled) return;
+  if(b.id === "siRefresh") siRefresh();
+  else if(b.id === "siLaunch") siLaunch();
+  else if(b.id === "siChoose") siChoose();
+  else if(b.id === "siClear") siClear();
+  else if(b.dataset.siLink != null){
+    const i = Number(b.dataset.siLink);
+    const c = si && si.candidates && Number.isInteger(i) ? si.candidates[i] : null;
+    if(c) siSetPath(c.path, i);
+  }
+});
+
 // ================================================================ modes
 async function setMode(m, profile){
   if(m === mode && m !== "servers" && !profile) return;
@@ -1304,6 +1642,7 @@ async function setMode(m, profile){
   detailWid = null;
   mode = localStorage.pzmmMode = m;
   S = mode === "servers" ? S : null;
+  resetServerInstall();
   await boot(profile);
 }
 $("#btnExport").onclick = async () => {
