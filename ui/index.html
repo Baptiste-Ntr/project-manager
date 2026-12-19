@@ -216,6 +216,7 @@ body.page-join #serversView,body.page-home #homeView{display:block}
 .pill{display:inline-flex;align-items:center;gap:6px;font-size:var(--fs-1);padding:2px 9px;border-radius:var(--r1);background:var(--panel3);color:var(--muted);white-space:nowrap}
 .pill.ok{background:var(--accent-bg);color:var(--accent)} .pill.warn{background:var(--warn-bg);color:var(--warn)} .pill.bad{background:var(--bad-bg);color:var(--bad)} .pill.info{background:var(--info-bg);color:var(--info)}
 .pill.ok::before,.pill.warn::before,.pill.bad::before,.pill.info::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+#srPill,#siPill{font-family:var(--ff-sign);font-stretch:75%;font-size:var(--fs-3);letter-spacing:.02em}
 .srvbody{padding:2px 14px 12px;display:grid;grid-template-columns:1fr 1fr;gap:4px 24px}
 .srvbody .full{grid-column:1/-1}
 .chk{display:flex;gap:8px;align-items:flex-start;font-size:var(--fs-2);padding:5px 0}
@@ -436,37 +437,37 @@ aside.detail #p-detail{display:flex}
 .sipanel > .simsg{margin:0}
 .sipanel > .simsg:empty{display:none}
 /* carte d'état : lampe, verbe en Bahnschrift condensée, un bouton principal */
-.state{--st:var(--off);position:relative;border-radius:var(--r3);border:1px solid var(--line);overflow:hidden;background:radial-gradient(560px 220px at 60px 60px,color-mix(in srgb,var(--st) 14%,transparent),transparent 70%),var(--s2)}
-.state__band{height:8px;background:var(--st)}
-.state--off .state__band{background:repeating-linear-gradient(90deg,var(--line-ctl) 0 2px,transparent 2px 10px)}
-.state--on{--st:var(--st-on)}
-.state--starting{--st:var(--st-starting)}
-.state--starting .state__band{background:linear-gradient(135deg,var(--st-starting) 25%,#1a1c17 25% 50%,var(--st-starting) 50% 75%,#1a1c17 75%);background-size:22px 22px;animation:tape 1.4s linear infinite}
-.state--problem{--st:var(--st-problem)}
-.state--problem .state__band{background:linear-gradient(135deg,var(--st-problem) 25%,#1a1c17 25% 50%,var(--st-problem) 50% 75%,#1a1c17 75%);background-size:22px 22px}
-@keyframes tape{to{background-position:22px 0}}
-.state__main{display:flex;gap:var(--sp-5);align-items:center;padding:var(--sp-5) var(--sp-5) var(--sp-4);flex-wrap:wrap}
-.lamp{width:20px;height:20px;border-radius:50%;background:var(--st);flex:none;box-shadow:0 0 0 6px color-mix(in srgb,var(--st) 22%,transparent),0 0 28px 6px color-mix(in srgb,var(--st) 40%,transparent)}
-.state--off .lamp{background:transparent;box-shadow:inset 0 0 0 3px var(--off)}
-.state--starting .lamp{animation:lamp 1.6s ease-in-out infinite}
-@keyframes lamp{50%{box-shadow:0 0 0 10px color-mix(in srgb,var(--st) 8%,transparent),0 0 36px 10px color-mix(in srgb,var(--st) 55%,transparent)}}
-.state__text{flex:1 1 280px;min-width:0}
-.state__verb{margin:0;font:600 var(--fs-6)/1.1 var(--ff-sign);font-stretch:75%;letter-spacing:.01em;color:var(--text);outline:none}
-.state__sub{margin:var(--sp-1) 0 0;color:var(--text-2);overflow-wrap:anywhere}
-.state__actions{display:flex;gap:var(--sp-2);flex-wrap:wrap;align-items:center}
-.btn.lg{height:var(--h-lg);padding:0 var(--sp-5);font-size:var(--fs-4)}
-.btn.primary.lg{min-width:190px;justify-content:center}
-.state__detail{padding:0 var(--sp-5) var(--sp-5);display:flex;flex-direction:column;gap:var(--sp-4)}
-.state__detail:not(:has(> :not([hidden]):not(:empty))){display:none}
-.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-3);list-style:none;margin:0;padding:0}
-.step{display:flex;gap:var(--sp-3);align-items:flex-start;color:var(--text-3);font-size:var(--fs-2)}
-.step__n{width:24px;height:24px;border-radius:50%;border:2px solid var(--line-ctl);display:grid;place-items:center;flex:none;font-size:var(--fs-1);font-weight:600}
-.step b{display:block;font-weight:600;font-size:var(--fs-3);color:var(--text-2)}
-.step--done{color:var(--text-2)} .step--done .step__n{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
-.step--now{color:var(--text)} .step--now .step__n{border-color:var(--warn);color:var(--warn)} .step--now b{color:var(--text)}
-.bar{height:8px;border-radius:4px;background:var(--s0);overflow:hidden;border:1px solid var(--line)}
-.bar > i{display:block;height:100%;width:0;background:var(--warn);border-radius:3px;transition:width 1s linear}
-.bar-meta{display:flex;justify-content:space-between;gap:var(--sp-3);flex-wrap:wrap;color:var(--text-2);font-size:var(--fs-2);margin-top:var(--sp-2);font-variant-numeric:tabular-nums}
+.sipanel .state{--st:var(--off);position:relative;border-radius:var(--r3);border:1px solid var(--line);overflow:hidden;background:radial-gradient(560px 220px at 60px 60px,color-mix(in srgb,var(--st) 14%,transparent),transparent 70%),var(--s2)}
+.sipanel .state__band{height:8px;background:var(--st)}
+.sipanel .state--off .state__band{background:repeating-linear-gradient(90deg,var(--line-ctl) 0 2px,transparent 2px 10px)}
+.sipanel .state--on{--st:var(--st-on)}
+.sipanel .state--starting{--st:var(--st-starting)}
+.sipanel .state--starting .state__band{background:linear-gradient(135deg,var(--st-starting) 25%,#1a1c17 25% 50%,var(--st-starting) 50% 75%,#1a1c17 75%);background-size:22px 22px;animation:si-tape 1.4s linear infinite}
+.sipanel .state--problem{--st:var(--st-problem)}
+.sipanel .state--problem .state__band{background:linear-gradient(135deg,var(--st-problem) 25%,#1a1c17 25% 50%,var(--st-problem) 50% 75%,#1a1c17 75%);background-size:22px 22px}
+@keyframes si-tape{to{background-position:22px 0}}
+.sipanel .state__main{display:flex;gap:var(--sp-5);align-items:center;padding:var(--sp-5) var(--sp-5) var(--sp-4);flex-wrap:wrap}
+.sipanel .lamp{width:20px;height:20px;border-radius:50%;background:var(--st);flex:none;box-shadow:0 0 0 6px color-mix(in srgb,var(--st) 22%,transparent),0 0 28px 6px color-mix(in srgb,var(--st) 40%,transparent)}
+.sipanel .state--off .lamp{background:transparent;box-shadow:inset 0 0 0 3px var(--off)}
+.sipanel .state--starting .lamp{animation:si-lamp 1.6s ease-in-out infinite}
+@keyframes si-lamp{50%{box-shadow:0 0 0 10px color-mix(in srgb,var(--st) 8%,transparent),0 0 36px 10px color-mix(in srgb,var(--st) 55%,transparent)}}
+.sipanel .state__text{flex:1 1 280px;min-width:0}
+.sipanel .state__verb{margin:0;font:600 var(--fs-6)/1.1 var(--ff-sign);font-stretch:75%;letter-spacing:.01em;color:var(--text);outline:none}
+.sipanel .state__sub{margin:var(--sp-1) 0 0;color:var(--text-2);overflow-wrap:anywhere}
+.sipanel .state__actions{display:flex;gap:var(--sp-2);flex-wrap:wrap;align-items:center}
+.sipanel .btn.lg{height:var(--h-lg);padding:0 var(--sp-5);font-size:var(--fs-4)}
+.sipanel .btn.primary.lg{min-width:190px;justify-content:center}
+.sipanel .state__detail{padding:0 var(--sp-5) var(--sp-5);display:flex;flex-direction:column;gap:var(--sp-4)}
+.sipanel .state__detail:not(:has(> :not([hidden]):not(:empty))){display:none}
+.sipanel .steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-3);list-style:none;margin:0;padding:0}
+.sipanel .step{display:flex;gap:var(--sp-3);align-items:flex-start;color:var(--text-3);font-size:var(--fs-2)}
+.sipanel .step__n{width:24px;height:24px;border-radius:50%;border:2px solid var(--line-ctl);display:grid;place-items:center;flex:none;font-size:var(--fs-1);font-weight:600}
+.sipanel .step b{display:block;font-weight:600;font-size:var(--fs-3);color:var(--text-2)}
+.sipanel .step--done{color:var(--text-2)} .sipanel .step--done .step__n{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.sipanel .step--now{color:var(--text)} .sipanel .step--now .step__n{border-color:var(--warn);color:var(--warn)} .sipanel .step--now b{color:var(--text)}
+.sipanel .bar{height:8px;border-radius:4px;background:var(--s0);overflow:hidden;border:1px solid var(--line)}
+.sipanel .bar > i{display:block;height:100%;width:0;background:var(--warn);border-radius:3px;transition:width 1s linear}
+.sipanel .bar-meta{display:flex;justify-content:space-between;gap:var(--sp-3);flex-wrap:wrap;color:var(--text-2);font-size:var(--fs-2);margin-top:var(--sp-2);font-variant-numeric:tabular-nums}
 .simsg.warn{background:var(--warn-bg);border-left-color:var(--warn);color:var(--text)}
 .simsg p{margin:0 0 var(--sp-2)} .simsg p:last-child{margin-bottom:0}
 .sipw .srpw{display:flex;gap:var(--sp-2);align-items:center;flex-wrap:wrap;margin-top:var(--sp-2)}
@@ -494,17 +495,20 @@ aside.detail #p-detail{display:flex}
 .sidet__body{padding:0 var(--sp-4) var(--sp-3);display:flex;flex-direction:column;gap:var(--sp-3)}
 .sidet__body > .sibody{margin-bottom:0}
 .sidet .scbox{margin-bottom:0}
+/* au premier plan (rien d'installé) : le bouton principal de la carte suffit, ni branche, ni validation, ni second sélecteur */
+.scbox.front{border-top:0;padding-top:0}
+.scbox.front .scrow,.scbox.front .siacts,.scbox.front #scValidateNote,.scbox.front .sigroup{display:none}
 .sidet .srrun{margin:0}
 .srtools{display:flex;gap:var(--sp-2);flex-wrap:wrap;align-items:center}
-.btn.chip{border-radius:99px}
-.btn.chip.on{background:var(--accent-bg);border-color:var(--accent);color:var(--accent)}
+.sipanel .srchip{border-radius:99px}
+.sipanel .srchip.on{background:var(--accent-bg);border-color:var(--accent);color:var(--accent)}
 .srtrial{display:flex;gap:var(--sp-2);align-items:center;flex-wrap:wrap;font-size:var(--fs-2)}
 .srtrial .field{width:200px;height:var(--h-sm)}
 .sigroup.sub{margin-top:var(--sp-2)}
 .srlog.only-err .logline:not(.err):not(.app):not(.issue){display:none}
-@media (max-width:900px){ .state__main{gap:var(--sp-3);padding:var(--sp-4) var(--sp-4) var(--sp-3)} .state__detail{padding:0 var(--sp-4) var(--sp-4)} .steps{grid-template-columns:1fr} .state__verb{font-size:var(--fs-5)} }
-@media (prefers-reduced-motion:reduce){ .state--starting .state__band,.state--starting .lamp{animation:none} .bar > i{transition:none} }
-@media (forced-colors:active){ .lamp{forced-color-adjust:none} .state__band{forced-color-adjust:none} }
+@media (max-width:900px){ .sipanel .state__main{gap:var(--sp-3);padding:var(--sp-4) var(--sp-4) var(--sp-3)} .sipanel .state__detail{padding:0 var(--sp-4) var(--sp-4)} .sipanel .steps{grid-template-columns:1fr} .sipanel .state__verb{font-size:var(--fs-5)} }
+@media (prefers-reduced-motion:reduce){ .sipanel .state--starting .state__band,.sipanel .state--starting .lamp{animation:none} .sipanel .bar > i{transition:none} }
+@media (forced-colors:active){ .sipanel .lamp,.sipanel .state__band{forced-color-adjust:none} }
 #siRefresh{height:30px;padding:0 8px;font-size:var(--fs-2);color:var(--muted);flex:none}
 #siRefresh:hover:not(:disabled){color:var(--text)}
 .sibody{display:flex;flex-direction:column;gap:9px;min-width:0;margin-bottom:10px}
@@ -741,8 +745,8 @@ aside.detail #p-detail{display:flex}
             </div>
             <p id="srSummary" class="sihint"></p>
             <div class="srtools" role="group" aria-label="Filtrer le journal">
-              <button class="btn small chip on" type="button" data-sr-filter="all" aria-pressed="true">Tout</button>
-              <button class="btn small chip" type="button" data-sr-filter="err" aria-pressed="false">Avertissements et erreurs</button>
+              <button class="btn small srchip on" type="button" data-sr-filter="all" aria-pressed="true">Tout</button>
+              <button class="btn small srchip" type="button" data-sr-filter="err" aria-pressed="false">Avertissements et erreurs</button>
               <button class="btn small ghost" id="srCopyLog" type="button">Copier le journal</button>
             </div>
             <div id="srLog" class="srlog" role="log" aria-label="Journal du serveur" aria-live="off" tabindex="0"></div>
@@ -2298,7 +2302,7 @@ function siRestoreFocus(){
   let el = null;
   if(siFocus?.id){ const q = panel.querySelector("#" + CSS.escape(siFocus.id)); if(q && !q.disabled) el = q; }
   if(!el && siFocus?.link != null){ const q = panel.querySelector(`[data-si-link="${CSS.escape(String(siFocus.link))}"]`); if(q && !q.disabled) el = q; }
-  if(!el) el = ["siMain","siChoose","siRefresh"].map(id => panel.querySelector("#" + id)).find(x => x && !x.disabled) || null;
+  if(!el) el = ["siMain","siChoose","siRefresh"].map(id => panel.querySelector("#" + id)).find(x => x && !x.disabled && !x.hidden) || null;
   if(el){ el.focus({preventScroll:true}); siRestorePending = false; }
   else if(document.activeElement !== panel){ panel.focus({preventScroll:true}); }
 }
@@ -2314,6 +2318,7 @@ function renderServerInstall(){
   const front = !!scRun || (!!si && si.state !== "detected" && si.candidates.filter(c => c.valid).length !== 1);
   const box = $("#scBox"), slot = front ? $("#siScSlotCtx") : $("#siScSlotDet");
   if(box.parentNode !== slot) slot.appendChild(box);
+  box.classList.toggle("front", front);
   if(hadFocus) siRestorePending = true;
   siRenderCard();
   siRestoreFocus();
