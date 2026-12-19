@@ -131,6 +131,37 @@ impl AppState {
     }
 }
 
+fn set_install_path(settings: &mut Value, profile: &str, path: Option<String>) {
+    if !settings.is_object() {
+        *settings = json!({});
+    }
+
+    let settings_object = settings.as_object_mut().unwrap();
+    if path.is_none() && !settings_object.contains_key("serverInstallPaths") {
+        return;
+    }
+    let paths = settings_object
+        .entry("serverInstallPaths")
+        .or_insert_with(|| json!({}));
+    if !paths.is_object() {
+        *paths = json!({});
+    }
+    let paths_object = paths.as_object_mut().unwrap();
+
+    match path {
+        Some(path) => {
+            paths_object.insert(profile.to_string(), json!(path));
+        }
+        None => {
+            paths_object.remove(profile);
+        }
+    }
+
+    if paths_object.is_empty() {
+        settings_object.remove("serverInstallPaths");
+    }
+}
+
 fn home() -> PathBuf {
     std::env::var_os("USERPROFILE").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("."))
 }
@@ -531,6 +562,13 @@ fn ini_path(st: &AppState, profile: &str) -> R<PathBuf> {
         return Err("profil introuvable".into());
     }
     Ok(p)
+}
+
+fn local_server_profile_path(st: &AppState, profile: &str) -> R<PathBuf> {
+    if profile.starts_with("ftp:") {
+        return Err("un profil local est requis".into());
+    }
+    ini_path(st, profile)
 }
 
 struct Ini {
@@ -1135,6 +1173,115 @@ async fn open_thing(app: AppHandle, what: String, profile: Option<String>, wid: 
     Ok(())
 }
 
+fn server_install_state_data(st: &AppState, profile: &str) -> R<Value> {
+    local_server_profile_path(st, profile)?;
+    let candidates = server_install::discover_candidates(&steam_libraries());
+    server_install_state_data_with_candidates(st, profile, candidates)
+}
+
+fn server_install_state_data_with_candidates(
+    st: &AppState,
+    profile: &str,
+    candidates: Vec<server_install::InstallationCandidate>,
+) -> R<Value> {
+    local_server_profile_path(st, profile)?;
+    let settings = st.load_json("settings.json");
+    let path = settings
+        .get("serverInstallPaths")
+        .and_then(|paths| paths.get(profile))
+        .and_then(Value::as_str)
+        .map(str::to_string);
+    server_install_state_value(profile, path, candidates)
+}
+
+fn server_install_state_value(
+    profile: &str,
+    path: Option<String>,
+    candidates: Vec<server_install::InstallationCandidate>,
+) -> R<Value> {
+    let validation = path
+        .as_deref()
+        .map(|path| server_install::validate_installation(Path::new(path)));
+    let state = match validation.as_ref() {
+        Some(result) if result.valid => "detected",
+        Some(_) => "invalid",
+        None => "notInstalled",
+    };
+    let missing = validation
+        .as_ref()
+        .map(|result| result.missing.clone())
+        .unwrap_or_default();
+
+    Ok(json!({
+        "profile": profile,
+        "path": path,
+        "state": state,
+        "missing": missing,
+        "candidates": candidates,
+    }))
+}
+
+#[tauri::command]
+async fn server_install_state(app: AppHandle, profile: String) -> R<Value> {
+    blocking(app, move |st| server_install_state_data(st, &profile)).await
+}
+
+#[tauri::command]
+async fn server_install_set(app: AppHandle, profile: String, path: Option<String>) -> R<Value> {
+    if path.as_deref().is_some_and(|path| path.trim().is_empty()) {
+        return Err("chemin d'installation vide".into());
+    }
+
+    blocking(app, move |st| {
+        local_server_profile_path(st, &profile)?;
+        let mut settings = st.load_json("settings.json");
+        set_install_path(&mut settings, &profile, path);
+        st.save_json("settings.json", &settings)?;
+        server_install_state_data(st, &profile)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn server_install_choose(app: AppHandle, profile: String) -> R<Option<Value>> {
+    let initial_directory = blocking(app.clone(), {
+        let profile = profile.clone();
+        move |st| {
+            local_server_profile_path(st, &profile)?;
+            let settings = st.load_json("settings.json");
+            let associated = settings
+                .get("serverInstallPaths")
+                .and_then(|paths| paths.get(&profile))
+                .and_then(Value::as_str)
+                .map(PathBuf::from)
+                .filter(|path| path.is_dir());
+            Ok(associated.unwrap_or_else(|| st.server_dir()))
+        }
+    })
+    .await?;
+
+    let picked = app
+        .dialog()
+        .file()
+        .set_title("Choisir l'installation du serveur dédié Project Zomboid")
+        .set_directory(initial_directory)
+        .blocking_pick_folder();
+    let Some(path) = picked.and_then(|file| file.into_path().ok()) else {
+        return Ok(None);
+    };
+    let path = path.to_string_lossy().to_string();
+
+    blocking(app, move |st| {
+        local_server_profile_path(st, &profile)?;
+        let mut settings = st.load_json("settings.json");
+        set_install_path(&mut settings, &profile, Some(path));
+        st.save_json("settings.json", &settings)?;
+        server_install_state_data(st, &profile)
+    })
+    .await
+    .map(Some)
+}
+
 #[tauri::command]
 fn open_url(app: AppHandle, url: String) -> R<()> {
     let ok = url.starts_with("steam://") || url.starts_with("https://steamcommunity.com/") || url.starts_with("https://store.steampowered.com/");
@@ -1303,7 +1450,7 @@ pub fn run() {
         .register_uri_scheme_protocol("poster", |ctx, req| poster_response(ctx.app_handle(), req.uri().path()))
         .invoke_handler(tauri::generate_handler![
             get_state, save, steam, collection, get_conflicts, presets_get, presets_set, backups, restore, open_thing, open_url,
-            choose_server_dir, reset_server_dir, solo_state, solo_save, servers_get, servers_set, server_query, server_from_log, server_join, server_check_join, ftp_test, ftp_list,
+            choose_server_dir, reset_server_dir, server_install_state, server_install_set, server_install_choose, solo_state, solo_save, servers_get, servers_set, server_query, server_from_log, server_join, server_check_join, ftp_test, ftp_list,
             ftp_pull, ftp_upload, ftp_forget_password, export_ini, update_pending, update_install
         ])
         .run(tauri::generate_context!())
@@ -1842,5 +1989,78 @@ mod workshop_tests {
         let mods = vec!["A".to_string()];
         assert_eq!(compute_workshop(&items, &mods, &old, &[], false), vec!["1"]);
         assert_eq!(compute_workshop(&items, &mods, &old, &[], true), vec!["9", "1"]);
+    }
+
+    fn test_app_state() -> (AppState, PathBuf) {
+        use std::sync::atomic::{AtomicU64, Ordering};
+        static NEXT: AtomicU64 = AtomicU64::new(0);
+        let data_dir = std::env::temp_dir().join(format!(
+            "pzmm-server-install-settings-{}-{}",
+            std::process::id(),
+            NEXT.fetch_add(1, Ordering::Relaxed)
+        ));
+        let server_dir = data_dir.join("profiles");
+        fs::create_dir_all(&server_dir).unwrap();
+        let st = AppState::new(data_dir.clone());
+        st.save_json(
+            "settings.json",
+            &json!({"serverDir": server_dir.to_string_lossy()}),
+        )
+        .unwrap();
+        (st, data_dir)
+    }
+
+    #[test]
+    fn server_install_paths_are_independent_and_shared_per_profile() {
+        let mut settings = json!({"serverDir":"C:/Users/test/Zomboid/Server","other":true});
+        set_install_path(&mut settings, "alpha", Some("D:/PZ Dedicated".into()));
+        set_install_path(&mut settings, "beta", Some("D:/PZ Dedicated".into()));
+        set_install_path(&mut settings, "alpha", None);
+
+        assert_eq!(settings["serverDir"], "C:/Users/test/Zomboid/Server");
+        assert!(settings["serverInstallPaths"].get("alpha").is_none());
+        assert_eq!(settings["serverInstallPaths"]["beta"], "D:/PZ Dedicated");
+        assert_eq!(settings["other"], true);
+    }
+
+    #[test]
+    fn server_install_associations_reject_ftp_and_missing_local_profiles() {
+        let (st, data_dir) = test_app_state();
+        assert!(local_server_profile_path(&st, "ftp:alpha").is_err());
+        assert!(local_server_profile_path(&st, "missing").is_err());
+
+        let profile_path = st.server_dir().join("alpha.ini");
+        fs::write(&profile_path, b"").unwrap();
+        assert_eq!(local_server_profile_path(&st, "alpha").unwrap(), profile_path);
+        let _ = fs::remove_dir_all(data_dir);
+    }
+
+    #[test]
+    fn invalid_server_install_path_is_reported_and_clear_preserves_other_profiles() {
+        let (st, data_dir) = test_app_state();
+        fs::write(st.server_dir().join("alpha.ini"), b"").unwrap();
+
+        let mut settings = st.load_json("settings.json");
+        set_install_path(
+            &mut settings,
+            "alpha",
+            Some(data_dir.join("missing-install").to_string_lossy().to_string()),
+        );
+        set_install_path(&mut settings, "beta", Some("D:/Shared Install".into()));
+        st.save_json("settings.json", &settings).unwrap();
+
+        let state =
+            server_install_state_data_with_candidates(&st, "alpha", Vec::new()).unwrap();
+        assert_eq!(state["state"], "invalid");
+        assert!(!state["missing"].as_array().unwrap().is_empty());
+        assert_eq!(
+            state["path"],
+            data_dir.join("missing-install").to_string_lossy().as_ref()
+        );
+
+        set_install_path(&mut settings, "alpha", None);
+        assert!(settings["serverInstallPaths"].get("alpha").is_none());
+        assert_eq!(settings["serverInstallPaths"]["beta"], "D:/Shared Install");
+        let _ = fs::remove_dir_all(data_dir);
     }
 }
