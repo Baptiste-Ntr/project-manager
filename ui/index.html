@@ -143,6 +143,7 @@ aside{border-left:1px solid var(--line);background:var(--panel);display:flex;fle
 .tabs button{flex:1;background:none;border:0;border-bottom:2px solid transparent;padding:11px 4px 9px;font-family:var(--head);font-size:var(--fs-2);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .tabs button.on{color:var(--text);border-bottom-color:var(--accent)}
 .tabs button .n{font-family:var(--ff-ui);font-size:var(--fs-1);margin-left:4px;padding:0 5px;border-radius:8px;background:var(--panel3);color:var(--text)}
+.tabs button .n:empty{display:none}
 .tabs button .n.warn{background:var(--warn-bg);color:var(--warn)} .tabs button .n.bad{background:var(--bad-bg);color:var(--bad)}
 .pane{display:none;flex-direction:column;min-height:0;flex:1} .pane.on{display:flex}
 .panetools{display:flex;gap:6px;padding:10px;flex-wrap:wrap;align-items:center}
@@ -277,19 +278,28 @@ details.raw table{border-collapse:collapse;margin-top:6px;width:100%} details.ra
 }
 
 /* ================================================================ refonte (déc. 2026) */
-header{gap:10px;padding:10px 16px}
-header .btn{height:42px;padding:0 14px}
-header .iconbtn{width:38px;padding:0;background:transparent;border-color:transparent}
-header .iconbtn:hover:not(:disabled){background:var(--panel3)}
-header .iconbtn svg{width:18px;height:18px}
+header{gap:var(--sp-3);padding:0 var(--sp-4);min-height:56px;background:var(--s1);flex-wrap:nowrap}
+header .btn{height:var(--h-lg);padding:0 var(--sp-4)}
+/* barre d'outils de la page : recherche, historique, outils de liste, enregistrement */
+.pagebar{display:flex;align-items:center;gap:var(--sp-2);padding:var(--sp-3) var(--sp-4) 0;flex-wrap:wrap;background:var(--s1)}
+.pagebar .btn{height:var(--h-ctl);padding:0 var(--sp-3)}
+.pagebar .iconbtn{width:var(--h-ctl);padding:0;background:transparent;border-color:transparent}
+.pagebar .iconbtn:hover:not(:disabled){background:var(--s3)}
+.pagebar .iconbtn svg{width:18px;height:18px}
+.pagebar #revert{background:transparent;border-color:transparent;color:var(--text-2)}
+.pagebar .dropmenu{top:44px}
+/* pastille « un serveur tourne » (header) */
+.spill{display:inline-flex;align-items:center;gap:var(--sp-2);height:var(--h-ctl);padding:0 var(--sp-3);border-radius:var(--r1);border:1px solid var(--line);background:var(--accent-bg);color:var(--accent);font:600 var(--fs-3)/1 var(--ff-sign);font-stretch:75%;letter-spacing:.03em;white-space:nowrap}
+.spill::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor;flex:none}
+.spill:hover{background:var(--s3)} .spill.warn{background:var(--warn-bg);color:var(--warn)}
 .btn svg{flex:none}
 .btn.play{color:var(--info)}
-.btn.primary.count{min-width:140px;justify-content:center}
+.btn.primary.count{min-width:150px;justify-content:center}
 #revert{background:transparent;border-color:transparent}
 .vsep{width:1px;height:28px;background:var(--line);flex:none}
-.searchwrap{flex:1 1 200px;max-width:420px}
-.searchwrap input{width:100%;height:42px;padding-left:34px}
-.searchwrap::before{top:9px;left:12px}
+.searchwrap{flex:1 1 160px;max-width:420px}
+.searchwrap input{width:100%;height:var(--h-ctl);padding-left:34px}
+.searchwrap::before{top:6px;left:12px}
 /* fil d'Ariane du header : titre de la page / cible */
 .crumb{display:flex;align-items:center;gap:var(--sp-2);min-width:0}
 .crumb h1{margin:0;font:600 var(--fs-5)/1.2 var(--ff-disp);white-space:nowrap}
@@ -322,7 +332,7 @@ header .iconbtn svg{width:18px;height:18px}
 .dropmenu button:hover{background:var(--panel3)}
 .dropmenu button span{display:flex;flex-direction:column;line-height:1.25} .dropmenu button small{font-size:var(--fs-1);color:var(--muted)}
 /* barre de filtres */
-.toolbar{padding:12px 16px;gap:8px}
+.toolbar{padding:var(--sp-3) var(--sp-4);gap:var(--sp-2);border-bottom:0}
 .chip{height:34px;padding:0 12px;border-radius:var(--r1);font-size:var(--fs-2)}
 .chip.hot b{color:var(--bad)}
 .toolbar select.field{height:34px;border-radius:8px}
@@ -542,10 +552,16 @@ aside.detail #p-detail{display:flex}
       <div class="ctxmenu" id="ctxMenu" role="menu"></div>
     </div>
   </div>
-  <div class="searchwrap editonly"><input id="search" class="field" placeholder="Rechercher un mod, un auteur, un ID…  ( / )" autocomplete="off"></div>
-  <button class="btn iconbtn editonly" id="undo" title="Annuler la dernière action (Ctrl+Z)" aria-label="Annuler" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
-  <button class="btn iconbtn editonly" id="redo" title="Rétablir (Ctrl+Y)" aria-label="Rétablir" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
   <div class="spacer"></div>
+  <button type="button" class="spill" id="srvPill" data-act="nav-server" title="Un serveur lancé par l'application tourne : voir Mon serveur" hidden><span id="srvPillTx">Serveur en marche</span></button>
+  <button type="button" class="btn play" id="btnPlay" title="Lancer Project Zomboid via Steam"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4v16l14-8z"/></svg>Jouer</button>
+</header>
+<div class="pagebar editonly">
+  <div class="searchwrap"><input id="search" class="field" placeholder="Rechercher un mod, un auteur, un ID…  ( / )" autocomplete="off"></div>
+  <div class="spacer"></div>
+  <button class="btn iconbtn" id="undo" title="Annuler la dernière action (Ctrl+Z)" aria-label="Annuler" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
+  <button class="btn iconbtn" id="redo" title="Rétablir (Ctrl+Y)" aria-label="Rétablir" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
+  <button class="btn" id="revert" title="Revenir à ce qui est enregistré" hidden>Tout annuler</button>
   <div class="drop" id="tools">
     <button class="btn" id="toolsBtn" aria-haspopup="true" aria-expanded="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>Listes et sauvegardes<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
     <div class="dropmenu" role="menu">
@@ -555,11 +571,8 @@ aside.detail #p-detail{display:flex}
       <button class="editonly" id="btnExport" role="menuitem"><span>Exporter<small>Enregistrer une copie du fichier où tu veux</small></span></button>
     </div>
   </div>
-  <button type="button" class="btn play" id="btnPlay" title="Lancer Project Zomboid via Steam"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4v16l14-8z"/></svg>Jouer</button>
-  <div class="vsep editonly"></div>
-  <button class="btn editonly" id="revert" disabled title="Revenir à ce qui est enregistré">Tout annuler</button>
-  <button class="btn primary count editonly" id="saveBtn" disabled title="Ctrl+S">Enregistré</button>
-</header>
+  <button class="btn primary count" id="saveBtn" disabled title="Ctrl+S">Enregistré</button>
+</div>
 <div class="toolbar">
   <div class="chips" id="chips"></div>
   <select id="cat" class="field" aria-label="Catégorie" style="padding:4px 8px"></select>
@@ -1067,8 +1080,10 @@ function render(){
 
   const d = dirty();
   const nChg = d ? changeCount() : 0;
-  $("#saveBtn").disabled = !d || saveInProgress; $("#revert").disabled = !d;
+  $("#saveBtn").disabled = !d || saveInProgress; $("#revert").hidden = !d;
   $("#saveBtn").textContent = saveProgressLabel || (d ? (nChg ? `Enregistrer (${nChg})` : "Enregistrer") : "Enregistré");
+  // annuler / rétablir / tout annuler : seulement quand il y a quelque chose à défaire ou à refaire
+  $("#undo").hidden = $("#redo").hidden = !(d || history.length || future.length);
   $("#undo").disabled = !history.length; $("#redo").disabled = !future.length;
   $("#status").textContent = d ? "● Modifications non enregistrées" : isSolo() ? `${label(S.profile)} à jour` : isFtp() ? `${label(S.profile)} · copie locale à jour` : `${S.profile}.ini à jour`;
   $("#status").className = "status" + (d ? " dirty" : "");
@@ -1840,6 +1855,8 @@ function updateSrvPill(){
   const on = srActive(sr);
   const starting = on && (sr.state === "starting" || sr.awaitingPassword);
   $("#railDot").hidden = !on; $("#railDot").className = "rail-dot" + (starting ? " warn" : "");
+  $("#srvPill").hidden = !on; $("#srvPill").className = "spill" + (starting ? " warn" : "");
+  $("#srvPillTx").textContent = !on ? "" : sr.awaitingPassword ? "Serveur : mot de passe à créer" : sr.state === "starting" ? "Serveur : démarrage…" : "Serveur en marche";
 }
 let srPrimed = false;
 async function primeServerRun(){
