@@ -1276,9 +1276,15 @@ fn trial_password() -> String {
 }
 
 fn server_run_defaults(st: &AppState, profile: &str) -> Value {
+    let ini = local_server_profile_path(st, profile).ok();
+    let ports = server_run::read_ports(ini.as_deref());
     json!({
         "memory": {"min": server_run::MIN_MEMORY_MB, "max": server_run::MAX_MEMORY_MB, "default": server_run::DEFAULT_MEMORY_MB},
         "defaultTrialDir": st.data_dir.join("server-trials").join(safe_name(profile)).to_string_lossy(),
+        // adresse à partager : ports lus du .ini du profil, adresse du PC sur le réseau local, monde déjà créé ou non
+        "ports": {"game": ports.game, "udp": ports.udp},
+        "lanIp": server_run::lan_ip(),
+        "worldExists": server_run::world_exists(&home().join("Zomboid"), profile),
     })
 }
 

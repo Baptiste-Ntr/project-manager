@@ -90,7 +90,7 @@ header{flex-wrap:nowrap} header .btn{padding:6px 10px}
 .status{font-size:var(--fs-1);color:var(--muted);white-space:nowrap} .status.dirty{color:var(--warn)}
 main{display:grid;grid-template-columns:1fr 400px;min-height:0}
 #gridwrap{overflow:auto;min-height:0}
-.bulk{display:none;align-items:center;gap:8px;padding:8px 16px 0;font-size:var(--fs-2);color:var(--muted)} .bulk.show{display:flex}
+.bulk{display:none;align-items:center;gap:8px;padding:8px 16px 0;font-size:var(--fs-2);color:var(--muted)} .bulk.show{display:flex;flex-wrap:wrap}
 #grid{padding:14px 16px 24px;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;align-content:start;grid-auto-rows:max-content}
 #grid.list{grid-template-columns:1fr;gap:4px}
 .card{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:var(--r2);display:flex;flex-direction:column;overflow:hidden;transition:border-color .15s,transform .15s}
@@ -121,6 +121,12 @@ main{display:grid;grid-template-columns:1fr 400px;min-height:0}
 .mod-state{flex:none;padding:1px 5px;border-radius:4px;background:var(--panel3);font-size:var(--fs-1);font-weight:600;white-space:nowrap}
 .mod-state.active{color:var(--accent)} .mod-state.inactive{color:var(--muted)} .mod-state.missing{color:var(--bad)}
 .mod-pending{flex:none;padding:1px 5px;border:1px solid var(--info);border-radius:4px;color:var(--new);font-size:var(--fs-1);white-space:nowrap}
+/* états d'un mod, sobres : « activé » est porté par l'interrupteur et le liseré de la carte (pas de badge) ; désactivé, manquant et en attente se distinguent */
+.modrow .mod-state.active,.dmod .hd .mod-state.active{display:none}
+.mod-state.inactive{background:transparent;color:var(--text-3);padding-right:0}
+.mod-state.missing{background:var(--bad-bg);color:var(--bad)}
+.card.pending{border-style:dashed} .card.pending:not(.problem):not(.sel){border-color:var(--info)}
+#grid.list .card.pending{background:color-mix(in srgb,var(--info) 9%,var(--panel))}
 .warnline{font-size:var(--fs-1);color:var(--warn)} .warnline.bad{color:var(--bad)}
 .foot{display:flex;gap:6px;padding:8px 12px;border-top:1px solid var(--line);align-items:center}
 .foot .keep{margin-left:auto;font-size:var(--fs-1);color:var(--muted);display:flex;align-items:center;gap:4px;cursor:pointer}
@@ -257,7 +263,15 @@ details.raw table{border-collapse:collapse;margin-top:6px;width:100%} details.ra
 .rail-item svg{flex:none}
 .rail-dot{position:absolute;top:6px;right:16px;width:9px;height:9px;border-radius:50%;background:var(--st-on);border:2px solid var(--s0)}
 .rail-dot.warn{background:var(--st-starting)}
+.rail-item[data-draft]::after{content:"";position:absolute;top:6px;left:16px;width:9px;height:9px;border-radius:50%;background:var(--info);border:2px solid var(--s0)}
 .rail .spacer{flex:1}
+.bulknote{color:var(--text-3)} .bulkres{color:var(--text);font-weight:600}
+.revbtn{display:inline-flex;align-items:center;gap:var(--sp-2);height:var(--h-ctl);padding:0 var(--sp-3);border-radius:var(--r1);border:1px solid var(--line);background:var(--s2);color:var(--text-2);font-size:var(--fs-2);font-weight:600;white-space:nowrap}
+.revbtn::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor;flex:none}
+.revbtn:hover{background:var(--s3)} .revbtn.ok{color:var(--accent)} .revbtn.warn{color:var(--warn);background:var(--warn-bg)} .revbtn.bad{color:var(--bad);background:var(--bad-bg)}
+.revsum{display:flex;flex-direction:column;gap:2px;padding:var(--sp-3) var(--sp-3) 0;font-size:var(--fs-2);color:var(--text-2)}
+.revsum b{font:600 var(--fs-4)/1.3 var(--ff-disp)} .revsum.ok b{color:var(--accent)} .revsum.warn b{color:var(--warn)} .revsum.bad b{color:var(--bad)}
+.cfbox{margin:var(--sp-2) var(--sp-3) var(--sp-4)} .cfbox .hint{padding:0 0 var(--sp-2)}
 .n-badge{margin-left:var(--sp-1);padding:0 6px;border-radius:8px;background:var(--s4);font-size:var(--fs-1)} .n-badge:empty{display:none}
 .n-badge.warn{background:var(--warn-bg);color:var(--warn)} .n-badge.bad{background:var(--bad-bg);color:var(--bad)}
 .sethead{margin:var(--sp-4) 0 var(--sp-1);font:600 var(--fs-4)/1.3 var(--ff-disp)} .sethead:first-child{margin-top:0}
@@ -296,7 +310,7 @@ details.raw table{border-collapse:collapse;margin-top:6px;width:100%} details.ra
 .found li.yes .fk{color:var(--accent)} .found li.no .fk{color:var(--warn)}
 .found details{margin-top:var(--sp-2);font-size:var(--fs-1);color:var(--text-3)}
 .found details summary{cursor:pointer;padding:4px 0}
-/* tiroir « Ordre et problèmes » sous 1100 px */
+/* tiroir « Ordre, vérification et maps » sous 1100 px */
 .drawerbtn,.drawerhead,#scrim{display:none}
 @media (max-width:1099.98px){
   main{grid-template-columns:minmax(0,1fr)}
@@ -317,7 +331,6 @@ header .btn{height:var(--h-lg);padding:0 var(--sp-4)}
 .pagebar .iconbtn{width:var(--h-ctl);padding:0;background:transparent;border-color:transparent}
 .pagebar .iconbtn:hover:not(:disabled){background:var(--s3)}
 .pagebar .iconbtn svg{width:18px;height:18px}
-.pagebar #revert{background:transparent;border-color:transparent;color:var(--text-2)}
 .pagebar .dropmenu{top:44px}
 /* pastille « un serveur tourne » (header) */
 .spill{display:inline-flex;align-items:center;gap:var(--sp-2);height:var(--h-ctl);padding:0 var(--sp-3);border-radius:var(--r1);border:1px solid var(--line);background:var(--accent-bg);color:var(--accent);font:600 var(--fs-3)/1 var(--ff-sign);font-stretch:75%;letter-spacing:.03em;white-space:nowrap}
@@ -326,7 +339,17 @@ header .btn{height:var(--h-lg);padding:0 var(--sp-4)}
 .btn svg{flex:none}
 .btn.play{color:var(--info)}
 .btn.primary.count{min-width:150px;justify-content:center}
-#revert{background:transparent;border-color:transparent}
+/* barre « Appliquer » : un brouillon par cible, toujours visible en bas de l'éditeur */
+#toast{bottom:calc(var(--sb-h,0px) + var(--sp-4))}
+.savebar{flex:none;display:flex;align-items:center;gap:var(--sp-2) var(--sp-3);flex-wrap:wrap;padding:var(--sp-2) var(--sp-4);background:var(--s2);border-top:1px solid var(--line)}
+.savebar .btn{height:var(--h-ctl);padding:0 var(--sp-3)}
+.sb-msg{flex:1 1 300px;min-width:0;display:flex;flex-direction:column;font-size:var(--fs-3);line-height:1.35;overflow-wrap:anywhere}
+.sb-sub{font-size:var(--fs-2);color:var(--text-2)} .sb-sub:empty{display:none}
+#status::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:var(--sp-2);vertical-align:0;background:var(--text-3)}
+.savebar.clean #status{color:var(--text-2)} .savebar.clean #status::before,.savebar.ok #status::before{background:var(--accent)}
+.savebar.dirty #status::before,.savebar.info #status::before{background:var(--info)}
+.savebar.warn #status::before{background:var(--warn)} .savebar.bad #status::before{background:var(--bad)}
+.savebar.dirty,.savebar.warn,.savebar.bad{border-top-color:var(--line-ctl)}
 .vsep{width:1px;height:28px;background:var(--line);flex:none}
 .searchwrap{flex:1 1 160px;max-width:420px}
 .searchwrap input{width:100%;height:var(--h-ctl);padding-left:34px}
@@ -466,15 +489,84 @@ aside.detail #p-detail{display:flex}
 .chk{font-size:var(--fs-2);line-height:1.45}
 .chk .ic{width:16px}
 /* installation du serveur dédié local (profil serveur local uniquement) */
-.sipanel{margin:12px 16px 0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;outline:none}
+.sipanel{margin:12px 16px 0;display:flex;flex-direction:column;gap:var(--sp-3);outline:none}
 .sipanel[hidden]{display:none}
-.sipanel.ok{border-color:var(--accent-d)}
-.sipanel.warn{border-color:var(--warn)}
-.sihead{display:flex;align-items:center;gap:7px 10px;flex-wrap:wrap;margin-bottom:10px}
-.sititles{flex:1 1 180px;min-width:0;display:flex;flex-direction:column;gap:1px}
-.sititles h2{margin:0;font:700 var(--fs-3)/1.25 var(--head);letter-spacing:.02em}
-.sisub{font-size:var(--fs-2);color:var(--muted);overflow-wrap:anywhere}
-.sisub b{color:var(--text);font-weight:600}
+.sipanel > #siCard{order:0} .sipanel > #siStatus,.sipanel > #siAlert{order:1} .sipanel > .simods{order:2} .sipanel > .sidet{order:3}
+.sipanel > .simsg{margin:0}
+.sipanel > .simsg:empty{display:none}
+/* carte d'état : lampe, verbe en Bahnschrift condensée, un bouton principal */
+.sipanel .state{--st:var(--off);position:relative;border-radius:var(--r3);border:1px solid var(--line);overflow:hidden;background:radial-gradient(560px 220px at 60px 60px,color-mix(in srgb,var(--st) 14%,transparent),transparent 70%),var(--s2)}
+.sipanel .state__band{height:8px;background:var(--st)}
+.sipanel .state--off .state__band{background:repeating-linear-gradient(90deg,var(--line-ctl) 0 2px,transparent 2px 10px)}
+.sipanel .state--on{--st:var(--st-on)}
+.sipanel .state--starting{--st:var(--st-starting)}
+.sipanel .state--starting .state__band{background:linear-gradient(135deg,var(--st-starting) 25%,#1a1c17 25% 50%,var(--st-starting) 50% 75%,#1a1c17 75%);background-size:22px 22px;animation:si-tape 1.4s linear infinite}
+.sipanel .state--problem{--st:var(--st-problem)}
+.sipanel .state--problem .state__band{background:linear-gradient(135deg,var(--st-problem) 25%,#1a1c17 25% 50%,var(--st-problem) 50% 75%,#1a1c17 75%);background-size:22px 22px}
+@keyframes si-tape{to{background-position:22px 0}}
+.sipanel .state__main{display:flex;gap:var(--sp-5);align-items:center;padding:var(--sp-5) var(--sp-5) var(--sp-4);flex-wrap:wrap}
+.sipanel .lamp{width:20px;height:20px;border-radius:50%;background:var(--st);flex:none;box-shadow:0 0 0 6px color-mix(in srgb,var(--st) 22%,transparent),0 0 28px 6px color-mix(in srgb,var(--st) 40%,transparent)}
+.sipanel .state--off .lamp{background:transparent;box-shadow:inset 0 0 0 3px var(--off)}
+.sipanel .state--starting .lamp{animation:si-lamp 1.6s ease-in-out infinite}
+@keyframes si-lamp{50%{box-shadow:0 0 0 10px color-mix(in srgb,var(--st) 8%,transparent),0 0 36px 10px color-mix(in srgb,var(--st) 55%,transparent)}}
+.sipanel .state__text{flex:1 1 280px;min-width:0}
+.sipanel .state__verb{margin:0;font:600 var(--fs-6)/1.1 var(--ff-sign);font-stretch:75%;letter-spacing:.01em;color:var(--text);outline:none}
+.sipanel .state__sub{margin:var(--sp-1) 0 0;color:var(--text-2);overflow-wrap:anywhere}
+.sipanel .state__actions{display:flex;gap:var(--sp-2);flex-wrap:wrap;align-items:center}
+.sipanel .btn.lg{height:var(--h-lg);padding:0 var(--sp-5);font-size:var(--fs-4)}
+.sipanel .btn.primary.lg{min-width:190px;justify-content:center}
+.sipanel .state__detail{padding:0 var(--sp-5) var(--sp-5);display:flex;flex-direction:column;gap:var(--sp-4)}
+.sipanel .state__detail:not(:has(> :not([hidden]):not(:empty))){display:none}
+.sipanel .steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-3);list-style:none;margin:0;padding:0}
+.sipanel .step{display:flex;gap:var(--sp-3);align-items:flex-start;color:var(--text-3);font-size:var(--fs-2)}
+.sipanel .step__n{width:24px;height:24px;border-radius:50%;border:2px solid var(--line-ctl);display:grid;place-items:center;flex:none;font-size:var(--fs-1);font-weight:600}
+.sipanel .step b{display:block;font-weight:600;font-size:var(--fs-3);color:var(--text-2)}
+.sipanel .step--done{color:var(--text-2)} .sipanel .step--done .step__n{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.sipanel .step--now{color:var(--text)} .sipanel .step--now .step__n{border-color:var(--warn);color:var(--warn)} .sipanel .step--now b{color:var(--text)}
+.sipanel .bar{height:8px;border-radius:4px;background:var(--s0);overflow:hidden;border:1px solid var(--line)}
+.sipanel .bar > i{display:block;height:100%;width:0;background:var(--warn);border-radius:3px;transition:width 1s linear}
+.sipanel .bar-meta{display:flex;justify-content:space-between;gap:var(--sp-3);flex-wrap:wrap;color:var(--text-2);font-size:var(--fs-2);margin-top:var(--sp-2);font-variant-numeric:tabular-nums}
+.simsg.warn{background:var(--warn-bg);border-left-color:var(--warn);color:var(--text)}
+.simsg p{margin:0 0 var(--sp-2)} .simsg p:last-child{margin-bottom:0}
+.sipw .srpw{display:flex;gap:var(--sp-2);align-items:center;flex-wrap:wrap;margin-top:var(--sp-2)}
+.sipw .srpw .field{width:260px;max-width:100%;height:var(--h-ctl)}
+.sivh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.sifail{display:flex;flex-direction:column;gap:var(--sp-2);background:var(--bad-bg);border:1px solid var(--bad);border-radius:var(--r2);padding:var(--sp-3) var(--sp-4);font-size:var(--fs-3)}
+.sifail p{margin:0;overflow-wrap:anywhere} .sifail b{color:var(--text)}
+.sifaillines{margin:0;padding-left:18px;font:var(--fs-1)/1.5 var(--ff-mono);color:var(--text-2);overflow-wrap:anywhere}
+.sifaillines:empty{display:none}
+.sishare{display:flex;flex-direction:column;gap:var(--sp-2);background:var(--s0);border:1px solid var(--line);border-radius:var(--r2);padding:var(--sp-3) var(--sp-4)}
+.sishare h3{margin:0;font:600 var(--fs-3)/1.3 var(--ff-ui)}
+.sishare .addr{display:flex;align-items:center;gap:var(--sp-2) var(--sp-3);flex-wrap:wrap}
+.sishare .addr > span{color:var(--text-2);font-size:var(--fs-2);min-width:150px}
+.sishare .addr code{font:var(--fs-4) var(--ff-mono);color:var(--text)}
+.sishare .sihint{color:var(--text-2)}
+.simods{margin:0;display:flex;align-items:center;gap:var(--sp-2) var(--sp-3);flex-wrap:wrap;font-size:var(--fs-3);color:var(--text-2)}
+.simods b{color:var(--text)}
+.sidet{background:var(--panel);border:1px solid var(--line);border-radius:var(--r3)}
+.sidet > summary{cursor:pointer;display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-3) var(--sp-4);list-style:none;font-weight:600;border-radius:var(--r3)}
+.sidet > summary::-webkit-details-marker{display:none}
+.sidet > summary::before{content:"";width:8px;height:8px;border-right:2px solid var(--text-2);border-bottom:2px solid var(--text-2);transform:rotate(-45deg);transition:transform .15s;flex:none;margin:0 4px 0 2px}
+.sidet[open] > summary::before{transform:rotate(45deg)}
+.sidet__b{font-weight:400;font-size:var(--fs-2);color:var(--text-2)}
+.sidet__b.warn{color:var(--warn)} .sidet__b.bad{color:var(--bad)}
+.sidet__body{padding:0 var(--sp-4) var(--sp-3);display:flex;flex-direction:column;gap:var(--sp-3)}
+.sidet__body > .sibody{margin-bottom:0}
+.sidet .scbox{margin-bottom:0}
+/* au premier plan (rien d'installé) : le bouton principal de la carte suffit, ni branche, ni validation, ni second sélecteur */
+.scbox.front{border-top:0;padding-top:0}
+.scbox.front .scrow,.scbox.front .siacts,.scbox.front #scValidateNote,.scbox.front .sigroup{display:none}
+.sidet .srrun{margin:0}
+.srtools{display:flex;gap:var(--sp-2);flex-wrap:wrap;align-items:center}
+.sipanel .srchip{border-radius:99px}
+.sipanel .srchip.on{background:var(--accent-bg);border-color:var(--accent);color:var(--accent)}
+.srtrial{display:flex;gap:var(--sp-2);align-items:center;flex-wrap:wrap;font-size:var(--fs-2)}
+.srtrial .field{width:200px;height:var(--h-sm)}
+.sigroup.sub{margin-top:var(--sp-2)}
+.srlog.only-err .logline:not(.err):not(.app):not(.issue){display:none}
+@media (max-width:900px){ .sipanel .state__main{gap:var(--sp-3);padding:var(--sp-4) var(--sp-4) var(--sp-3)} .sipanel .state__detail{padding:0 var(--sp-4) var(--sp-4)} .sipanel .steps{grid-template-columns:1fr} .sipanel .state__verb{font-size:var(--fs-5)} }
+@media (prefers-reduced-motion:reduce){ .sipanel .state--starting .state__band,.sipanel .state--starting .lamp{animation:none} .sipanel .bar > i{transition:none} }
+@media (forced-colors:active){ .sipanel .lamp,.sipanel .state__band{forced-color-adjust:none} }
 #siRefresh{height:30px;padding:0 8px;font-size:var(--fs-2);color:var(--muted);flex:none}
 #siRefresh:hover:not(:disabled){color:var(--text)}
 .sibody{display:flex;flex-direction:column;gap:9px;min-width:0;margin-bottom:10px}
@@ -526,7 +618,6 @@ aside.detail #p-detail{display:flex}
 .srlog{height:260px;overflow:auto;background:var(--s0);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:var(--fs-1)/1.45 var(--ff-mono);color:var(--text-2);resize:vertical;min-height:90px}
 .srlog .logline{white-space:pre-wrap;overflow-wrap:anywhere}
 .srlog .logline.err{color:var(--bad)}
-.sihint.srfail{font-size:var(--fs-2);color:var(--text);background:var(--bad-bg);border:1px solid var(--bad);border-radius:8px;padding:8px 10px}
 .srlog .logline.app{color:var(--info);font-style:italic}
 .srlog:empty::before{content:"Aucun message pour l'instant.";color:var(--muted)}
 .srform{display:flex;gap:8px 14px;flex-wrap:wrap;align-items:flex-end}
@@ -598,7 +689,6 @@ aside.detail #p-detail{display:flex}
   <div class="spacer"></div>
   <button class="btn iconbtn" id="undo" title="Annuler la dernière action (Ctrl+Z)" aria-label="Annuler" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
   <button class="btn iconbtn" id="redo" title="Rétablir (Ctrl+Y)" aria-label="Rétablir" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
-  <button class="btn" id="revert" title="Revenir à ce qui est enregistré" hidden>Tout annuler</button>
   <div class="drop" id="tools">
     <button class="btn" id="toolsBtn" aria-haspopup="true" aria-expanded="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>Outils de liste<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
     <div class="dropmenu" role="menu" aria-label="Outils de liste">
@@ -608,7 +698,6 @@ aside.detail #p-detail{display:flex}
       <button class="editonly" id="btnExport" role="menuitem"><span>Exporter<small>Enregistrer une copie du fichier où tu veux</small></span></button>
     </div>
   </div>
-  <button class="btn primary count" id="saveBtn" disabled title="Ctrl+S">Enregistré</button>
 </div>
 <div class="toolbar">
   <div class="chips" id="chips"></div>
@@ -619,8 +708,8 @@ aside.detail #p-detail{display:flex}
   </select>
   <div class="seg" id="view" role="group" aria-label="Affichage"><button data-v="grid" class="on" title="Grille" aria-label="Vue en grille" aria-pressed="true">▦</button><button data-v="list" title="Liste" aria-label="Vue en liste" aria-pressed="false">☰</button></div>
   <div class="spacer"></div>
-  <button type="button" class="btn drawerbtn" id="drawerBtn" data-act="drawer-toggle" aria-expanded="false" aria-controls="aside" title="Ordre de chargement, problèmes, conflits et maps">Ordre et problèmes<span class="n-badge" id="drawerN"></span></button>
-  <span class="status" id="status"></span>
+  <button type="button" class="revbtn ok" id="reviewBtn" data-act="showissues" title="Vérification des fichiers de mods : dépendances, ordre, maps, versions. Ça ne garantit pas que tout marche en jeu."><span id="reviewTx">Aucun problème détecté</span></button>
+  <button type="button" class="btn drawerbtn" id="drawerBtn" data-act="drawer-toggle" aria-expanded="false" aria-controls="aside" title="Ordre de chargement, vérification et maps">Ordre et maps</button>
   <span class="stat" id="stats"></span>
   <button class="btn small ghost" id="rescan" title="Actualiser les mods installés et les infos Steam">↻ Actualiser</button>
 </div>
@@ -635,47 +724,100 @@ aside.detail #p-detail{display:flex}
     <div id="saveNotice" role="status" aria-live="polite" aria-atomic="true"></div>
     <div id="banner"></div>
     <section id="siPanel" class="sipanel" aria-labelledby="siTitle" tabindex="-1" hidden>
-      <div class="sihead">
-        <div class="sititles">
-          <h2 id="siTitle">Serveur dédié local</h2>
-          <div class="sisub" id="siSub"></div>
+      <div id="siCard" class="state state--off">
+        <div class="state__band" aria-hidden="true"></div>
+        <div class="state__main">
+          <span class="lamp" aria-hidden="true"></span>
+          <div class="state__text">
+            <h2 id="siTitle" class="state__verb" tabindex="-1"></h2>
+            <p id="siSubline" class="state__sub" role="status"></p>
+          </div>
+          <div class="state__actions">
+            <button class="btn primary lg" id="siMain" type="button" hidden></button>
+            <button class="btn lg" id="siAlt" type="button" hidden></button>
+            <!-- #12 : le bouton « Arrêter » viendra ici (rien à afficher avant que l'arrêt propre existe) -->
+            <span id="siStopSlot" hidden></span>
+          </div>
         </div>
-        <span id="siPill" class="pill"></span>
-        <button class="btn small ghost" id="siRefresh" type="button" title="Revérifier l'installation pour ce profil">↻ Revérifier</button>
+        <div class="state__detail" id="siZone">
+          <ol class="steps" id="siSteps" aria-label="Étapes du démarrage" hidden>
+            <li class="step step--done"><span class="step__n" aria-hidden="true">&#10003;</span><span><b>Lancement</b>Le programme du serveur est démarré</span></li>
+            <li class="step step--now" id="siStep2"><span class="step__n" aria-hidden="true">2</span><span><b id="siStep2T">Chargement des mods et du monde</b><span id="siStep2D">La partie la plus longue</span></span></li>
+            <li class="step" id="siStep3"><span class="step__n" aria-hidden="true">3</span><span><b>En marche</b>Les joueurs peuvent se connecter</span></li>
+          </ol>
+          <div id="siProg" hidden>
+            <div class="bar" id="siBar" role="progressbar" aria-label="Durée estimée du démarrage" aria-valuemin="0" aria-valuemax="100"><i id="siBarFill"></i></div>
+            <div class="bar-meta"><span id="siElapsed"></span><span>durée habituelle : environ 1 min 20</span></div>
+          </div>
+          <div id="siDelay" class="simsg warn" hidden>
+            <p><b>Le démarrage est plus long que d'habitude.</b> Premier lancement, monde à créer ou beaucoup de mods : le serveur tourne peut-être toujours. L'application n'affichera « En marche » que lorsqu'il l'aura annoncé.</p>
+            <button class="btn small" id="siDelayLog" type="button">Voir le journal</button>
+          </div>
+          <div id="srPwRow" class="simsg warn sipw" role="group" aria-labelledby="srPwLabel" hidden>
+            <p id="srPwLabel"><b>Choisis le mot de passe administrateur de ton serveur.</b></p>
+            <p class="sihint">Il te servira à te connecter en administrateur dans le jeu. Note-le : l'application ne le réaffichera pas.</p>
+            <div class="srpw">
+              <label for="srPw" class="sivh">Mot de passe administrateur</label>
+              <input class="field" id="srPw" type="password" autocomplete="new-password" maxlength="128">
+              <button class="btn small" id="srPwShow" type="button" aria-pressed="false">Afficher</button>
+              <button class="btn small" id="srPwGen" type="button">Générer</button>
+              <button class="btn primary" id="srPwSend" type="button">Envoyer au serveur</button>
+            </div>
+          </div>
+          <div id="siFail" class="sifail" hidden>
+            <p><b>Pourquoi</b> <span id="siFailWhy"></span></p>
+            <p><b>Que faire</b> <span id="siFailDo">Lis les dernières lignes du journal, puis réessaie. Si le problème vient d'un port occupé, ferme l'autre serveur avant de relancer.</span></p>
+            <ul id="siFailLines" class="sifaillines" aria-label="Derniers messages importants du serveur"></ul>
+          </div>
+          <div id="siScSlotCtx"></div>
+          <div id="siShare" class="sishare" hidden></div>
+        </div>
       </div>
-      <div id="siBody" class="sibody"></div>
-      <div id="srRun" class="srrun" hidden>
-        <div class="srhead"><b>Serveur lancé par l'application</b><span id="srPill" class="pill"></span><span id="srMeta" class="srmeta"></span></div>
-        <p id="srNote" class="sihint"></p>
-        <div id="srPwRow" class="srpw" hidden>
-          <label for="srPw">Mot de passe du compte administrateur (premier démarrage)</label>
-          <input class="field" id="srPw" type="password" autocomplete="off" maxlength="128">
-          <button class="btn small primary" id="srPwSend" type="button">Envoyer au serveur</button>
+      <p id="siMods" class="simods"><span id="siModsTx"></span> <button class="btn small ghost" id="siModsGo" type="button">Modifier les mods</button></p>
+      <details id="siDetails" class="sidet">
+        <summary><span class="sidet__t">Détails</span><span id="siDetBadge" class="sidet__b"></span></summary>
+        <div class="sidet__body">
+          <div id="siBody" class="sibody"></div>
+          <div id="siScSlotDet">
+            <section id="scBox" class="scbox" aria-labelledby="scTitle" hidden>
+              <div class="sigroup" id="scTitle">Installer ou mettre à jour le serveur</div>
+              <div id="scBody" class="sibody"></div>
+              <div id="scProg" class="scprog" hidden>
+                <div class="scbar ind" id="scBar" role="progressbar" aria-label="Progression de l'installation" aria-valuemin="0" aria-valuemax="100"><i id="scBarFill"></i></div>
+                <div class="scprogtext" id="scProgText" role="status" aria-live="polite"></div>
+              </div>
+              <div id="scLog" class="sclog" role="log" aria-label="Sortie de SteamCMD" aria-live="off" tabindex="0" hidden></div>
+            </section>
+          </div>
+          <div id="srRun" class="srrun" hidden>
+            <div class="srhead"><b>Journal du serveur</b><span id="srMeta" class="srmeta"></span></div>
+            <div id="srTrialRow" class="srtrial" hidden>
+              <label for="srTrialPw">Mot de passe administrateur du test</label>
+              <input class="field" id="srTrialPw" type="password" readonly autocomplete="off">
+              <button class="btn small" id="srTrialShow" type="button" aria-pressed="false">Afficher</button>
+              <button class="btn small" id="srTrialCopy" type="button">Copier</button>
+            </div>
+            <p id="srSummary" class="sihint"></p>
+            <div class="srtools" role="group" aria-label="Filtrer le journal">
+              <button class="btn small srchip on" type="button" data-sr-filter="all" aria-pressed="true">Tout</button>
+              <button class="btn small srchip" type="button" data-sr-filter="err" aria-pressed="false">Avertissements et erreurs</button>
+              <button class="btn small ghost" id="srCopyLog" type="button">Copier le journal</button>
+            </div>
+            <div id="srLog" class="srlog" role="log" aria-label="Journal du serveur" aria-live="off" tabindex="0"></div>
+          </div>
         </div>
-        <div id="srLog" class="srlog" role="log" aria-label="Journal du serveur" aria-live="off" tabindex="0"></div>
-      </div>
-      <section id="scBox" class="scbox" aria-labelledby="scTitle" hidden>
-        <div class="sigroup" id="scTitle">Installer ou mettre à jour avec SteamCMD</div>
-        <div id="scBody" class="sibody"></div>
-        <div id="scProg" class="scprog" hidden>
-          <div class="scbar ind" id="scBar" role="progressbar" aria-label="Progression de SteamCMD" aria-valuemin="0" aria-valuemax="100"><i id="scBarFill"></i></div>
-          <div class="scprogtext" id="scProgText" role="status" aria-live="polite"></div>
-        </div>
-        <div id="scLog" class="sclog" role="log" aria-label="Sortie de SteamCMD" aria-live="off" tabindex="0" hidden></div>
-      </section>
+      </details>
       <div id="siStatus" class="simsg info" role="status" aria-live="polite" aria-atomic="true"></div>
       <div id="siAlert" class="simsg err" role="alert" aria-live="assertive" aria-atomic="true"></div>
-      <p class="sihint">La détection de l'installation est en lecture seule : elle ne modifie rien. Lancer le serveur est une action explicite de ta part : en mode « serveur réel », il peut ensuite créer ou mettre à jour ses fichiers habituels dans <code>Zomboid</code> ; un « essai isolé » n'y touche jamais.</p>
     </section>
     <div class="bulk" id="bulk"></div>
     <div id="grid"></div>
   </section>
-  <aside id="aside" aria-label="Ordre et problèmes">
-    <div class="drawerhead"><span>Ordre et problèmes</span><button type="button" class="btn ghost iconbtn" id="drawerClose" data-act="drawer-close" aria-label="Fermer le panneau"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <aside id="aside" aria-label="Ordre, vérification et maps">
+    <div class="drawerhead"><span>Ordre, vérification et maps</span><button type="button" class="btn ghost iconbtn" id="drawerClose" data-act="drawer-close" aria-label="Fermer le panneau"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="tabs" id="tabs" role="tablist" aria-label="Analyse de la liste">
       <button data-t="order" class="on" role="tab" id="tab-order" aria-controls="p-order" aria-selected="true" tabindex="0">Ordre<span class="n" id="nOrder"></span></button>
-      <button data-t="issues" role="tab" id="tab-issues" aria-controls="p-issues" aria-selected="false" tabindex="-1">Problèmes<span class="n" id="nIssues"></span></button>
-      <button data-t="conflicts" role="tab" id="tab-conflicts" aria-controls="p-conflicts" aria-selected="false" tabindex="-1">Conflits<span class="n" id="nConf"></span></button>
+      <button data-t="issues" role="tab" id="tab-issues" aria-controls="p-issues" aria-selected="false" tabindex="-1">À vérifier<span class="n" id="nIssues"></span></button>
       <button data-t="maps" role="tab" id="tab-maps" aria-controls="p-maps" aria-selected="false" tabindex="-1">Maps<span class="n" id="nMaps"></span></button>
     </div>
     <div class="pane on" id="p-order" role="tabpanel" aria-labelledby="tab-order">
@@ -687,12 +829,15 @@ aside.detail #p-detail{display:flex}
       <div class="scroll"><ol id="order"></ol></div>
     </div>
     <div class="pane" id="p-issues" role="tabpanel" aria-labelledby="tab-issues">
-      <div class="panetools"><button class="btn small" id="fixAll">Tout corriger automatiquement</button></div>
-      <div class="scroll" id="issues"></div>
-    </div>
-    <div class="pane" id="p-conflicts" role="tabpanel" aria-labelledby="tab-conflicts">
-      <div class="hint" style="padding-top:10px">Fichiers présents dans plusieurs mods actifs : c'est le mod chargé <b>en dernier</b> qui l'emporte. Souvent voulu (patchs, correctifs), à vérifier si un mod semble ne pas marcher.</div>
-      <div class="scroll" id="conflicts"></div>
+      <div class="revsum ok" id="revSum"><b id="revTitle">Aucun problème détecté</b><span id="revSub"></span></div>
+      <div class="panetools"><button class="btn small" id="fixAll" hidden>Tout corriger automatiquement</button></div>
+      <div class="scroll">
+        <div id="issues"></div>
+        <details class="adv cfbox"><summary><b>Fichiers en double</b><span class="adv-sum" id="nConf"></span></summary><div class="adv-body">
+          <div class="hint">Fichiers présents dans plusieurs mods actifs : c'est le mod chargé <b>en dernier</b> qui l'emporte. Souvent voulu (patchs, correctifs), à vérifier si un mod semble ne pas marcher. Information, pas un problème.</div>
+          <div id="conflicts"></div>
+        </div></details>
+      </div>
     </div>
     <div class="pane" id="p-maps" role="tabpanel" aria-labelledby="tab-maps">
       <div class="hint" style="padding-top:10px" id="mapsHint">Ligne <code>Map=</code> du serveur. Les maps de mods doivent être <b>avant</b> la map de base (Muldraugh, KY).</div>
@@ -701,6 +846,13 @@ aside.detail #p-detail{display:flex}
     <div id="p-detail"></div>
   </aside>
 </main>
+<div class="savebar editonly" id="savebar" role="region" aria-label="Changements à appliquer" hidden>
+  <div class="sb-msg"><span id="status" role="status" aria-live="polite" aria-atomic="true"></span><span class="sb-sub" id="sbSub"></span></div>
+  <button type="button" class="btn primary" id="sbRetry" hidden>Réessayer</button>
+  <button type="button" class="btn ghost" id="revert" title="Revenir à ce qui est écrit dans le fichier" hidden>Tout annuler</button>
+  <button type="button" class="btn" id="sbPreview" title="Voir ce qui va changer, sans rien écrire" hidden>Prévisualiser</button>
+  <button type="button" class="btn primary count" id="saveBtn" title="Ctrl+S" hidden>Appliquer</button>
+</div>
 </div>
 </div>
 <div id="scrim" data-act="drawer-close"></div>
@@ -912,6 +1064,18 @@ async function go(dest){
   await setMode(r.mode);
 }
 
+// ---------------------------------------------------------------- brouillons par cible
+// Un seul brouillon par fichier cible (« mode:profil »). Quitter une cible (page, partie, serveur) le met de côté ; y revenir le restitue,
+// à condition que le fichier n'ait pas changé entre-temps (base identique), sinon il est abandonné avec un message.
+const drafts = new Map();
+let sKey = "";
+function stashDraft(){
+  if(!S || !sKey || mode === "servers") return;   // en mode « servers », S n'est plus la cible affichée : le brouillon est déjà de côté
+  if(dirty()) drafts.set(sKey, {order:[...order], keep:[...keep], maps:[...maps], base:saved, history, future});
+  else drafts.delete(sKey);
+}
+const draftKeys = () => new Set([...drafts.keys(), ...(S && sKey && mode !== "servers" && dirty() ? [sKey] : [])]);
+
 // ---------------------------------------------------------------- historique (annuler / rétablir)
 function mutate(fn){
   const focus = captureMutationFocus(document);
@@ -937,9 +1101,17 @@ async function load(profile, rescan){
   const enabled = new Set(order);
   keep = new Set(S.workshop.filter(w => { const it = itemById(w); return it && !it.mods.some(m => enabled.has(m.id)); }));
   saved = snapshot(); history = []; future = [];
+  sKey = mode + ":" + S.profile;
+  const draft = drafts.get(sKey); drafts.delete(sKey);
+  let draftDropped = false;
+  if(draft){
+    if(draft.base === saved){ order = [...draft.order]; keep = new Set(draft.keep); maps = [...draft.maps]; history = draft.history; future = draft.future; }
+    else draftDropped = true;
+  }
   // mémorise les cibles de ce mode pour le sélecteur « Mods de … » (l'autre mode n'est pas chargé)
   try{ localStorage["pzmmCtx_"+mode] = JSON.stringify({profiles:S.profiles, labels:S.profileLabels||{}}); }catch{}
   renderCtx();
+  if(draftDropped) showSaveNotice("Tes changements en attente sur cette liste ont été abandonnés : le fichier a changé depuis.", "warn");
   $("#mapsHint").innerHTML = isSolo() ? "Section <code>maps</code> du fichier de mods. Laisse vide si tu ne sais pas : le jeu choisit la map à la création de la partie." : "Ligne <code>Map=</code> du serveur. Les maps de mods doivent être <b>avant</b> la map de base (Muldraugh, KY).";
   render();
   if(mode === "server" && !isFtp()) loadServerInstall(S.profile);
@@ -1073,8 +1245,8 @@ function render(){
   });
   const counts = {all:rows.length, on:0, off:0, problem:0, recent:0, map:0};
   rows.forEach(r => { r.on ? counts.on++ : counts.off++; if(r.prob) counts.problem++; if(r.recent && r.on) counts.recent++; if(r.map) counts.map++; });
-  const chipDefs = [["all","Tous"],["on","Actifs"],["off","Inactifs"],["problem","Problèmes"],["recent","Mis à jour"],["map","Maps"]];
-  $("#chips").innerHTML = chipDefs.map(([k,l]) => `<button class="chip ${filter===k?"on":""} ${k==="problem"&&counts.problem?"hot":""}" data-f="${k}" ${k==="recent"?`title="Mods actifs mis à jour depuis ton dernier enregistrement"`:""}>${l}<b>${counts[k]}</b></button>`).join("");
+  const chipDefs = [["all","Tous"],["on","Actifs"],["off","Inactifs"],["problem","À vérifier"],["recent","Mis à jour"],["map","Maps"]];
+  $("#chips").innerHTML = chipDefs.map(([k,l]) => `<button class="chip ${filter===k?"on":""} ${k==="problem"&&counts.problem?"hot":""}" data-f="${k}" ${k==="recent"?`title="Mods actifs mis à jour depuis ta dernière application des changements"`:""}>${l}<b>${counts[k]}</b></button>`).join("");
 
   let list = rows.filter(r =>
     (filter==="all" || (filter==="on" && r.on) || (filter==="off" && !r.on) || (filter==="problem" && r.prob) || (filter==="recent" && r.recent && r.on) || (filter==="map" && r.map)) &&
@@ -1099,10 +1271,15 @@ function render(){
   const bulkIds = getBulkModIds(list, installedIds);
   const offN = bulkIds.filter(id=>!enabled.has(id)).length;
   const onN = bulkIds.filter(id=>enabled.has(id)).length;
-  $("#bulk").className = "bulk" + (narrowed ? " show" : "");
-  $("#bulk").innerHTML = narrowed ? `${list.length} item(s) affiché(s) ·
-    <button class="btn small" data-act="bulkOn" ${offN?"":"disabled"}>Activer les ${offN} mods affichés</button>
-    <button class="btn small" data-act="bulkOff" ${onN?"":"disabled"}>Désactiver les ${onN} mods affichés</button>` : "";
+  // les mods non installés de la liste ne sont jamais touchés ; le résultat de la dernière action groupée reste visible tant que la liste n'a pas changé
+  const unknownN = order.filter(id => !installedIds.has(id)).length;
+  const bulkRes = bulkNote && bulkNote.snap === snapshot() ? bulkNote.text : "";
+  $("#bulk").className = "bulk" + (narrowed || bulkRes ? " show" : "");
+  $("#bulk").innerHTML = (narrowed ? `${list.length} item(s) affiché(s) ·
+    <button class="btn small" data-act="bulkOn" ${offN?"":"disabled"}>${offN===1?"Activer le mod affiché":`Activer les ${offN} mods affichés`}</button>
+    <button class="btn small" data-act="bulkOff" ${onN?"":"disabled"}>${onN===1?"Désactiver le mod affiché":`Désactiver les ${onN} mods affichés`}</button>
+    ${unknownN ? `<span class="bulknote">${unknownN>1 ? `${unknownN} mods non installés de ta liste ne sont pas touchés.` : "1 mod non installé de ta liste n'est pas touché."}</span>` : ""}` : "")
+    + (bulkRes ? `<span class="bulkres" role="status">${esc(bulkRes)}</span>` : "");
 
   // stats
   const activeItems = rows.filter(r=>r.on || keep.has(r.it.wid));
@@ -1115,23 +1292,38 @@ function render(){
   scheduleConflicts();
 
   $("#nOrder").textContent = order.length;
-  const nb = issues.filter(i=>i.sev==="bad").length;
-  $("#nIssues").textContent = issues.length || ""; $("#nIssues").className = "n " + (nb ? "bad" : issues.length ? "warn" : "");
   $("#nMaps").textContent = maps.length;
-  $("#drawerN").textContent = issues.length || ""; $("#drawerN").className = "n-badge " + (nb ? "bad" : issues.length ? "warn" : "");
-
-  renderBanner(issues);
+  const chk = checkSummary(issues);
+  $("#nIssues").textContent = chk.n || ""; $("#nIssues").className = "n " + (chk.tone === "ok" ? "" : chk.tone);
+  $("#reviewBtn").className = "revbtn " + chk.tone; $("#reviewTx").textContent = chk.text;
+  $("#revSum").className = "revsum " + chk.tone; $("#revTitle").textContent = chk.text;
+  $("#revSub").textContent = chk.n ? "Vérifié dans les fichiers de mods, pas en jeu." : "Dépendances, ordre, maps et versions vérifiés dans les fichiers de mods. Ça ne garantit pas que tout marche en jeu.";
+  $("#fixAll").hidden = !chk.n;
   renderDetail(stateForMod);
 
   const d = dirty();
-  const nChg = d ? changeCount() : 0;
-  $("#saveBtn").disabled = !d || saveInProgress; $("#revert").hidden = !d;
-  $("#saveBtn").textContent = saveProgressLabel || (d ? (nChg ? `Enregistrer (${nChg})` : "Enregistrer") : "Enregistré");
   // annuler / rétablir / tout annuler : seulement quand il y a quelque chose à défaire ou à refaire
   $("#undo").hidden = $("#redo").hidden = !(d || history.length || future.length);
   $("#undo").disabled = !history.length; $("#redo").disabled = !future.length;
-  $("#status").textContent = d ? "● Modifications non enregistrées" : isSolo() ? `${label(S.profile)} à jour` : isFtp() ? `${label(S.profile)} · copie locale à jour` : `${S.profile}.ini à jour`;
-  $("#status").className = "status" + (d ? " dirty" : "");
+  renderApplyBar();
+}
+
+let bulkNote = null;
+// résultat d'une action groupée, dit en clair (pur : testé dans test-mod-ui-state.cjs)
+function describeBulkResult(act, requested, before, after){
+  const had = new Set(before), has = new Set(after), asked = new Set(requested), s = n => n > 1 ? "s" : "";
+  const parts = [];
+  if(act === "bulkOn"){
+    const added = after.filter(id => !had.has(id));
+    const extra = added.filter(id => !asked.has(id)).length;
+    parts.push(`${added.length} mod${s(added.length)} activé${s(added.length)}` + (extra ? ` (dont ${extra} dépendance${s(extra)} hors des mods affichés)` : ""));
+    if(before.filter(id => has.has(id)).join("|") !== after.filter(id => had.has(id)).join("|")) parts.push("ordre de chargement réorganisé");
+  }else{
+    const removed = before.filter(id => !has.has(id)).length;
+    parts.push(`${removed} mod${s(removed)} désactivé${s(removed)}`);
+  }
+  parts.push(`${after.length} mod${s(after.length)} actif${s(after.length)} au total`);
+  return parts.join(" · ");
 }
 
 function savedModIds(){
@@ -1145,17 +1337,18 @@ function card({it, on, prob, st, recent, map}, byMod, byWid, stateForMod){
   const m0 = it.mods[0] || {};
   const warns = [...it.mods.flatMap(m => byMod[m.id] || []), ...(byWid[it.wid] || [])];
   const fallback = local && img !== local ? `data-fallback="${esc(local)}"` : "";
-  return `<article class="card ${on?"active":""} ${prob?"problem":""} ${detailWid===it.wid?"sel":""}" data-wid="${it.wid}">
+  const pend = it.mods.some(m => stateForMod(m.id)?.pending);
+  return `<article class="card ${on?"active":""} ${prob?"problem":""} ${pend?"pending":""} ${detailWid===it.wid?"sel":""}" data-wid="${it.wid}">
     <div class="thumb" data-act="info" data-wid="${it.wid}" ${imgStyle(local||img)}>
       ${img?`<img loading="lazy" src="${esc(img)}" ${fallback} alt="">`:`<div class="noimg">PZ</div>`}
       <div class="badges">
-        <span class="badge ${st}">${st==="on"?"Actif":st==="part"?`${on}/${it.mods.length} actifs`:"Inactif"}</span>
-        ${recent?`<span class="badge new" title="Mis à jour ${esc(fmtDate(sd.updated))}">MAJ récente</span>`:""}
+        ${st==="part"?`<span class="badge part">${on}/${it.mods.length} actifs</span>`:""}
+        ${recent?`<span class="badge new" title="Mis à jour ${esc(fmtDate(sd.updated))}">Mis à jour</span>`:""}
         ${map?`<span class="badge map">Map</span>`:""}
         ${sd.missing?`<span class="badge bad">Retiré du workshop</span>`:""}
-        ${it.mods.some(m=>m.compat==="tooNew")?`<span class="badge bad" title="Demande une version plus récente du jeu">Jeu trop ancien</span>`:""}
-        ${it.mods.length && it.mods.every(m=>m.compat==="legacy")?`<span class="badge part" title="Format Build 41">B41</span>`:""}
-        ${pendingUpdate(it)?`<span class="badge new" title="Steam téléchargera la mise à jour au prochain lancement">MAJ en attente</span>`:""}
+        ${it.mods.some(m=>m.compat==="tooNew")?`<span class="badge bad" title="Ce mod demande une version du jeu plus récente que la tienne">Jeu à mettre à jour</span>`:""}
+        ${it.mods.length && it.mods.every(m=>m.compat==="legacy")?`<span class="badge part" title="Fait pour l'ancienne version du jeu">Build 41</span>`:""}
+        ${pendingUpdate(it)?`<span class="badge new" title="Steam téléchargera la mise à jour au prochain lancement">À mettre à jour</span>`:""}
       </div>
     </div>
     <div class="body">
@@ -1195,7 +1388,59 @@ function changeCount(){
   return n;
 }
 
-// bouton d'action d'un problème (panneau Problèmes et bandeau)
+// résumé lisible des changements en attente (pur : testé dans test-mod-ui-state.cjs)
+function summarizeChanges(savedSnap, curOrder, curKeep, curMaps){
+  let o, k, m;
+  try{ [o, k, m] = JSON.parse(savedSnap); }catch{ return []; }
+  const was = new Set(o), now = new Set(curOrder), wasKeep = new Set(k);
+  const on = curOrder.filter(x => !was.has(x)).length, off = o.filter(x => !now.has(x)).length;
+  const kept = [...curKeep].filter(x => !wasKeep.has(x)).length + k.filter(x => !curKeep.has(x)).length;
+  const parts = [];
+  if(on) parts.push(`${on} activé${on > 1 ? "s" : ""}`);
+  if(off) parts.push(`${off} désactivé${off > 1 ? "s" : ""}`);
+  if(o.filter(x => now.has(x)).join("|") !== curOrder.filter(x => was.has(x)).join("|")) parts.push("ordre modifié");
+  if(kept) parts.push("items gardés modifiés");
+  if(m.join(";") !== curMaps.join(";")) parts.push("maps modifiées");
+  return parts;
+}
+// barre fixe « Appliquer (N) » : état du brouillon de la cible affichée, message d'écriture refusée ou en cours
+let barMsg = null, saveBlocked = null;
+function updateDraftMarks(){
+  const keys = [...draftKeys()];
+  for(const m of ["solo", "server"]){
+    const el = document.querySelector(`#rail [data-act="nav-${m}"]`), has = keys.some(k => k.startsWith(m + ":"));
+    el.toggleAttribute("data-draft", has);
+    if(has) el.setAttribute("aria-description", "Changements en attente"); else el.removeAttribute("aria-description");
+  }
+}
+if(window.ResizeObserver) new ResizeObserver(() => document.documentElement.style.setProperty("--sb-h", $("#savebar").offsetHeight + "px")).observe($("#savebar"));
+function renderApplyBar(){
+  updateDraftMarks();
+  const bar = $("#savebar");
+  bar.hidden = !S || mode === "servers";
+  if(bar.hidden) return;
+  const d = dirty(), n = d ? (changeCount() || 1) : 0, busy = saveInProgress;
+  const m = barMsg && (barMsg.tone !== "ok" || !d) ? barMsg : null;
+  const sum = d ? `${n} changement${n > 1 ? "s" : ""} en attente` : "";
+  const detail = d ? summarizeChanges(saved, order, keep, maps).join(" · ") : "";
+  $("#status").textContent = m ? m.text : d ? sum : `Aucun changement en attente · ${order.length} mods actifs`;
+  $("#sbSub").textContent = d && m ? sum + (detail ? " : " + detail : "") : d ? detail : "";
+  bar.className = "savebar editonly " + (m ? m.tone : d ? "dirty" : "clean");
+  $("#saveBtn").hidden = !(d || busy) || !!saveBlocked;
+  $("#saveBtn").disabled = busy;
+  $("#saveBtn").textContent = saveProgressLabel || (n ? `Appliquer (${n})` : "Appliquer");
+  $("#sbPreview").hidden = !d; $("#sbPreview").disabled = busy;
+  $("#revert").hidden = !d; $("#revert").disabled = busy;
+  $("#sbRetry").hidden = !(m?.retry && !busy);
+}
+
+// résumé « À vérifier » (pur : testé dans test-mod-ui-state.cjs) ; ne promet jamais une compatibilité en jeu
+function checkSummary(issues){
+  const n = issues.length;
+  if(!n) return {tone:"ok", n:0, text:"Aucun problème détecté"};
+  return {tone: issues.some(i => i.sev === "bad") ? "bad" : "warn", n, text: `${n} point${n > 1 ? "s" : ""} à voir`};
+}
+// bouton d'action d'un problème (panneau À vérifier)
 function issueBtn(is, cls=""){
   return is.kind==="depoff" ? `<button class="btn small ${cls}" data-act="enable" data-id="${esc(is.dep)}">Activer ${cls ? esc(name(is.dep)) : ""}</button>` :
     is.kind==="order" ? `<button class="btn small ${cls}" data-act="sort">Remettre dans l'ordre</button>` :
@@ -1205,17 +1450,6 @@ function issueBtn(is, cls=""){
     is.kind==="notinstalled" ? `<button class="btn small ${cls}" data-act="disable" data-id="${esc(is.mod)}" aria-label="Désactiver le mod manquant ${esc(is.mod)}">Le désactiver</button>` :
     `<button class="btn small ${cls}" data-act="disable" data-id="${esc(is.mod)}">Le désactiver</button>`;
 }
-function renderBanner(issues){
-  const el = $("#banner");
-  const top = issues.find(i => i.sev === "bad") || issues[0];
-  if(!top){ el.className = ""; el.innerHTML = ""; return; }
-  el.className = "show " + (top.sev === "bad" ? "" : "warn");
-  el.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="${top.sev==="bad"?"var(--bad)":"var(--warn)"}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/></svg>
-    <span class="tx">${top.text}</span>
-    ${issues.length > 1 ? `<button class="btn small" data-act="showissues">Voir les ${issues.length} problèmes</button>` : top.wid ? `<button class="btn small" data-act="goto-wid" data-wid="${top.wid}">Voir</button>` : ""}
-    ${issueBtn(top, "fix")}`;
-}
-
 // fiche d'un item, dans le panneau de droite
 function renderDetail(stateForMod){
   const aside = document.querySelector("aside");
@@ -1235,7 +1469,7 @@ function renderDetail(stateForMod){
         const state = stateForMod(m.id);
         const req = m.require.map(r => stateForMod(r).active ? `<div class="dline ok"><i>✓</i>A besoin de ${esc(name(r))}, activé</div>` : modIndex[r] ? `<div class="dline warn"><i>!</i>A besoin de ${esc(name(r))}, désactivé</div>` : `<div class="dline bad"><i>✕</i>A besoin de ${esc(r)}, pas installé</div>`).join("");
         const deps = dependents(m.id);
-        const compat = {ok:["ok","✓",`Compatible avec ta version (${esc(S.gameVersion||"?")})`], tooNew:["bad","✕",`Demande une version du jeu plus récente que la tienne (${esc(S.gameVersion||"?")})`], legacy:["warn","!","Fait pour l'ancienne version (Build 41)"]}[m.compat];
+        const compat = {ok:["ok","✓",`Déclaré compatible avec ta version (${esc(S.gameVersion||"?")}), non testé en jeu`], tooNew:["bad","✕",`Demande une version du jeu plus récente que la tienne (${esc(S.gameVersion||"?")})`], legacy:["warn","!","Fait pour l'ancienne version (Build 41)"]}[m.compat];
         return `<div class="dmod">
           <div class="hd"><input type="checkbox" class="sw" data-mod="${esc(m.id)}" ${state.active?"checked":""} aria-label="${esc(m.name)} : ${describeModState(state)}"><span><b>${esc(m.name)}</b><code>${esc(m.id)}</code></span>${renderModState(state)}</div>
           ${req}${compat?`<div class="dline ${compat[0]}"><i>${compat[1]}</i>${compat[2]}</div>`:""}
@@ -1261,7 +1495,7 @@ function renderOrder(byMod, stateForMod){
 }
 
 function renderIssues(issues, stateForMod){
-  if(!issues.length){ $("#issues").innerHTML = `<div class="empty small">✓ Aucun problème détecté.</div>`; return; }
+  if(!issues.length){ $("#issues").innerHTML = ""; return; }
   const groups = {};
   issues.forEach(is => (groups[is.group] ||= []).push(is));
   $("#issues").innerHTML = Object.entries(groups).map(([g, arr]) => `<div class="group">${esc(g)} (${arr.length})</div>` + arr.map(is => {
@@ -1299,7 +1533,7 @@ function scheduleConflicts(){
   }, 500);
 }
 function renderConflicts(){
-  $("#nConf").textContent = conflictList.length || "";
+  $("#nConf").textContent = conflictList.length ? `${conflictList.length} fichier${conflictList.length > 1 ? "s" : ""} · information` : "aucun";
   if(!conflictList.length){ $("#conflicts").innerHTML = `<div class="empty small">✓ Aucun fichier en double entre les mods actifs.</div>`; return; }
   const groups = {};
   for(const c of conflictList){ const k = c.mods.join(" > "); (groups[k] ||= {mods:c.mods, files:[]}).files.push(c.path); }
@@ -1348,10 +1582,10 @@ async function confirmDirectFtpUpload(){
 const pendingUpdate = it => it.installedUpdated && steam[it.wid]?.updated > it.installedUpdated + 60;
 const dependents = id => Object.values(modIndex).filter(x => x.mod.require.includes(id)).map(x=>x.mod.id);
 
-function showSaveNotice(message, tone="info"){
-  const el = $("#saveNotice");
-  el.className = message ? `show ${tone}` : "";
-  el.innerHTML = message ? `<span class="tx">${esc(message)}</span>` : "";
+function showSaveNotice(message, tone="info", retry=false){
+  barMsg = message ? {text:message, tone, retry} : null;
+  saveBlocked = null;
+  if(S) renderApplyBar();
 }
 async function refreshRuntimeStatus(targetMode, profile){
   try{
@@ -1367,43 +1601,56 @@ async function refreshRuntimeStatus(targetMode, profile){
 function runtimePendingMessage(targetMode, status){
   const subject = targetMode === "solo" ? "Project Zomboid" : "le serveur dédié local";
   if(status.runtimeState === "running"){
-    return `En attente — ${subject} est en cours d'exécution. Ferme complètement ${targetMode === "solo" ? "le jeu" : "le serveur"}, puis clique à nouveau sur Enregistrer. Tes changements restent dans l'éditeur : rien n'a été écrit.`;
+    return `Application bloquée : ${subject} est lancé. Ferme-le complètement, puis réessaie. Tes changements sont gardés : rien n'a été écrit.`;
   }
   const reason = status.runtimeReason ? ` Détail : ${status.runtimeReason}.` : "";
-  return `En attente — impossible de vérifier l'état de ${subject}.${reason} Pour éviter d'écraser ses changements, arrête ${targetMode === "solo" ? "le jeu" : "le serveur"} puis réessaie. Tes changements restent dans l'éditeur : rien n'a été écrit.`;
+  return `Application bloquée : impossible de vérifier l'état de ${subject}.${reason} Par sécurité, rien n'est écrit. Ferme-le s'il est ouvert, puis réessaie. Tes changements sont gardés.`;
 }
-async function showRuntimePending(targetMode, status){
-  const message = runtimePendingMessage(targetMode, status);
-  showSaveNotice(message, "warn");
-  await dialog("Modifications en attente", `<div class="note">${esc(message)}</div><p class="muted">L'application ne fermera pas le processus. Après l'avoir arrêté, clique de nouveau sur <b>Enregistrer</b> pour vérifier son état et reprendre.</p>`, [["OK", null]]);
+// écriture refusée (jeu ou serveur actif, état invérifiable) : message dans la barre, « Réessayer », recontrôle au retour de focus
+function showRuntimePending(targetMode, status){
+  showSaveNotice(runtimePendingMessage(targetMode, status), "warn", true);
+  saveBlocked = {mode: targetMode, profile: S.profile};
 }
+window.addEventListener("focus", async () => {
+  const b = saveBlocked;
+  if(!b || saveInProgress || !S) return;
+  const st = await refreshRuntimeStatus(b.mode, b.profile);
+  if(saveBlocked !== b || saveInProgress || mode !== b.mode || S?.profile !== b.profile) return;
+  if(st.runtimeState === "stopped"){
+    showSaveNotice(`${b.mode === "solo" ? "Project Zomboid" : "Le serveur dédié local"} est fermé : tu peux appliquer tes changements.`, "info");
+  }else{
+    barMsg = {text: runtimePendingMessage(b.mode, st), tone:"warn", retry:true};
+    renderApplyBar();
+  }
+});
 
-async function doSave(){
+// preview = « Prévisualiser » : montre le diff sans vérifier l'état du jeu (rien n'est écrit) ; « Appliquer » depuis l'aperçu continue le parcours normal
+async function doSave(preview=false){
   if(saveInProgress || !S || mode === "servers" || !dirty()) return;
-  saveInProgress = true; saveProgressLabel = "Vérification…"; render();
+  saveInProgress = true; saveProgressLabel = preview ? "Préparation…" : "Vérification…"; render();
   const targetMode = mode, targetProfile = S.profile;
   const ftpTarget = targetMode === "server" && targetProfile.startsWith("ftp:");
   const stillOnTarget = () => mode === targetMode && S?.profile === targetProfile;
   try{
-    showSaveNotice(ftpTarget
+    showSaveNotice(preview ? "Préparation de l'aperçu…" : ftpTarget
       ? "État du serveur distant non vérifiable ici. La confirmation manuelle apparaîtra avant l'envoi."
       : `Vérification de l'état de ${targetMode === "solo" ? "Project Zomboid" : "ce serveur local"}…`);
-    const runtime = await refreshRuntimeStatus(targetMode, targetProfile);
+    const runtime = preview ? {runtimeState:"stopped"} : await refreshRuntimeStatus(targetMode, targetProfile);
     if(!stillOnTarget()) return;
     if(!ftpTarget && runtime.runtimeState !== "stopped"){
-      await showRuntimePending(targetMode, runtime);
+      showRuntimePending(targetMode, runtime);
       return;
     }
 
     const stagedSnapshot = snapshot();
     const body = {profile:targetProfile, mods:[...order], keep:[...keep], map:[...maps]};
-    showSaveNotice(ftpTarget
-      ? "État distant non vérifiable — prépare la comparaison; tu devras confirmer manuellement avant l'envoi."
+    showSaveNotice(preview ? "Préparation de l'aperçu : rien n'est écrit." : ftpTarget
+      ? "État distant non vérifiable : préparation de la comparaison, tu devras confirmer manuellement avant l'envoi."
       : "État vérifié : le processus est arrêté. Préparation de la comparaison…");
     const {diff} = await api("/api/save", {...body, dryRun:true});
     if(!stillOnTarget()) return;
     if(snapshot() !== stagedSnapshot){
-      showSaveNotice("Les modifications ont changé pendant la vérification. Rien n'a été enregistré; clique de nouveau sur Enregistrer pour comparer la version actuelle.", "warn");
+      showSaveNotice("Les changements ont évolué pendant la vérification. Rien n'a été écrit : clique de nouveau sur Appliquer pour comparer la version actuelle.", "warn", true);
       return;
     }
     const li = (arr, cls, sign, fmt) => arr.length ? `<ul class="difflist">${arr.map(x=>`<li class="${cls}">${sign} ${esc(fmt(x))}</li>`).join("")}</ul>` : "";
@@ -1418,15 +1665,16 @@ async function doSave(){
       ${li(diff.workshopAdded,"plus","+",wsName)}${li(diff.workshopRemoved,"minus","−",wsName)}`}
       ${mapChanged?`<p><b>${targetMode === "solo"?"maps":"Map="}</b> <span class="minus">${esc(diff.mapOld.join(";"))}</span> → <span class="plus">${esc(diff.mapNew.join(";"))}</span></p>`:""}
       ${nothing?"<p>Aucun changement.</p>":""}
-      ${issues.length?`<p class="warnline">⚠ ${issues.length} problème(s) restent non résolus (onglet Problèmes).</p>`:""}
+      ${issues.length?`<p class="warnline">⚠ ${issues.length} point${issues.length>1?"s":""} à voir restent non résolus (onglet À vérifier).</p>`:""}
       ${targetMode === "solo" && targetProfile.startsWith("save:") && diff.modsRemoved.length ? `<div class="note bad">Tu retires des mods d'une <b>partie existante</b> : les objets, véhicules ou bâtiments qu'ils ajoutaient peuvent disparaître ou corrompre la sauvegarde. Seul le fichier de mods est sauvegardé, pas la partie.</div>` : ""}
       ${ftpTarget ? `<div class="note info">Le fichier sera aussi <b>envoyé sur le serveur</b> par FTP. La version actuellement sur le serveur est gardée comme version précédente avant d'être remplacée. Redémarre le serveur pour appliquer.</div>
         <label class="saveack" for="confirmRemoteServerStopped">
           <input type="checkbox" id="confirmRemoteServerStopped" aria-describedby="remoteServerStoppedHelp">
-          <span><b>Je confirme avoir arrêté le serveur distant.</b><span id="remoteServerStoppedHelp">L'état du serveur ne peut pas être vérifié depuis l'application. C'est une confirmation manuelle, pas un contrôle automatique. Arrête le serveur depuis le panneau de ton hébergeur avant de cocher. Le bouton Enregistrer reste désactivé tant que cette case n'est pas cochée.</span></span>
+          <span><b>Je confirme avoir arrêté le serveur distant.</b><span id="remoteServerStoppedHelp">L'état du serveur ne peut pas être vérifié depuis l'application. C'est une confirmation manuelle, pas un contrôle automatique. Arrête le serveur depuis le panneau de ton hébergeur avant de cocher. Le bouton Appliquer reste désactivé tant que cette case n'est pas cochée.</span></span>
         </label>` : ""}
       <p class="muted" style="font-size:var(--fs-1)">L'ancien fichier sera gardé comme version précédente (${targetMode === "solo" ? "Zomboid\\pzmm_backups\\solo" : "Zomboid\\Server\\pzmm_backups"}).</p>`;
-    const confirmation = dialog(`Enregistrer ${esc(targetMode === "solo" || ftpTarget ? "« "+label(targetProfile)+" »" : targetProfile+".ini")} ?`, html, [["Annuler",null],["Enregistrer",true,true]]);
+    const target = esc(targetMode === "solo" || ftpTarget ? "« "+label(targetProfile)+" »" : targetProfile+".ini");
+    const confirmation = dialog(preview ? `Aperçu des changements pour ${target}` : `Appliquer à ${target} ?`, html, [[preview ? "Fermer" : "Annuler",null],["Appliquer",true,true]]);
     if(ftpTarget){
       const ack = $("#confirmRemoteServerStopped");
       const confirmButton = $("#dlgF button[data-i='1']");
@@ -1435,12 +1683,12 @@ async function doSave(){
       ack.focus();
     }
     if(!await confirmation){
-      showSaveNotice("Enregistrement annulé. Tes modifications restent dans l'éditeur.", "info");
+      showSaveNotice(preview ? "" : "Application annulée. Tes changements restent dans l'éditeur.", "info");
       return;
     }
     if(!stillOnTarget()) return;
     if(snapshot() !== stagedSnapshot){
-      showSaveNotice("Les modifications ont changé depuis l'aperçu. Rien n'a été enregistré; clique de nouveau sur Enregistrer.", "warn");
+      showSaveNotice("Les changements ont évolué depuis l'aperçu. Rien n'a été écrit : clique de nouveau sur Appliquer.", "warn", true);
       return;
     }
 
@@ -1450,41 +1698,47 @@ async function doSave(){
     const beforeCommit = await refreshRuntimeStatus(targetMode, targetProfile);
     if(!stillOnTarget()) return;
     if(!ftpTarget && beforeCommit.runtimeState !== "stopped"){
-      await showRuntimePending(targetMode, beforeCommit);
+      showRuntimePending(targetMode, beforeCommit);
       return;
     }
     if(ftpTarget && !$("#confirmRemoteServerStopped")?.checked){
-      showSaveNotice("Envoi bloqué : confirme que le serveur distant est arrêté avant de réessayer.", "warn");
+      showSaveNotice("Envoi bloqué : confirme que le serveur distant est arrêté avant de réessayer.", "warn", true);
       return;
     }
     if(snapshot() !== stagedSnapshot){
-      showSaveNotice("Les modifications ont changé depuis l'aperçu. Rien n'a été enregistré; clique de nouveau sur Enregistrer.", "warn");
+      showSaveNotice("Les changements ont évolué depuis l'aperçu. Rien n'a été écrit : clique de nouveau sur Appliquer.", "warn", true);
       return;
     }
 
-    saveProgressLabel = "Enregistrement…"; render();
-    showSaveNotice("Enregistrement en cours…");
+    saveProgressLabel = "Application…"; render();
+    showSaveNotice("Application en cours…");
     const saveBody = {...body};
     if(ftpTarget) saveBody.confirmRemoteServerStopped = true;
     const r = await api("/api/save", saveBody);
+    drafts.delete(targetMode + ":" + targetProfile);
     if(r.upload && !r.upload.ok) await ftpFailed(r.upload.error, targetProfile.slice(4));
-    else toast((r.upload ? "Enregistré et envoyé sur le serveur ✓" : "Enregistré ✓") + "  Version précédente : " + r.backup.split("\\").pop());
+    else toast((r.upload ? "Appliqué et envoyé sur le serveur ✓" : "Appliqué ✓") + "  Version précédente : " + r.backup.split("\\").pop());
     if(stillOnTarget()){
-      try{ await load(targetProfile); }
-      catch(err){
-        showSaveNotice(`Enregistrement terminé, mais impossible de recharger l'état : ${err.message || err}`, "warn");
-        toast("Enregistré, mais impossible de recharger l'état : " + (err.message || err));
+      try{
+        await load(targetProfile);
+        if(!r.upload || r.upload.ok) showSaveNotice("✓ Appliqué · version précédente gardée : " + r.backup.split("\\").pop(), "ok");
+      }catch(err){
+        showSaveNotice(`Appliqué, mais impossible de recharger l'état : ${err.message || err}`, "warn");
+        toast("Appliqué, mais impossible de recharger l'état : " + (err.message || err));
       }
     }
   }catch(err){
     const message = String(err?.message || err);
-    showSaveNotice(`Enregistrement impossible : ${message}`, "bad");
+    showSaveNotice(`Application impossible : ${message}`, "bad", true);
     toast("Erreur : " + message);
   }finally{
     saveInProgress = false; saveProgressLabel = "";
     if(S && mode !== "servers"){
       render();
-      if(document.activeElement === document.body && !$("#saveBtn").disabled) $("#saveBtn").focus();
+      if(document.activeElement === document.body){
+        const next = ["#sbRetry", "#saveBtn", "#search"].map(s => $(s)).find(el => el && !el.hidden && !el.disabled);
+        next?.focus({preventScroll:true});
+      }
     }
   }
 }
@@ -1514,7 +1768,7 @@ async function openCollection(){
           for(const w of inst){ const it = itemById(w); if(it.mods.length) enableWithDeps(it.mods[0].id); else keep.add(w); }
           sortByDeps();
         });
-        toast(b.dataset.col==="exact" ? "Liste remplacée par la collection (pense à enregistrer)" : "Mods de la collection activés (pense à enregistrer)");
+        toast(b.dataset.col==="exact" ? "Liste remplacée par la collection (pense à appliquer)" : "Mods de la collection activés (pense à appliquer)");
         $("#dlg").close();
       };
     }catch(e){ $("#colRes").innerHTML = `<p class="minus">${esc(e.message)}</p>`; }
@@ -1526,7 +1780,7 @@ async function openCollection(){
 async function openPresets(){
   const presets = await api("/api/presets");
   const names = Object.keys(presets).sort((a,b)=>presets[b].time-presets[a].time);
-  const body = `<p class="muted">Garde la liste de mods actuelle sous un nom, pour basculer entre plusieurs listes (ex : « Vanilla+ », « Full Viewpoint »). Utiliser une liste ne modifie aucun fichier tant que tu n'as pas enregistré.</p>
+  const body = `<p class="muted">Garde la liste de mods actuelle sous un nom, pour basculer entre plusieurs listes (ex : « Vanilla+ », « Full Viewpoint »). Utiliser une liste ne modifie aucun fichier tant que tu ne l'as pas appliquée.</p>
     <div style="display:flex;gap:8px;margin-bottom:12px"><input class="field" id="prName" style="flex:1" placeholder="Nom de la liste" maxlength="60"><button class="btn primary" id="prSave">Garder la liste actuelle</button></div>
     ${names.length ? names.map(n => `<div class="row"><span class="grow"><b>${esc(n)}</b> <span class="muted">· ${presets[n].mods.length} mods · ${esc(fmtDate(presets[n].time))}</span></span>
       <button class="btn small" data-pr="apply" data-n="${esc(n)}">Utiliser</button><button class="btn small" data-pr="export" data-n="${esc(n)}">Copier le code</button><button class="btn small danger" data-pr="del" data-n="${esc(n)}">Supprimer</button></div>`).join("") : `<p class="muted">Aucune liste enregistrée pour l'instant.</p>`}
@@ -1539,7 +1793,7 @@ async function openPresets(){
   const code = o => "PZMM1:" + btoa(unescape(encodeURIComponent(JSON.stringify(o))));
   const copy = async t => { try{ await navigator.clipboard.writeText(t); toast("Code copié dans le presse-papier"); }catch{ $("#prImport").value = t; toast("Code affiché ci-dessous, copie-le"); } };
   const apply = o => { mutate(() => { order = o.mods.slice(); keep = new Set(o.keep||[]); if(o.map?.length) maps = o.map.slice(); }); $("#dlg").close();
-    const miss = o.mods.filter(m=>!modIndex[m]); toast(miss.length ? `Liste utilisée · ${miss.length} mod(s) non installé(s), voir Problèmes` : "Liste utilisée (pense à enregistrer)"); };
+    const miss = o.mods.filter(m=>!modIndex[m]); toast(miss.length ? `Liste utilisée · ${miss.length} mod(s) non installé(s), voir À vérifier` : "Liste utilisée (pense à appliquer)"); };
   $("#prSave").onclick = async () => { const n = $("#prName").value.trim(); if(!n) return $("#prName").focus();
     await api("/api/presets", {name:n, mods:order, keep:[...keep], map:maps}); toast(`Liste « ${n} » gardée`); $("#dlg").close(); openPresets(); };
   $("#prExportCur").onclick = () => copy(code({mods:order, keep:[...keep], map:maps}));
@@ -1558,14 +1812,14 @@ async function openPresets(){
 
 async function openBackups(){
   const list = await api("/api/backups");
-  const body = `<p class="muted">Chaque enregistrement garde une version précédente. Restaurer remplace « ${esc(label(S.profile))} » (qui est lui-même gardé avant).${isFtp() ? " La restauration modifie la copie locale ; enregistre ensuite pour l'envoyer au serveur." : ""}</p>
+  const body = `<p class="muted">Chaque application garde une version précédente. Restaurer remplace « ${esc(label(S.profile))} » (qui est lui-même gardé avant).${isFtp() ? " La restauration modifie la copie locale ; applique ensuite pour l'envoyer au serveur." : ""}</p>
     ${list.length ? list.map(b => `<div class="row"><span class="grow">${esc(fmtDate(b.time))} <span class="muted">· ${b.mods} mods · ${esc(b.name)}</span></span><button class="btn small" data-bk="${esc(b.name)}">Restaurer</button></div>`).join("") : `<p class="muted">Aucune version précédente.</p>`}`;
   const p = dialog("Versions précédentes", body, [["Ouvrir le dossier", "folder"], ["Fermer", null]], true);
   $("#dlgB").onclick = async e => {
     const b = e.target.closest("[data-bk]"); if(!b) return;
     if(b.dataset.confirm !== "1"){ b.dataset.confirm = "1"; b.textContent = "Confirmer ?"; b.classList.add("primary"); return; }
     await api("/api/restore", {profile:S.profile, name:b.dataset.bk});
-    if(isFtp()){ $("#dlg").close(); await load(S.profile); saved = "restored"; render(); toast("Copie locale restaurée : enregistre pour l'envoyer au serveur"); return; }
+    if(isFtp()){ $("#dlg").close(); await load(S.profile); saved = "restored"; render(); toast("Copie locale restaurée : applique pour l'envoyer au serveur"); return; }
     $("#dlg").close(); toast("Version précédente restaurée"); await load(S.profile);
   };
   if(await p === "folder") api("/api/open", {what: isSolo() ? "solobackups" : "backups"});
@@ -1606,7 +1860,7 @@ document.addEventListener("click", async e => {
     case "drawer-toggle": setDrawer(!document.body.classList.contains("drawer-open")); break;
     case "drawer-close": closeDrawer(); break;
     case "showissues": detailWid = null; document.querySelector('#tabs [data-t="issues"]').click(); render(); setDrawer(true); break;
-    case "rmwid": mutate(() => { (itemById(wid)?.mods || []).forEach(m => disableMod(m.id)); keep.delete(wid); }); toast("Désactivé (pense à enregistrer)"); break;
+    case "rmwid": mutate(() => { (itemById(wid)?.mods || []).forEach(m => disableMod(m.id)); keep.delete(wid); }); toast("Désactivé (pense à appliquer)"); break;
     case "folder": api("/api/open",{what:"folder", wid}); break;
     case "goto": closeDrawer(); focusCard(modIndex[id]?.wid); break;
     case "goto-wid": closeDrawer(); focusCard(wid); break;
@@ -1624,8 +1878,10 @@ document.addEventListener("click", async e => {
     case "bulkOn": case "bulkOff": {
       const displayedRows = [...document.querySelectorAll("#grid .card")].map(card => ({it:itemById(card.dataset.wid)})).filter(row => row.it);
       const ids = getBulkModIds(displayedRows, new Set(Object.keys(modIndex)));
+      const before = order.slice();
       mutate(() => { ids.forEach(m => act==="bulkOn" ? enableWithDeps(m) : disableMod(m)); if(act==="bulkOn") sortByDeps(); });
-      toast(act==="bulkOn" ? "Mods affichés activés" : "Mods affichés désactivés"); break;
+      bulkNote = {text: describeBulkResult(act, ids, before, order), snap: snapshot()};
+      render(); break;
     }
   }
 });
@@ -1635,7 +1891,7 @@ $("#tabs").addEventListener("keydown", e => {
   else if(e.key === "Home") i = 0; else if(e.key === "End") i = bs.length-1; else return;
   e.preventDefault(); bs[i].focus(); bs[i].click();
 });
-// tiroir « Ordre et problèmes » : l'aside n'est un tiroir que sous 1100 px
+// tiroir « Ordre, vérification et maps » : l'aside n'est un tiroir que sous 1100 px
 const narrowMq = window.matchMedia("(max-width:1099.98px)");
 function setDrawer(open){
   const on = !!open && narrowMq.matches;
@@ -1657,17 +1913,19 @@ $("#sort").value = sortBy; $("#sort").onchange = e => { sortBy = localStorage.pz
 document.querySelectorAll("#view button").forEach(x=>{ x.classList.toggle("on", x.dataset.v===view); x.setAttribute("aria-pressed", String(x.dataset.v===view)); });
 $("#btnPlay").onclick = async () => {
   if(S && mode !== "servers" && dirty()){
-    const r = await dialog("Jouer avec des modifications non enregistrées ?", "<p>Le jeu lira la dernière version enregistrée : tes modifications en cours n'y seront pas.</p>",
-      [["Annuler", null], ["Jouer sans enregistrer", "play"], ["Enregistrer puis jouer", "save", true]]);
+    const r = await dialog("Jouer avec des changements non appliqués ?", "<p>Le jeu lira la dernière version appliquée : tes changements en cours n'y seront pas.</p>",
+      [["Annuler", null], ["Jouer sans appliquer", "play"], ["Appliquer puis jouer", "save", true]]);
     if(!r) return;
     if(r === "save"){ await doSave().catch(err => toast("Erreur : " + (err.message || err))); if(dirty()) return; }
   }
   invoke("open_url", {url: "steam://rungameid/108600"}).catch(err => toast(String(err)));
 };
 $("#saveBtn").onclick = () => doSave().catch(err => toast("Erreur : "+err.message));
-$("#revert").onclick = async () => { if(await dialog("Tout annuler ?","Revenir à ce qui est enregistré dans le fichier ? Les modifications en cours seront perdues.",[["Non",null],["Tout annuler",true,true]])) load(S.profile); };
+$("#sbRetry").onclick = () => doSave().catch(err => toast("Erreur : "+err.message));
+$("#sbPreview").onclick = () => doSave(true).catch(err => toast("Erreur : "+err.message));
+$("#revert").onclick = async () => { if(await dialog("Tout annuler ?","Revenir à ce qui est écrit dans le fichier ? Tes changements en attente seront perdus.",[["Non",null],["Tout annuler",true,true]])) load(S.profile); };
 $("#undo").onclick = undo; $("#redo").onclick = redo;
-$("#rescan").onclick = async () => { if(dirty() && !await dialog("Actualiser ?","Les modifications non enregistrées seront perdues.",[["Annuler",null],["Actualiser",true,true]])) return; await load(S.profile,true); toast("Mods actualisés"); };
+$("#rescan").onclick = async () => { if(dirty() && !await dialog("Actualiser ?","Tes changements en attente seront perdus.",[["Annuler",null],["Actualiser",true,true]])) return; await load(S.profile,true); toast("Mods actualisés"); };
 // ---------------------------------------------------------------- sélecteur « Mods de … »
 const ICO_SOLO = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c.8-3.6 3.6-5.4 7-5.4s6.2 1.8 7 5.4"/></svg>`;
 const ICO_SRV = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="4" width="16" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="16" height="6.5" rx="1.5"/><path d="M8 7.2h.01M8 16.7h.01"/></svg>`;
@@ -1745,13 +2003,10 @@ $("#ctxMenu").onclick = async e => {
   if(m === "__ftp") return go("join");
   if(m === "__dir") return changeServerDir();
   if(m === mode && p === S.profile) return;
-  if(m === mode){
-    if(dirty() && !await dialog("Changer de liste ?","Les modifications non enregistrées seront perdues.",[["Annuler",null],["Continuer",true,true]])) return;
-    return load(p);
-  }
+  if(m === mode){ stashDraft(); return load(p); }
   await setMode(m, p);
 };
-$("#fixAll").onclick = () => { mutate(fixAll); toast("Corrigé (pense à enregistrer)"); };
+$("#fixAll").onclick = () => { mutate(fixAll); toast("Corrigé (pense à appliquer)"); };
 $("#sortDeps").onclick = () => { const before = order.join(); mutate(sortByDeps); toast(before===order.join() ? "Ordre déjà correct" : "Ordre réorganisé"); };
 $("#btnCollection").onclick = () => openCollection().catch(err => toast(err.message));
 $("#btnPresets").onclick = () => openPresets().catch(err => toast(err.message));
@@ -1781,11 +2036,11 @@ document.addEventListener("keydown", e => {
   else if(e.key==="/" && !typing && !e.ctrlKey && !e.altKey && !e.metaKey && document.activeElement?.closest?.("#gridwrap,#aside")){ e.preventDefault(); $("#search").focus(); }
   else if(e.key==="Escape" && document.activeElement===$("#search")){ $("#search").value=""; render(); $("#search").blur(); }
 });
-// avertit à la fermeture de la fenêtre s'il reste des modifications non enregistrées
+// avertit à la fermeture de la fenêtre s'il reste des changements non appliqués (une cible ou plusieurs)
 const appWin = window.__TAURI__.window.getCurrentWindow();
 appWin.onCloseRequested(async e => {
   const server = await activeServerRun();
-  const unsaved = !!S && mode !== "servers" && dirty();
+  const pending = draftKeys().size, unsaved = pending > 0;
   if(!server && !unsaved) return;
   e.preventDefault();
   // le serveur lancé par l'application n'est jamais arrêté de force : on le dit, et l'utilisateur choisit
@@ -1794,9 +2049,11 @@ appWin.onCloseRequested(async e => {
        <p>Si tu quittes, <b>il n'est pas arrêté</b> : il continue de tourner, mais l'application ne pourra plus afficher ses journaux ni lui envoyer de commande. Ne le coupe pas de force (risque de perte de progression) : l'arrêt propre depuis l'application n'est pas encore disponible.</p>`,
       [["Rester dans l'application", null, true], ["Quitter, serveur laissé en marche", "quit"]]) !== "quit") return;
   if(!unsaved){ appWin.destroy(); return; }
-  const r = await dialog("Quitter sans enregistrer ?", "Des modifications ne sont pas enregistrées.", [["Rester", null], ["Enregistrer", "save", true], ["Quitter sans enregistrer", "quit"]]);
+  const here = !!S && mode !== "servers" && dirty();
+  const r = await dialog("Quitter sans appliquer ?", pending > 1 ? `Des changements ne sont pas appliqués sur ${pending} listes de mods.` : "Des changements ne sont pas appliqués.",
+    [["Rester", null], ...(here ? [["Appliquer", "save", true]] : []), ["Quitter sans appliquer", "quit"]]);
   if(r === "quit") appWin.destroy();
-  else if(r === "save"){ await doSave().catch(err => toast(err.message)); if(!dirty()) appWin.destroy(); }
+  else if(r === "save"){ await doSave().catch(err => toast(err.message)); if(!draftKeys().size) appWin.destroy(); }
 });
 // Aide intégrée : tout est local (aucun lien externe, la liste blanche d'open_url ne change pas)
 const HELP_KEYS = [["Ctrl + S", "Enregistrer"], ["Ctrl + Z / Ctrl + Y", "Annuler / rétablir une modification"], ["Ctrl + F", "Chercher un mod"],
@@ -1854,12 +2111,16 @@ async function openSettings(){
   await p;
 }
 async function changeServerDir(){
-  if(S && mode !== "servers" && dirty() && !await dialog("Changer de dossier ?","Les modifications non enregistrées seront perdues.",[["Annuler",null],["Continuer",true,true]])) return;
+  if([...draftKeys()].some(k => k.startsWith("server:")) && !await dialog("Changer de dossier ?","Les changements en attente sur tes serveurs seront perdus.",[["Annuler",null],["Continuer",true,true]])) return;
   return chooseServerDir();
 }
 async function chooseServerDir(){
   const p = await invoke("choose_server_dir");
-  if(p){ toast("Dossier serveur : " + p); await boot(); }
+  if(p){
+    stashDraft();
+    for(const k of [...drafts.keys()]) if(k.startsWith("server:")) drafts.delete(k);   // les .ini ne sont plus les mêmes
+    toast("Dossier serveur : " + p); await boot();
+  }
 }
 // ---------------------------------------------------------------- accueil et détection de l'environnement (commande detect_env)
 // Lecture seule : chaque champ peut être null avec une raison en français (voir src-tauri/src/env_detect.rs).
@@ -2020,8 +2281,7 @@ dnd("#maplist", "map", () => maps, a => maps = a);
 
 // ================================================================ installation du serveur dédié local
 // Section propre aux profils serveur locaux (fichier .ini) ; distincte du dossier `serverDir` et jamais affichée en FTP ou en solo.
-const SI_LABEL = {detected:"Détecté", invalid:"Chemin invalide", notInstalled:"Serveur non installé"};
-const SI_PILL = {detected:"ok", invalid:"warn", notInstalled:""};
+const SI_LABEL = {detected:"Prêt", invalid:"Incomplet", notInstalled:"Introuvable"};
 let si = null, siProfile = null, siLoading = false, siBusy = null, siSeq = 0;
 let siFocus = null, siRestorePending = false;
 const SI_PLAY = `<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4v16l14-8z"/></svg>`;
@@ -2067,16 +2327,51 @@ async function loadServerInstall(profile){
   }catch(err){
     if(seq !== siSeq || !siMatches(profile)) return;
     siLoading = false; si = null;
-    setSiError("Impossible de vérifier l'installation du serveur dédié : " + siErrText(err));
+    setSiError("Impossible de vérifier l'installation du serveur : " + siErrText(err));
     renderServerInstall();
   }
 }
 
 // ---- démarrage du serveur local et journaux (moteur : server_run.rs)
 let sr = null, srDefaults = null, srSeq = 0;
-const srForm = {memory: null, mode: "trial", dir: ""};
-const SR_STATE = {starting:["warn","Démarrage…"], running:["ok","En marche"], stopped:["","Arrêté"], failed:["bad","Problème"]};
+const srForm = {memory: null, dir: ""};
 const srActive = r => !!r && (r.state === "starting" || r.state === "running");
+// démarrage : ≈ 80 s mesurées. Pas de faux pourcentage : une durée estimée plafonnée à 95 % tant que le serveur n'a pas
+// annoncé qu'il est prêt, puis un avertissement de délai dépassé (jamais un faux « En marche », jamais un échec déclaré trop tôt).
+const SR_USUAL_SEC = 80, SR_LATE_SEC = 150;
+function srProgress(elapsedSec){
+  const e = Number.isFinite(elapsedSec) && elapsedSec > 0 ? elapsedSec : 0;
+  return {pct: Math.min(e / SR_USUAL_SEC, 0.95) * 100, late: e > SR_LATE_SEC};
+}
+function srClock(sec){
+  const t = Math.max(0, Math.floor(Number(sec))) || 0;
+  return Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0");
+}
+// durée lisible pour « En marche depuis … »
+function srSince(sec){
+  const m = Math.floor(Math.max(0, Number(sec) || 0) / 60);
+  if(m < 1) return "moins d'une minute";
+  if(m < 60) return m + " min";
+  return Math.floor(m / 60) + " h " + String(m % 60).padStart(2, "0");
+}
+// niveau d'une ligne du journal : « WARN » / « ERROR » en début de ligne PZ, ou flux d'erreur du processus
+function srLineLevel(text, stream){
+  const t = String(text ?? "");
+  if(stream === "err" || /^\s*(ERROR|SEVERE)\b/.test(t)) return "err";
+  return /^\s*WARN\b/.test(t) ? "warn" : "";
+}
+let srStats = {warn: 0, err: 0, lines: 0, recent: []};
+function srSummaryText(st){
+  if(!st || !st.lines) return "Aucun message pour l'instant.";
+  const w = st.warn, e = st.err;
+  const last = st.recent.length ? st.recent[st.recent.length - 1] : "";
+  return `${w} avertissement${w > 1 ? "s" : ""} · ${e} erreur${e > 1 ? "s" : ""}` + (last ? ` · dernier message important : ${last.length > 140 ? last.slice(0, 137) + "…" : last}` : "");
+}
+function srResetLog(){
+  srSeq = 0; srStats = {warn: 0, err: 0, lines: 0, recent: []};
+  $("#srLog").textContent = "";
+  $("#srSummary").textContent = srSummaryText(srStats);
+}
 function appendServerLogLines(lines){
   const el = $("#srLog"); if(!el || !Array.isArray(lines)) return;
   const near = el.scrollHeight - el.scrollTop - el.clientHeight < 48;
@@ -2084,12 +2379,32 @@ function appendServerLogLines(lines){
     if(!l || !Number.isInteger(l.seq) || l.seq <= srSeq) continue;
     srSeq = l.seq;
     appendLogLine(el, l.text, LOG_MAX_LINES, l.stream);
+    srStats.lines++;
+    const level = srLineLevel(l.text, l.stream);
+    if(level){
+      el.lastElementChild?.classList.add("issue");
+      srStats[level]++;
+      srStats.recent.push(String(l.text ?? "").trim().slice(0, 300)); if(srStats.recent.length > 3) srStats.recent.shift();
+    }
   }
   if(near) el.scrollTop = el.scrollHeight;
+  $("#srSummary").textContent = srSummaryText(srStats);
+}
+function srSetFilter(f){
+  const only = f === "err";
+  $("#srLog").classList.toggle("only-err", only);
+  document.querySelectorAll("#srRun [data-sr-filter]").forEach(b => {
+    const on = (b.dataset.srFilter === "err") === only;
+    b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on));
+  });
+}
+async function srCopyText(text, ok){
+  try{ await navigator.clipboard.writeText(text); toast(ok); }
+  catch{ toast("Copie impossible depuis l'application : sélectionne le texte et copie-le à la main."); }
 }
 function setServerRun(run){
   sr = {...run}; delete sr.logs; delete sr.lines;
-  srSeq = 0; $("#srLog").textContent = "";
+  srResetLog();
   appendServerLogLines(run.logs);
   updateSrvPill();
 }
@@ -2108,33 +2423,32 @@ async function primeServerRun(){
   if(run && (!sr || sr.id <= run.id)) setServerRun(run);
   updateSrvPill();
 }
+// la carte se met à jour chaque seconde tant qu'un serveur lancé par l'application tourne (durée, barre) : jamais de HTML réécrit
+let srTimer = null;
+function srSyncTimer(){
+  const need = srActive(sr);
+  if(need && !srTimer) srTimer = setInterval(siRenderCard, 1000);
+  else if(!need && srTimer){ clearInterval(srTimer); srTimer = null; }
+}
 function renderServerRun(){
   const box = $("#srRun");
   const mine = !!sr && !!siProfile && sr.profile === siProfile;
   box.hidden = !(sr && siProfile && siMatches(siProfile) && (mine || srActive(sr)));
-  if(box.hidden) return;
-  const pill = $("#srPill");
-  const [tone, text] = sr.awaitingPassword ? ["warn", "Mot de passe à créer"] : (SR_STATE[sr.state] || ["", String(sr.state)]);
-  pill.className = "pill " + tone;
-  pill.textContent = text;
-  const meta = [`profil « ${sr.profile} »`, sr.mode === "trial" ? "essai isolé" : "profil réel", `${sr.memoryMb} Mo`, sr.pid ? `PID ${sr.pid}` : ""].filter(Boolean);
-  $("#srMeta").textContent = meta.join(" · ");
-  const note = [];
-  if(!mine) note.push(`Ce serveur appartient au profil « ${sr.profile} » : un seul serveur à la fois peut être lancé par l'application.`);
-  if(sr.mode === "trial") note.push(`Données de l'essai : ${sr.dataDir || "?"}${sr.trialPassword ? ` · mot de passe administrateur de l'essai : ${sr.trialPassword}` : ""}.`);
-  else note.push("Profil réel : le serveur utilise tes fichiers habituels dans Zomboid.");
-  if(srActive(sr)) note.push("Le serveur est lié à l'application. Si tu fermes l'application, il continue de tourner (il n'est jamais arrêté de force), mais ses journaux ne s'afficheront plus ici. L'arrêt propre depuis l'application n'est pas encore disponible.");
-  else if(sr.state === "failed") note.unshift(sr.reason || "Le serveur s'est arrêté en erreur.");
-  else if(sr.state === "stopped") note.push(`Le serveur s'est arrêté${sr.exitCode != null ? ` (code ${sr.exitCode})` : ""}.`);
-  $("#srNote").textContent = note.join(" ");
-  $("#srNote").className = "sihint" + (sr.state === "failed" ? " srfail" : "");
-  $("#srPwRow").hidden = !sr.awaitingPassword;
+  srSyncTimer();
+  if(!box.hidden){
+    const meta = [`« ${sr.profile} »`, sr.mode === "trial" ? "test (monde vide)" : "ma partie", `${sr.memoryMb} Mo`, sr.pid ? `PID ${sr.pid}` : "", sr.mode === "trial" && sr.dataDir ? `dossier du test : ${sr.dataDir}` : ""].filter(Boolean);
+    $("#srMeta").textContent = meta.join(" · ");
+    const tp = sr.mode === "trial" && sr.trialPassword ? String(sr.trialPassword) : "";
+    $("#srTrialRow").hidden = !tp;
+    if($("#srTrialPw").value !== tp) $("#srTrialPw").value = tp;
+  }
+  siRenderCard();
 }
 function onServerRun(p){
   if(!p || typeof p !== "object" || !Number.isInteger(p.id)) return;
   if(sr && p.id < sr.id) return;
   const was = srActive(sr);
-  if(!sr || sr.id !== p.id){ sr = {id: p.id}; srSeq = 0; $("#srLog").textContent = ""; }
+  if(!sr || sr.id !== p.id){ sr = {id: p.id}; srResetLog(); }
   const {lines, ...rest} = p;
   sr = {...sr, ...rest};
   appendServerLogLines(lines);
@@ -2147,7 +2461,11 @@ async function loadServerRun(profile){
     srDefaults = r?.defaults || null;
     if(r?.run) setServerRun(r.run);
     renderServerRun();
-  }catch{ /* l'état du lancement est facultatif : le panneau reste utilisable */ }
+  }catch{ /* l'état du lancement est facultatif : la page reste utilisable */ }
+}
+// relit seulement les valeurs par défaut (ports, monde existant) : au moment de décider d'une confirmation
+async function srRefreshDefaults(profile){
+  try{ const r = await invoke("server_run_state", {profile}); if(r?.defaults) srDefaults = r.defaults; }catch{}
 }
 async function activeServerRun(){
   try{ const r = await invoke("server_run_state", {profile: null}); return srActive(r?.run) ? r.run : null; }
@@ -2155,87 +2473,206 @@ async function activeServerRun(){
 }
 async function srSendPassword(){
   const input = $("#srPw"); if(!input.value) return;
-  try{ await invoke("server_run_admin_password", {password: input.value}); input.value = ""; toast("Mot de passe envoyé au serveur"); }
+  try{ await invoke("server_run_admin_password", {password: input.value}); input.value = ""; input.type = "password"; toast("Mot de passe envoyé au serveur"); }
   catch(err){ toast(siErrText(err)); }
 }
 $("#srPwSend").addEventListener("click", srSendPassword);
 $("#srPw").addEventListener("keydown", e => { if(e.key === "Enter"){ e.preventDefault(); srSendPassword(); } });
-function srFormHtml(){
-  const lim = srDefaults?.memory || {min:1024, max:65536, default:4096};
-  const mem = srForm.memory ?? lim.default;
-  const trial = srForm.mode === "trial";
-  const busy = !!(siLoading || siBusy) || srActive(sr);
-  return `<div class="srform">
-    <label>Mémoire (Mo)<input class="field srmem" id="srMem" type="number" min="${esc(lim.min)}" max="${esc(lim.max)}" step="256" value="${esc(mem)}" ${busy ? "disabled" : ""}></label>
-    <label>Mode<select class="field" id="srMode" ${busy ? "disabled" : ""}>
-      <option value="trial" ${trial ? "selected" : ""}>Essai isolé (monde jetable, hors de Zomboid)</option>
-      <option value="real" ${trial ? "" : "selected"}>Serveur réel (fichiers habituels dans Zomboid)</option>
-    </select></label>
-    ${trial ? `<label class="srdir">Dossier de l'essai (vide = dossier par défaut de l'application)<input class="field srdir" id="srDir" type="text" value="${esc(srForm.dir)}" placeholder="${esc(srDefaults?.defaultTrialDir || "")}" ${busy ? "disabled" : ""}></label>` : ""}
-  </div>`;
+function srGenPassword(){
+  const chars = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789", a = new Uint8Array(14);
+  crypto.getRandomValues(a);
+  return Array.from(a, x => chars[x % chars.length]).join("");
+}
+// champ secret : « Afficher » / « Masquer » sans jamais réécrire sa valeur
+function srToggleSecret(input, btn){
+  const show = input.type === "password";
+  input.type = show ? "text" : "password";
+  btn.setAttribute("aria-pressed", String(show)); btn.textContent = show ? "Masquer" : "Afficher";
 }
 
-function siStateHtml(){
-  if(siLoading && !si) return `<p class="sihint sip"><span class="sispin" aria-hidden="true"></span>Lecture de l'installation associée à ce profil…</p>`;
-  if(!si) return `<p class="sihint">État de l'installation indisponible pour le moment. Clique sur « Revérifier » pour réessayer.</p>`;
-  const pathRow = si.path ? `<div class="sipath"><span>Dossier associé</span><code title="${esc(si.path)}">${esc(si.path)}</code></div>` : "";
-  let detail;
-  if(si.state === "detected"){
-    detail = `<p class="sistate ok">Installation complète : le serveur dédié peut être lancé pour « <b>${esc(siProfile)}</b> ».</p>`;
-  } else if(si.state === "invalid"){
-    detail = si.missing.length
-      ? `<p class="sistate warn">L'installation associée à ce profil est incomplète : il manque ${si.missing.length > 1 ? "ces éléments" : "cet élément"}.</p><ul class="simiss bad" aria-label="Éléments manquants dans le dossier associé">${si.missing.map(m => `<li>${esc(m)}</li>`).join("")}</ul>`
-      : `<p class="sistate warn">L'installation associée à ce profil est incomplète : le dossier ne contient pas tous les fichiers du serveur dédié.</p>`;
-  } else {
-    const nextStep = si.candidates.length ? "Choisis une installation ci-dessous ou un dossier sur ce PC." : "Choisis un dossier d'installation sur ce PC (SteamCMD ou autre).";
-    detail = `<p class="sistate">Aucune installation du serveur dédié n'est associée à ce profil. ${nextStep}</p>`;
+// ---- carte d'état de « Mon serveur » : un verbe, une lampe, UN bouton principal
+// Pure (testée sans DOM). m = {loading, hasState, installState, installing, run, profile, nMods, validCandidates}
+// run = {active, state, awaiting, mine, profile, mode, early, code, elapsed} ou null
+function siCardModel(m){
+  const name = `« ${m.profile} »`;
+  const mods = m.nMods === 1 ? "1 mod activé" : `${m.nMods} mods activés`;
+  const run = m.run;
+  if(run && run.active && !run.mine){
+    return {kind:"other", tone: run.state === "running" ? "on" : "starting", verb:"Un autre serveur est lancé", sub:`« ${run.profile} » est déjà lancé par l'application : un seul serveur à la fois.`, main:null, alt:null};
   }
-  return pathRow + detail;
+  if(run && run.active){
+    const trial = run.mode === "trial";
+    if(run.state === "starting" && run.awaiting) return {kind:"password", tone:"starting", verb:"Une réponse est attendue", sub:"C'est le premier démarrage : le serveur a besoin d'un mot de passe administrateur.", main:null, alt:null};
+    if(run.state === "starting") return {kind:"starting", tone:"starting", verb:"Démarrage…", sub:"Ça prend en général 1 à 2 minutes." + (trial ? " Test sur un monde vide : ta partie n'est pas touchée." : ""), main:null, alt:null};
+    return {kind:"running", tone:"on", verb:"En marche", sub:`${name} · ${trial ? "test sur un monde vide" : mods} · depuis ${srSince(run.elapsed)}`, main:null, alt:null};
+  }
+  if(run && run.mine && run.state === "failed"){
+    const again = run.mode === "trial" ? "test" : "start";
+    return {kind:"failed", tone:"problem", verb: run.early ? "Le serveur n'a pas démarré" : "Le serveur s'est arrêté", sub: run.early ? "Il s'est arrêté avant d'être prêt." : "Il s'est arrêté sans que tu l'aies demandé.", main:{act:again, label:"Réessayer"}, alt:{act:"log", label:"Voir le journal"}};
+  }
+  if(run && run.mine && run.state === "stopped"){
+    return {kind:"stopped", tone:"off", verb:"Arrêté", sub:`Le serveur s'est arrêté${run.code != null ? ` (code ${run.code})` : ""}.`, main:{act:"start", label:"Démarrer mon serveur"}, alt:null};
+  }
+  if(m.installing) return {kind:"installing", tone:"starting", verb: m.installing === "validate" ? "Vérification des fichiers…" : "Installation…", sub:"Le serveur se télécharge via Steam. Ça peut prendre plusieurs minutes.", main:null, alt:null};
+  if(m.loading) return {kind:"loading", tone:"off", verb:"Vérification…", sub:"Lecture de l'installation du serveur.", main:null, alt:null};
+  if(!m.hasState) return {kind:"unknown", tone:"off", verb:"État inconnu", sub:"L'état du serveur n'a pas pu être lu.", main:{act:"refresh", label:"Revérifier"}, alt:null};
+  if(m.installState === "detected") return {kind:"ready", tone:"off", verb:"Prêt", sub:`${name} · ${mods}`, main:{act:"start", label:"Démarrer mon serveur"}, alt:null};
+  if(m.validCandidates === 1) return {kind:"adopt", tone:"off", verb: m.installState === "invalid" ? "Installation incomplète" : "Non installé", sub:"Steam a trouvé un serveur complet sur ce PC : il suffit de le mettre en place.", main:{act:"adopt", label:"Mettre en place"}, alt:{act:"choose", label:"Choisir un autre dossier…"}};
+  if(m.installState === "invalid") return {kind:"incomplete", tone:"problem", verb:"Installation incomplète", sub:"Il manque des fichiers du serveur : les noms exacts sont dans Détails.", main:{act:"fix", label:"Compléter l'installation"}, alt:{act:"choose", label:"J'ai déjà un dossier…"}};
+  return {kind:"missing", tone:"off", verb:"Non installé", sub:"Pour héberger une partie avec tes amis, il faut d'abord le serveur de Project Zomboid (gratuit, via Steam).", main:{act:"install", label:"Installer le serveur"}, alt:{act:"choose", label:"J'ai déjà un dossier…"}};
 }
-function siActionsHtml(){
+let siCardSig = "", srPwFocused = false, srFailOpenedFor = 0;
+function siShareHtml(kind){
+  if(kind !== "running") return `<p class="sihint">À envoyer à tes amis : l'adresse apparaîtra ici quand le serveur sera en marche.</p>`;
+  const ports = srDefaults?.ports || {game: 16261, udp: 16262};
+  const lan = typeof srDefaults?.lanIp === "string" ? srDefaults.lanIp : "";
+  const row = (label, addr) => `<div class="addr"><span>${esc(label)}</span><code>${esc(addr)}</code><button class="btn small" type="button" data-si-copy="${esc(addr)}" aria-label="${esc(`Copier ${label.toLowerCase()} : ${addr}`)}">Copier</button></div>`;
+  return `<h3>À envoyer à tes amis</h3>
+    ${lan ? row("Sur ton réseau maison", `${lan}:${ports.game}`) : ""}
+    ${row("Sur ce PC (toi seul)", `127.0.0.1:${ports.game}`)}
+    <p class="sihint">Pour jouer depuis chez eux, tes amis ont besoin de <b>l'adresse IP publique</b> de ta box (l'application ne la cherche pas pour toi : cherche « quelle est mon IP » sur le web) et de <b>deux ports UDP ouverts</b> sur ta box : <b>${esc(ports.game)}</b> et <b>${esc(ports.udp)}</b>. L'adresse <b>127.0.0.1</b> et celle du réseau maison ne marchent que chez toi.</p>`;
+}
+function siRenderCard(){
+  const panel = $("#siPanel"); if(!panel || panel.hidden) return;
+  const mine = !!sr && !!siProfile && sr.profile === siProfile;
+  const elapsed = sr ? Math.max(0, Date.now() / 1000 - (Number(sr.startedAt) || Date.now() / 1000)) : 0;
+  const run = sr ? {active: srActive(sr), state: sr.state, awaiting: !!sr.awaitingPassword, mine, profile: sr.profile, mode: sr.mode, early: /avant d'être prêt/.test(sr.reason || ""), code: sr.exitCode, elapsed} : null;
+  const m = siCardModel({loading: !!siLoading && !si, hasState: !!si, installState: si?.state || "", installing: scRun ? (scRun.validate ? "validate" : "install") : "", run, profile: siProfile, nMods: savedModIds().size, validCandidates: si ? si.candidates.filter(c => c.valid).length : 0});
+  const set = (el, text) => { if(el.textContent !== text) el.textContent = text; };
+  $("#siCard").className = "state state--" + m.tone;
+  set($("#siTitle"), m.verb); set($("#siSubline"), m.sub);
+  const busy = !!(siLoading || siBusy);
+  for(const [id, spec] of [["siMain", m.main], ["siAlt", m.alt]]){
+    const b = $("#" + id); b.hidden = !spec;
+    if(spec){ b.dataset.act = spec.act; b.disabled = busy; set(b, id === "siMain" && siBusy === "launch" ? "Démarrage…" : spec.label); }
+  }
+  const k = m.kind, starting = k === "starting", awaiting = k === "password";
+  $("#siSteps").hidden = !(starting || awaiting);
+  $("#siStep2").className = "step step--now";
+  set($("#siStep2T"), awaiting ? "Mot de passe administrateur" : "Chargement des mods et du monde");
+  set($("#siStep2D"), awaiting ? "À toi de jouer" : "La partie la plus longue");
+  $("#siProg").hidden = !starting;
+  const pr = srProgress(elapsed);
+  if(starting){
+    $("#siBarFill").style.width = pr.pct.toFixed(1) + "%";
+    $("#siBar").setAttribute("aria-valuetext", `${Math.floor(elapsed)} secondes écoulées sur environ ${SR_USUAL_SEC}`);
+    set($("#siElapsed"), srClock(elapsed));
+  }
+  $("#siDelay").hidden = !(starting && pr.late);
+  $("#srPwRow").hidden = !awaiting;
+  if(awaiting){
+    if(!srPwFocused && page === "server"){ srPwFocused = true; $("#srPw").focus(); $("#srPwRow").scrollIntoView({block:"nearest"}); }
+  } else srPwFocused = false;
+  const failed = k === "failed";
+  $("#siFail").hidden = !failed;
+  const showShare = k === "running" || k === "ready" || k === "stopped";
+  $("#siShare").hidden = !showShare;
+  const sig = [k, sr?.id, sr?.reason, srStats.recent.join("¦"), srDefaults?.lanIp, srDefaults?.ports?.game, srDefaults?.ports?.udp].join("|");
+  if(sig !== siCardSig){
+    siCardSig = sig;
+    if(showShare) $("#siShare").innerHTML = siShareHtml(k);
+    if(failed){
+      set($("#siFailWhy"), sr.reason || "Le serveur s'est arrêté en erreur.");
+      $("#siFailLines").replaceChildren(...srStats.recent.map(t => { const li = document.createElement("li"); li.textContent = t; return li; }));
+    }
+  }
+  if(failed && srFailOpenedFor !== sr.id){ srFailOpenedFor = sr.id; siSetDetails(true); }
+  const badge = $("#siDetBadge");
+  const [bt, bc] = failed ? ["· problème au démarrage", "bad"] : si?.state === "invalid" ? ["· installation incomplète", "warn"] : [`· ${srForm.memory ?? srDefaults?.memory?.default ?? 4096} Mo de mémoire`, ""];
+  set(badge, bt); badge.className = "sidet__b " + bc;
+  siRenderMods();
+}
+function siRenderMods(){
+  const tx = $("#siModsTx"); if(!tx || $("#siPanel").hidden) return;
+  const n = savedModIds().size;
+  let t = `${n} mod${n > 1 ? "s" : ""} activé${n > 1 ? "s" : ""} sur ce serveur.`;
+  if(dirty()) t += " Tu as des modifications non enregistrées : le serveur démarrera sans elles.";
+  else if(srActive(sr)) t += " Tu pourras enregistrer des changements de mods quand le serveur sera arrêté.";
+  if(tx.textContent !== t) tx.textContent = t;
+}
+// la liste de mods s'édite plus bas dans la même page
+function siGoMods(){
+  const g = $("#grid"); if(g) g.scrollIntoView({block:"start"});
+  const s = $("#search"); if(s && s.offsetParent) s.focus({preventScroll:true});
+}
+// « Détails » : ouvert/fermé mémorisé ; une ouverture automatique (échec, journal demandé) n'est pas mémorisée
+let siDetGuard = 0;
+function siSetDetails(open){
+  const d = $("#siDetails"); if(!d || d.open === open) return;
+  siDetGuard++; d.open = open;
+}
+function siShowLog(){
+  siSetDetails(true);
+  const box = $("#srRun"); if(box.hidden) return;
+  box.scrollIntoView({block:"nearest"}); $("#srLog").focus({preventScroll:true});
+}
+try{ if(localStorage.pzmmSiDetails === "1") $("#siDetails").open = true; }catch{}
+$("#siDetails").addEventListener("toggle", () => {
+  if(siDetGuard > 0){ siDetGuard--; return; }
+  try{ localStorage.pzmmSiDetails = $("#siDetails").open ? "1" : "0"; }catch{}
+});
+setInterval(siRenderMods, 600);
+
+// ---- contenu de « Détails » : dossier du serveur, mémoire, test, ports, serveurs trouvés par Steam
+function siDetailsHtml(){
+  if(siLoading && !si) return `<p class="sihint sip"><span class="sispin" aria-hidden="true"></span>Lecture de l'installation du serveur…</p>`;
   const busy = !!(siLoading || siBusy);
   const running = srActive(sr);
-  const launchOk = !!si && si.state === "detected" && !busy && !running;
-  const launchLabel = siBusy === "launch" ? `<span class="sispin" aria-hidden="true"></span>Lancement…` : `${SI_PLAY}Lancer le serveur`;
-  const launchTitle = launchOk
-    ? `Lance le Java de l'installation directement (sans Steam) pour le profil « ${siProfile} », avec la mémoire et le mode choisis.`
-    : running ? "Un serveur lancé par l'application est déjà en cours."
-    : si && si.state === "invalid" ? "Lancement indisponible : l'installation associée est incomplète."
-    : si && si.state === "notInstalled" ? "Lancement indisponible : aucune installation n'est associée à ce profil."
-    : "Lancement indisponible tant que l'état de l'installation n'est pas vérifié.";
-  const chooseLabel = siBusy === "choose" ? `<span class="sispin" aria-hidden="true"></span>Ouverture du sélecteur…` : si?.path ? "Changer de dossier…" : "Choisir un dossier…";
-  const chooseTitle = "Choisir le dossier d'installation du serveur dédié sur ce PC (dossier Steam ou SteamCMD). Ce n'est pas le dossier des fichiers .ini.";
-  const clearLabel = siBusy === "clear" ? `<span class="sispin" aria-hidden="true"></span>Dissociation…` : "Dissocier";
-  return srFormHtml() + `<div class="siacts">
-    <button class="btn primary" id="siLaunch" type="button" ${launchOk ? "" : "disabled"} title="${esc(launchTitle)}">${launchLabel}</button>
-    <button class="btn" id="siChoose" type="button" ${busy ? "disabled" : ""} title="${esc(chooseTitle)}">${chooseLabel}</button>
-    ${si?.path ? `<button class="btn danger" id="siClear" type="button" ${busy ? "disabled" : ""} title="Retirer l'association pour ce profil ; les fichiers du serveur ne sont pas supprimés">${clearLabel}</button>` : ""}
-  </div>`;
+  const refresh = `<button class="btn small ghost" id="siRefresh" type="button" ${busy ? "disabled" : ""} title="Relit l'installation du serveur pour ce profil">${siBusy === "refresh" ? `<span class="sispin" aria-hidden="true"></span>Vérification…` : "↻ Revérifier"}</button>`;
+  if(!si) return `<p class="sihint">L'état de l'installation est indisponible pour le moment.</p><div class="siacts">${refresh}</div>`;
+  const pathRow = si.path ? `<div class="sipath"><span>Dossier du serveur</span><code title="${esc(si.path)}">${esc(si.path)}</code></div>` : "";
+  let detail;
+  if(si.state === "detected") detail = `<p class="sistate ok">Les fichiers du serveur sont complets.</p>`;
+  else if(si.state === "invalid") detail = si.missing.length
+    ? `<p class="sistate warn">L'installation est incomplète : il manque ${si.missing.length > 1 ? "ces éléments" : "cet élément"}.</p><ul class="simiss bad" aria-label="Éléments manquants dans le dossier du serveur">${si.missing.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`
+    : `<p class="sistate warn">L'installation est incomplète : le dossier ne contient pas tous les fichiers du serveur.</p>`;
+  else detail = `<p class="sistate">Aucun dossier de serveur n'est choisi pour « ${esc(siProfile)} ».</p>`;
+  const chooseLabel = siBusy === "choose" ? `<span class="sispin" aria-hidden="true"></span>Ouverture du sélecteur…` : si.path ? "Changer de dossier…" : "Choisir un dossier…";
+  const clearLabel = siBusy === "clear" ? `<span class="sispin" aria-hidden="true"></span>Oubli…` : "Oublier ce dossier";
+  const lim = srDefaults?.memory || {min:1024, max:65536, default:4096};
+  const mem = srForm.memory ?? lim.default;
+  const ports = srDefaults?.ports ? `<p class="sihint">Ports du serveur (lus de son fichier de réglages) : jeu <b>${esc(srDefaults.ports.game)}</b> · UDP <b>${esc(srDefaults.ports.udp)}</b>.</p>` : "";
+  const testOk = si.state === "detected" && !busy && !running;
+  const testLabel = siBusy === "test" ? `<span class="sispin" aria-hidden="true"></span>Démarrage du test…` : "Tester sans toucher à ma partie — monde vide";
+  return `<div class="sigroup">Installation du serveur</div>${pathRow}${detail}
+    <div class="siacts">
+      <button class="btn" id="siChoose" type="button" ${busy ? "disabled" : ""} title="Choisir le dossier où se trouve le serveur de Project Zomboid (Steam ou SteamCMD). Ce n'est pas le dossier des fichiers .ini.">${chooseLabel}</button>
+      ${si.path ? `<button class="btn danger" id="siClear" type="button" ${busy ? "disabled" : ""} title="Oublier ce dossier pour ce profil ; les fichiers du serveur ne sont pas supprimés">${clearLabel}</button>` : ""}
+      ${refresh}
+    </div>
+    <div class="sigroup sub">Réglages du démarrage</div>
+    <div class="srform"><label>Mémoire du serveur (Mo)<input class="field srmem" id="srMem" type="number" min="${esc(lim.min)}" max="${esc(lim.max)}" step="256" value="${esc(mem)}" ${busy || running ? "disabled" : ""}></label></div>
+    <p class="sihint">4096 Mo conviennent à quelques joueurs ; plus de mods et de joueurs demandent plus de mémoire (repère indicatif).</p>
+    ${ports}
+    <div class="sigroup sub">Faire un test</div>
+    <p class="sihint">Démarre le serveur dans un dossier séparé, avec un monde vide et ses réglages par défaut : ta partie n'est pas touchée. Sert à vérifier que le serveur démarre ; tes mods ne sont pas copiés dans ce monde.</p>
+    <div class="srform"><label class="srdir">Dossier du test (vide = dossier proposé par l'application)<input class="field srdir" id="srDir" type="text" value="${esc(srForm.dir)}" placeholder="${esc(srDefaults?.defaultTrialDir || "")}" ${busy || running ? "disabled" : ""}></label></div>
+    <div class="siacts"><button class="btn" id="siTest" type="button" ${testOk ? "" : "disabled"} title="${esc(testOk ? "Démarre un serveur de test sur un monde vide, sans toucher à ta partie." : running ? "Un serveur lancé par l'application est déjà en cours." : "Indisponible tant que le serveur n'est pas installé en entier.")}">${testLabel}</button></div>`;
 }
 function siCandidatesHtml(){
   if(!si) return "";
   const busy = !!(siLoading || siBusy);
   if(!si.candidates.length){
     if(si.state === "detected") return "";
-    return `<p class="sihint">Steam ne signale aucune installation du serveur dédié (app 380870). Tu peux choisir un dossier SteamCMD ou toute installation complète avec « Choisir un dossier… ».</p>`;
+    return `<p class="sihint">Steam n'a trouvé aucun Project Zomboid Dedicated Server sur ce PC. Tu peux installer le serveur ci-dessus, ou choisir un dossier existant dans « Détails ».</p>`;
   }
   const rows = si.candidates.map((c, i) => {
     const linked = !!si.path && siNorm(si.path) === siNorm(c.path);
     const mine = siBusy === "set:" + i;
-    const label = linked ? "Associée ✓" : mine ? `<span class="sispin" aria-hidden="true"></span>Association…` : "Associer";
+    const label = linked ? "Choisi ✓" : mine ? `<span class="sispin" aria-hidden="true"></span>Choix…` : "Utiliser celui-ci";
     const miss = !c.valid
       ? (c.missing.length
-          ? `<ul class="simiss" aria-label="Éléments manquants dans cette installation">${c.missing.map(m => `<li>${esc(m)}</li>`).join("")}</ul>`
-          : `<span class="sihint">Fichiers du serveur dédié incomplets.</span>`)
+          ? `<ul class="simiss" aria-label="Éléments manquants dans ce dossier">${c.missing.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`
+          : `<span class="sihint">Fichiers du serveur incomplets.</span>`)
       : "";
-    const aria = linked ? `Installation déjà associée au profil ${siProfile}` : `Associer l'installation ${c.path} au profil ${siProfile}`;
+    const aria = linked ? `Dossier déjà choisi pour le profil ${siProfile}` : `Utiliser le dossier ${c.path} pour le profil ${siProfile}`;
     return `<div class="cand">
       <div class="ct"><code title="${esc(c.path)}">${esc(c.path)}</code>${miss}</div>
-      <span class="pill ${c.valid ? "ok" : "warn"}">${c.valid ? "Complète" : "Incomplète"}</span>
+      <span class="pill ${c.valid ? "ok" : "warn"}">${c.valid ? "Complet" : "Incomplet"}</span>
       <button class="btn small" type="button" data-si-link="${i}" ${linked || busy ? "disabled" : ""} aria-label="${esc(aria)}">${label}</button>
     </div>`;
   }).join("");
-  return `<div class="sicand"><div class="sigroup">Installations trouvées par Steam</div>${rows}</div>`;
+  return `<div class="sicand"><div class="sigroup">Serveurs trouvés par Steam</div>${rows}</div>`;
 }
 
 function siCaptureFocusBeforeRender(panel){
@@ -2247,7 +2684,7 @@ function siRestoreFocus(){
   let el = null;
   if(siFocus?.id){ const q = panel.querySelector("#" + CSS.escape(siFocus.id)); if(q && !q.disabled) el = q; }
   if(!el && siFocus?.link != null){ const q = panel.querySelector(`[data-si-link="${CSS.escape(String(siFocus.link))}"]`); if(q && !q.disabled) el = q; }
-  if(!el) el = ["siLaunch","siChoose","siRefresh"].map(id => panel.querySelector("#" + id)).find(x => x && !x.disabled) || null;
+  if(!el) el = ["siMain","siChoose","siRefresh"].map(id => panel.querySelector("#" + id)).find(x => x && !x.disabled && !x.hidden) || null;
   if(el){ el.focus({preventScroll:true}); siRestorePending = false; }
   else if(document.activeElement !== panel){ panel.focus({preventScroll:true}); }
 }
@@ -2257,19 +2694,15 @@ function renderServerInstall(){
   if(!active){ panel.hidden = true; siRestorePending = false; return; }
   const hadFocus = siCaptureFocusBeforeRender(panel);
   panel.hidden = false;
-  panel.classList.toggle("ok", si?.state === "detected");
-  panel.classList.toggle("warn", si?.state === "invalid");
   panel.setAttribute("aria-busy", String(!!(siLoading || siBusy)));
-  $("#siSub").innerHTML = `Profil « <b>${esc(siProfile)}</b> »`;
-  const pill = $("#siPill");
-  if(siLoading){ pill.className = "pill info"; pill.innerHTML = `<span class="sispin" aria-hidden="true"></span>Vérification…`; }
-  else if(!si){ pill.className = "pill"; pill.textContent = "État inconnu"; }
-  else { pill.className = "pill " + (SI_PILL[si.state] || ""); pill.textContent = SI_LABEL[si.state] || si.state; }
-  const refreshBtn = $("#siRefresh");
-  refreshBtn.disabled = !!(siLoading || siBusy);
-  refreshBtn.innerHTML = siBusy === "refresh" ? `<span class="sispin" aria-hidden="true"></span>Vérification…` : "↻ Revérifier";
-  $("#siBody").innerHTML = siStateHtml() + siActionsHtml() + siCandidatesHtml();
+  $("#siBody").innerHTML = siDetailsHtml() + siCandidatesHtml();
+  // SteamCMD : au premier plan quand le serveur n'est pas (bien) installé, sinon rangé dans « Détails » pour les mises à jour
+  const front = !!scRun || (!!si && si.state !== "detected" && si.candidates.filter(c => c.valid).length !== 1);
+  const box = $("#scBox"), slot = front ? $("#siScSlotCtx") : $("#siScSlotDet");
+  if(box.parentNode !== slot) slot.appendChild(box);
+  box.classList.toggle("front", front);
   if(hadFocus) siRestorePending = true;
+  siRenderCard();
   siRestoreFocus();
   scRender();
 }
@@ -2284,17 +2717,17 @@ async function siSetPath(path, index){
     const r = await invoke("server_install_set", {profile, path: target});
     if(seq !== siSeq || !siMatches(profile)) return;
     si = siNormalize(r, profile); siBusy = null;
-    if(si.state === "detected") setSiStatus(`Installation associée pour « ${profile} » : état détecté.`, "ok");
+    if(si.state === "detected") setSiStatus(`Dossier choisi pour « ${profile} » : le serveur est prêt.`, "ok");
     else if(si.state === "invalid"){
       const n = si.missing.length;
-      setSiStatus(`Installation associée pour « ${profile} », mais il manque ${n ? n + " élément" + (n > 1 ? "s" : "") : "des éléments"} pour lancer le serveur.`, "info");
+      setSiStatus(`Dossier choisi pour « ${profile} », mais il manque ${n ? n + " élément" + (n > 1 ? "s" : "") : "des éléments"} pour démarrer le serveur.`, "info");
     }
-    else setSiStatus(`Association enregistrée pour « ${profile} ».`, "info");
+    else setSiStatus(`Dossier choisi pour « ${profile} ».`, "info");
     renderServerInstall();
   }catch(err){
     if(seq !== siSeq || !siMatches(profile)) return;
     siBusy = null;
-    setSiError("Impossible d'associer cette installation : " + siErrText(err));
+    setSiError("Impossible d'utiliser ce dossier : " + siErrText(err));
     renderServerInstall();
   }
 }
@@ -2306,12 +2739,12 @@ async function siClear(){
     const r = await invoke("server_install_set", {profile, path: null});
     if(seq !== siSeq || !siMatches(profile)) return;
     si = siNormalize(r, profile); siBusy = null;
-    setSiStatus(`Association retirée pour « ${profile} ».`, "ok");
+    setSiStatus(`Dossier oublié pour « ${profile} ».`, "ok");
     renderServerInstall();
   }catch(err){
     if(seq !== siSeq || !siMatches(profile)) return;
     siBusy = null;
-    setSiError("Impossible de retirer l'association : " + siErrText(err));
+    setSiError("Impossible d'oublier ce dossier : " + siErrText(err));
     renderServerInstall();
   }
 }
@@ -2324,13 +2757,13 @@ async function siChoose(){
     if(seq !== siSeq || !siMatches(profile)) return;
     siBusy = null;
     if(r == null){
-      setSiStatus("Choix de dossier annulé : l'association n'a pas changé.", "info");
+      setSiStatus("Choix de dossier annulé : rien n'a changé.", "info");
       renderServerInstall(); return;
     }
     si = siNormalize(r, profile);
-    if(si.state === "detected") setSiStatus(`Dossier associé pour « ${profile} » : installation détectée.`, "ok");
-    else if(si.state === "invalid") setSiStatus(`Dossier associé pour « ${profile} », mais l'installation est incomplète : il manque ${si.missing.join(", ") || "des fichiers du serveur"}.`, "info");
-    else setSiStatus(`Dossier associé pour « ${profile} ».`, "info");
+    if(si.state === "detected") setSiStatus(`Dossier choisi pour « ${profile} » : le serveur est prêt.`, "ok");
+    else if(si.state === "invalid") setSiStatus(`Dossier choisi pour « ${profile} », mais l'installation est incomplète : il manque ${si.missing.join(", ") || "des fichiers du serveur"}.`, "info");
+    else setSiStatus(`Dossier choisi pour « ${profile} ».`, "info");
     renderServerInstall();
   }catch(err){
     if(seq !== siSeq || !siMatches(profile)) return;
@@ -2347,7 +2780,7 @@ async function siRefresh(){
     const r = await invoke("server_install_state", {profile});
     if(seq !== siSeq || !siMatches(profile)) return;
     si = siNormalize(r, profile); siBusy = null;
-    setSiStatus(`Installation vérifiée : ${SI_LABEL[si.state] || si.state}.`, si.state === "detected" ? "ok" : "info");
+    setSiStatus(`Fichiers du serveur vérifiés : ${(SI_LABEL[si.state] || si.state).toLowerCase()}.`, si.state === "detected" ? "ok" : "info");
     renderServerInstall();
   }catch(err){
     if(seq !== siSeq || !siMatches(profile)) return;
@@ -2356,29 +2789,62 @@ async function siRefresh(){
     renderServerInstall();
   }
 }
-async function siLaunch(){
+// action du bouton principal (ou du bouton secondaire) de la carte d'état
+function siAct(act){
+  if(act === "start") siLaunch("real");
+  else if(act === "test") siLaunch("trial");
+  else if(act === "install" || act === "fix") scPrimary();
+  else if(act === "adopt"){
+    const i = si ? si.candidates.findIndex(c => c.valid) : -1;
+    if(i >= 0) siSetPath(si.candidates[i].path, i);
+  }
+  else if(act === "choose") siChoose();
+  else if(act === "refresh") siRefresh();
+  else if(act === "log") siShowLog();
+}
+// « Installer » : un dossier d'abord (le sélecteur s'ouvre s'il n'y en a pas), puis l'installation elle-même
+function scPrimary(){
+  if(!siIdle() || scRun) return;
+  if(!scTarget && !sc?.path && si?.state === "invalid" && si.path) scTarget = si.path;
+  if(!(scTarget || sc?.path)){ scChoose(); return; }
+  scStart(false);
+}
+// runMode : "real" = ma vraie partie (confirmation tant qu'aucun monde n'existe) ; "trial" = test sur un monde vide
+async function siLaunch(runMode){
   if(!siIdle()) return;
   if(!si || si.state !== "detected"){
     setSiError(si?.state === "invalid"
-      ? `Lancement impossible : l'installation associée est incomplète.${si.missing.length ? " Il manque : " + si.missing.join(", ") + "." : ""}`
-      : "Lancement impossible : aucune installation du serveur dédié n'est associée à ce profil. Choisis d'abord un dossier.");
+      ? `Impossible de démarrer : l'installation du serveur est incomplète.${si.missing.length ? " Il manque : " + si.missing.join(", ") + "." : ""}`
+      : "Impossible de démarrer : aucun serveur n'est installé pour ce profil. Installe-le ou choisis son dossier.");
     renderServerInstall(); return;
   }
   const profile = siProfile, seq = siSeq;
+  const trial = runMode === "trial";
+  const stale = () => seq !== siSeq || !siMatches(profile) || !siIdle() || srActive(sr);
+  if(!trial){
+    await srRefreshDefaults(profile);
+    if(stale()) return;
+    if(dirty() && !await dialog("Modifications non enregistrées", `<p>Tu as des modifications de mods qui ne sont pas enregistrées : le serveur démarrera <b>sans elles</b>.</p>`, [["Annuler", null], ["Démarrer sans ces changements", true, true]])) return;
+    if(stale()) return;
+    // aucun monde détecté (ou détection impossible) : on prévient avant que le serveur écrive dans Zomboid
+    if(srDefaults?.worldExists !== true && !await dialog(`Démarrer ta partie « ${esc(profile)} » ?`,
+        `<p>Le serveur va utiliser tes mods et ta partie : il peut créer ou mettre à jour des fichiers dans ton dossier <code>Zomboid</code> (réglages, monde).</p><p class="muted">Aucun monde existant n'a été trouvé pour « ${esc(profile)} » : le serveur en créera un. Il n'y a pas de sauvegarde automatique.</p>`,
+        [["Annuler", null], ["Démarrer mon serveur", true, true]])) return;
+    if(stale()) return;
+  }
   const memory = Number(srForm.memory ?? srDefaults?.memory?.default ?? 4096);
-  const trial = srForm.mode === "trial";
-  siBusy = "launch"; clearSiMsg(); renderServerInstall();
+  siBusy = trial ? "test" : "launch"; clearSiMsg(); renderServerInstall();
   try{
-    const run = await invoke("server_run_start", {profile, memoryMb: memory, mode: srForm.mode, dataDir: trial ? (srForm.dir.trim() || null) : null});
+    const run = await invoke("server_run_start", {profile, memoryMb: memory, mode: trial ? "trial" : "real", dataDir: trial ? (srForm.dir.trim() || null) : null});
     setServerRun(run);
     if(seq !== siSeq || !siMatches(profile)) return;
     siBusy = null;
-    setSiStatus(trial ? `Essai lancé pour « ${profile} » : le serveur démarre, les journaux s'affichent ci-dessous.` : `Serveur lancé pour « ${profile} » : les journaux s'affichent ci-dessous.`, "ok");
     renderServerRun(); renderServerInstall();
+    $("#siTitle").focus({preventScroll:true});
   }catch(err){
     if(seq !== siSeq || !siMatches(profile)) return;
     siBusy = null;
-    setSiError("Impossible de lancer le serveur dédié : " + siErrText(err));
+    setSiError("Impossible de démarrer le serveur : " + siErrText(err));
     renderServerInstall();
   }
 }
@@ -2392,15 +2858,22 @@ $("#siPanel").addEventListener("input", e => {
   if(e.target.id === "srMem"){ const n = Number.parseInt(e.target.value, 10); srForm.memory = Number.isFinite(n) ? n : null; }
   else if(e.target.id === "srDir") srForm.dir = e.target.value;
 });
-$("#siPanel").addEventListener("change", e => {
-  if(e.target.id === "srMode"){ srForm.mode = e.target.value === "real" ? "real" : "trial"; renderServerInstall(); }
-});
 $("#siPanel").addEventListener("click", e => {
   const b = e.target.closest("button"); if(!b || b.disabled) return;
-  if(b.id === "siRefresh") siRefresh();
-  else if(b.id === "siLaunch") siLaunch();
+  if(b.id === "siMain" || b.id === "siAlt") siAct(b.dataset.act);
+  else if(b.id === "siRefresh") siRefresh();
+  else if(b.id === "siTest") siLaunch("trial");
   else if(b.id === "siChoose") siChoose();
   else if(b.id === "siClear") siClear();
+  else if(b.id === "siModsGo") siGoMods();
+  else if(b.id === "siDelayLog") siShowLog();
+  else if(b.id === "srPwShow") srToggleSecret($("#srPw"), b);
+  else if(b.id === "srPwGen"){ const i = $("#srPw"); i.value = srGenPassword(); i.type = "text"; $("#srPwShow").setAttribute("aria-pressed", "true"); $("#srPwShow").textContent = "Masquer"; i.focus(); }
+  else if(b.id === "srTrialShow") srToggleSecret($("#srTrialPw"), b);
+  else if(b.id === "srTrialCopy") srCopyText($("#srTrialPw").value, "Mot de passe du test copié");
+  else if(b.id === "srCopyLog") srCopyText([...$("#srLog").children].map(r => r.textContent).join("\n"), "Journal copié");
+  else if(b.dataset.srFilter) srSetFilter(b.dataset.srFilter);
+  else if(b.dataset.siCopy != null) srCopyText(b.dataset.siCopy, "Adresse copiée");
   else if(b.dataset.siLink != null){
     const i = Number(b.dataset.siLink);
     const c = si && si.candidates && Number.isInteger(i) ? si.candidates[i] : null;
@@ -2476,7 +2949,7 @@ function scRender(){
     </div>
     <div class="siacts">
       <button class="btn" id="scPick" type="button" ${busy ? "disabled" : ""} title="Choisir un dossier vide ou une installation existante du serveur dédié">Choisir le dossier…</button>
-      <button class="btn primary" id="scGo" type="button" ${busy || !target ? "disabled" : ""} title="Installer ou mettre à jour le serveur dédié (app 380870) dans ce dossier">${running && !scRun.validate ? `<span class="sispin" aria-hidden="true"></span>En cours…` : goLabel}</button>
+      <button class="btn" id="scGo" type="button" ${busy || !target ? "disabled" : ""} title="Installer ou mettre à jour le serveur dédié (app 380870) dans ce dossier">${running && !scRun.validate ? `<span class="sispin" aria-hidden="true"></span>En cours…` : goLabel}</button>
       <button class="btn" id="scValidate" type="button" ${busy || !target ? "disabled" : ""} aria-describedby="scValidateNote" title="Vérifier tous les fichiers du serveur">${running && scRun.validate ? `<span class="sispin" aria-hidden="true"></span>Validation…` : "Valider les fichiers"}</button>
     </div>
     <p class="sihint" id="scValidateNote">${esc(SC_VALIDATE_NOTE)}</p>`;
@@ -2583,18 +3056,18 @@ window.__TAURI__.event.listen("steamcmd-disk", e => { if(scRun && Number.isFinit
 // ================================================================ modes
 async function setMode(m, profile){
   if(m === mode && m !== "servers" && !profile) return;
-  if(S && mode !== "servers" && dirty() && !await dialog(m === "servers" ? "Quitter sans enregistrer ?" : "Changer de liste ?","Les modifications non enregistrées seront perdues.",[["Annuler",null],["Continuer",true,true]])) return;
-  if(S){ saved = snapshot(); history = []; future = []; }
+  stashDraft();   // le brouillon de la cible quittée est gardé, rien n'est perdu
   detailWid = null;
   mode = localStorage.pzmmMode = m;
   S = mode === "servers" ? S : null;
+  renderApplyBar();
   resetServerInstall();
   await boot(profile);
 }
 $("#btnExport").onclick = async () => {
   try{
     const p = await invoke("export_ini", {mode, profile: S.profile});
-    if(p) toast("Exporté : " + p + (dirty() ? " (version enregistrée, sans tes modifications en cours)" : ""));
+    if(p) toast("Exporté : " + p + (dirty() ? " (version appliquée, sans tes changements en attente)" : ""));
   }catch(err){ toast("Export impossible : " + (err.message || err)); }
 };
 async function ftpFailed(msg, id){
