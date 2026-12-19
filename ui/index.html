@@ -309,6 +309,7 @@ header .btn{height:var(--h-lg);padding:0 var(--sp-4)}
 .btn.play{color:var(--info)}
 .btn.primary.count{min-width:150px;justify-content:center}
 /* barre « Appliquer » : un brouillon par cible, toujours visible en bas de l'éditeur */
+#toast{bottom:calc(var(--sb-h,0px) + var(--sp-4))}
 .savebar{flex:none;display:flex;align-items:center;gap:var(--sp-2) var(--sp-3);flex-wrap:wrap;padding:var(--sp-2) var(--sp-4);background:var(--s2);border-top:1px solid var(--line)}
 .savebar .btn{height:var(--h-ctl);padding:0 var(--sp-3)}
 .sb-msg{flex:1 1 300px;min-width:0;display:flex;flex-direction:column;font-size:var(--fs-3);line-height:1.35;overflow-wrap:anywhere}
@@ -943,9 +944,9 @@ async function load(profile, rescan){
   // mémorise les cibles de ce mode pour le sélecteur « Mods de … » (l'autre mode n'est pas chargé)
   try{ localStorage["pzmmCtx_"+mode] = JSON.stringify({profiles:S.profiles, labels:S.profileLabels||{}}); }catch{}
   renderCtx();
+  if(draftDropped) showSaveNotice("Tes changements en attente sur cette liste ont été abandonnés : le fichier a changé depuis.", "warn");
   $("#mapsHint").innerHTML = isSolo() ? "Section <code>maps</code> du fichier de mods. Laisse vide si tu ne sais pas : le jeu choisit la map à la création de la partie." : "Ligne <code>Map=</code> du serveur. Les maps de mods doivent être <b>avant</b> la map de base (Muldraugh, KY).";
   render();
-  if(draftDropped) showSaveNotice("Tes changements en attente sur cette liste ont été abandonnés : le fichier a changé depuis.", "warn");
   if(mode === "server" && !isFtp()) loadServerInstall(S.profile);
   loadSteam(rescan);
 }
@@ -1078,7 +1079,7 @@ function render(){
   const counts = {all:rows.length, on:0, off:0, problem:0, recent:0, map:0};
   rows.forEach(r => { r.on ? counts.on++ : counts.off++; if(r.prob) counts.problem++; if(r.recent && r.on) counts.recent++; if(r.map) counts.map++; });
   const chipDefs = [["all","Tous"],["on","Actifs"],["off","Inactifs"],["problem","À vérifier"],["recent","Mis à jour"],["map","Maps"]];
-  $("#chips").innerHTML = chipDefs.map(([k,l]) => `<button class="chip ${filter===k?"on":""} ${k==="problem"&&counts.problem?"hot":""}" data-f="${k}" ${k==="recent"?`title="Mods actifs mis à jour depuis ton dernier enregistrement"`:""}>${l}<b>${counts[k]}</b></button>`).join("");
+  $("#chips").innerHTML = chipDefs.map(([k,l]) => `<button class="chip ${filter===k?"on":""} ${k==="problem"&&counts.problem?"hot":""}" data-f="${k}" ${k==="recent"?`title="Mods actifs mis à jour depuis ta dernière application des changements"`:""}>${l}<b>${counts[k]}</b></button>`).join("");
 
   let list = rows.filter(r =>
     (filter==="all" || (filter==="on" && r.on) || (filter==="off" && !r.on) || (filter==="problem" && r.prob) || (filter==="recent" && r.recent && r.on) || (filter==="map" && r.map)) &&
@@ -1175,11 +1176,11 @@ function card({it, on, prob, st, recent, map}, byMod, byWid, stateForMod){
       ${img?`<img loading="lazy" src="${esc(img)}" ${fallback} alt="">`:`<div class="noimg">PZ</div>`}
       <div class="badges">
         ${st==="part"?`<span class="badge part">${on}/${it.mods.length} actifs</span>`:""}
-        ${recent?`<span class="badge new" title="Mis à jour ${esc(fmtDate(sd.updated))}">MAJ récente</span>`:""}
+        ${recent?`<span class="badge new" title="Mis à jour ${esc(fmtDate(sd.updated))}">Mis à jour</span>`:""}
         ${map?`<span class="badge map">Map</span>`:""}
         ${sd.missing?`<span class="badge bad">Retiré du workshop</span>`:""}
-        ${it.mods.some(m=>m.compat==="tooNew")?`<span class="badge bad" title="Demande une version plus récente du jeu">Jeu trop ancien</span>`:""}
-        ${it.mods.length && it.mods.every(m=>m.compat==="legacy")?`<span class="badge part" title="Format Build 41">B41</span>`:""}
+        ${it.mods.some(m=>m.compat==="tooNew")?`<span class="badge bad" title="Ce mod demande une version du jeu plus récente que la tienne">Jeu à mettre à jour</span>`:""}
+        ${it.mods.length && it.mods.every(m=>m.compat==="legacy")?`<span class="badge part" title="Fait pour l'ancienne version du jeu">Build 41</span>`:""}
         ${pendingUpdate(it)?`<span class="badge new" title="Steam téléchargera la mise à jour au prochain lancement">À mettre à jour</span>`:""}
       </div>
     </div>
@@ -1245,6 +1246,7 @@ function updateDraftMarks(){
     if(has) el.setAttribute("aria-description", "Changements en attente"); else el.removeAttribute("aria-description");
   }
 }
+if(window.ResizeObserver) new ResizeObserver(() => document.documentElement.style.setProperty("--sb-h", $("#savebar").offsetHeight + "px")).observe($("#savebar"));
 function renderApplyBar(){
   updateDraftMarks();
   const bar = $("#savebar");
@@ -1489,7 +1491,7 @@ async function doSave(preview=false){
       ${ftpTarget ? `<div class="note info">Le fichier sera aussi <b>envoyé sur le serveur</b> par FTP. La version actuellement sur le serveur est gardée comme version précédente avant d'être remplacée. Redémarre le serveur pour appliquer.</div>
         <label class="saveack" for="confirmRemoteServerStopped">
           <input type="checkbox" id="confirmRemoteServerStopped" aria-describedby="remoteServerStoppedHelp">
-          <span><b>Je confirme avoir arrêté le serveur distant.</b><span id="remoteServerStoppedHelp">L'état du serveur ne peut pas être vérifié depuis l'application. C'est une confirmation manuelle, pas un contrôle automatique. Arrête le serveur depuis le panneau de ton hébergeur avant de cocher. Le bouton Enregistrer reste désactivé tant que cette case n'est pas cochée.</span></span>
+          <span><b>Je confirme avoir arrêté le serveur distant.</b><span id="remoteServerStoppedHelp">L'état du serveur ne peut pas être vérifié depuis l'application. C'est une confirmation manuelle, pas un contrôle automatique. Arrête le serveur depuis le panneau de ton hébergeur avant de cocher. Le bouton Appliquer reste désactivé tant que cette case n'est pas cochée.</span></span>
         </label>` : ""}
       <p class="muted" style="font-size:var(--fs-1)">L'ancien fichier sera gardé comme version précédente (${targetMode === "solo" ? "Zomboid\\pzmm_backups\\solo" : "Zomboid\\Server\\pzmm_backups"}).</p>`;
     const target = esc(targetMode === "solo" || ftpTarget ? "« "+label(targetProfile)+" »" : targetProfile+".ini");
@@ -1587,7 +1589,7 @@ async function openCollection(){
           for(const w of inst){ const it = itemById(w); if(it.mods.length) enableWithDeps(it.mods[0].id); else keep.add(w); }
           sortByDeps();
         });
-        toast(b.dataset.col==="exact" ? "Liste remplacée par la collection (pense à enregistrer)" : "Mods de la collection activés (pense à enregistrer)");
+        toast(b.dataset.col==="exact" ? "Liste remplacée par la collection (pense à appliquer)" : "Mods de la collection activés (pense à appliquer)");
         $("#dlg").close();
       };
     }catch(e){ $("#colRes").innerHTML = `<p class="minus">${esc(e.message)}</p>`; }
@@ -1599,7 +1601,7 @@ async function openCollection(){
 async function openPresets(){
   const presets = await api("/api/presets");
   const names = Object.keys(presets).sort((a,b)=>presets[b].time-presets[a].time);
-  const body = `<p class="muted">Garde la liste de mods actuelle sous un nom, pour basculer entre plusieurs listes (ex : « Vanilla+ », « Full Viewpoint »). Utiliser une liste ne modifie aucun fichier tant que tu n'as pas enregistré.</p>
+  const body = `<p class="muted">Garde la liste de mods actuelle sous un nom, pour basculer entre plusieurs listes (ex : « Vanilla+ », « Full Viewpoint »). Utiliser une liste ne modifie aucun fichier tant que tu ne l'as pas appliquée.</p>
     <div style="display:flex;gap:8px;margin-bottom:12px"><input class="field" id="prName" style="flex:1" placeholder="Nom de la liste" maxlength="60"><button class="btn primary" id="prSave">Garder la liste actuelle</button></div>
     ${names.length ? names.map(n => `<div class="row"><span class="grow"><b>${esc(n)}</b> <span class="muted">· ${presets[n].mods.length} mods · ${esc(fmtDate(presets[n].time))}</span></span>
       <button class="btn small" data-pr="apply" data-n="${esc(n)}">Utiliser</button><button class="btn small" data-pr="export" data-n="${esc(n)}">Copier le code</button><button class="btn small danger" data-pr="del" data-n="${esc(n)}">Supprimer</button></div>`).join("") : `<p class="muted">Aucune liste enregistrée pour l'instant.</p>`}
@@ -1612,7 +1614,7 @@ async function openPresets(){
   const code = o => "PZMM1:" + btoa(unescape(encodeURIComponent(JSON.stringify(o))));
   const copy = async t => { try{ await navigator.clipboard.writeText(t); toast("Code copié dans le presse-papier"); }catch{ $("#prImport").value = t; toast("Code affiché ci-dessous, copie-le"); } };
   const apply = o => { mutate(() => { order = o.mods.slice(); keep = new Set(o.keep||[]); if(o.map?.length) maps = o.map.slice(); }); $("#dlg").close();
-    const miss = o.mods.filter(m=>!modIndex[m]); toast(miss.length ? `Liste utilisée · ${miss.length} mod(s) non installé(s), voir À vérifier` : "Liste utilisée (pense à enregistrer)"); };
+    const miss = o.mods.filter(m=>!modIndex[m]); toast(miss.length ? `Liste utilisée · ${miss.length} mod(s) non installé(s), voir À vérifier` : "Liste utilisée (pense à appliquer)"); };
   $("#prSave").onclick = async () => { const n = $("#prName").value.trim(); if(!n) return $("#prName").focus();
     await api("/api/presets", {name:n, mods:order, keep:[...keep], map:maps}); toast(`Liste « ${n} » gardée`); $("#dlg").close(); openPresets(); };
   $("#prExportCur").onclick = () => copy(code({mods:order, keep:[...keep], map:maps}));
@@ -1631,14 +1633,14 @@ async function openPresets(){
 
 async function openBackups(){
   const list = await api("/api/backups");
-  const body = `<p class="muted">Chaque enregistrement garde une version précédente. Restaurer remplace « ${esc(label(S.profile))} » (qui est lui-même gardé avant).${isFtp() ? " La restauration modifie la copie locale ; enregistre ensuite pour l'envoyer au serveur." : ""}</p>
+  const body = `<p class="muted">Chaque application garde une version précédente. Restaurer remplace « ${esc(label(S.profile))} » (qui est lui-même gardé avant).${isFtp() ? " La restauration modifie la copie locale ; applique ensuite pour l'envoyer au serveur." : ""}</p>
     ${list.length ? list.map(b => `<div class="row"><span class="grow">${esc(fmtDate(b.time))} <span class="muted">· ${b.mods} mods · ${esc(b.name)}</span></span><button class="btn small" data-bk="${esc(b.name)}">Restaurer</button></div>`).join("") : `<p class="muted">Aucune version précédente.</p>`}`;
   const p = dialog("Versions précédentes", body, [["Ouvrir le dossier", "folder"], ["Fermer", null]], true);
   $("#dlgB").onclick = async e => {
     const b = e.target.closest("[data-bk]"); if(!b) return;
     if(b.dataset.confirm !== "1"){ b.dataset.confirm = "1"; b.textContent = "Confirmer ?"; b.classList.add("primary"); return; }
     await api("/api/restore", {profile:S.profile, name:b.dataset.bk});
-    if(isFtp()){ $("#dlg").close(); await load(S.profile); saved = "restored"; render(); toast("Copie locale restaurée : enregistre pour l'envoyer au serveur"); return; }
+    if(isFtp()){ $("#dlg").close(); await load(S.profile); saved = "restored"; render(); toast("Copie locale restaurée : applique pour l'envoyer au serveur"); return; }
     $("#dlg").close(); toast("Version précédente restaurée"); await load(S.profile);
   };
   if(await p === "folder") api("/api/open", {what: isSolo() ? "solobackups" : "backups"});
@@ -1672,7 +1674,7 @@ document.addEventListener("click", async e => {
     case "drawer-toggle": setDrawer(!document.body.classList.contains("drawer-open")); break;
     case "drawer-close": closeDrawer(); break;
     case "showissues": detailWid = null; document.querySelector('#tabs [data-t="issues"]').click(); render(); setDrawer(true); break;
-    case "rmwid": mutate(() => { (itemById(wid)?.mods || []).forEach(m => disableMod(m.id)); keep.delete(wid); }); toast("Désactivé (pense à enregistrer)"); break;
+    case "rmwid": mutate(() => { (itemById(wid)?.mods || []).forEach(m => disableMod(m.id)); keep.delete(wid); }); toast("Désactivé (pense à appliquer)"); break;
     case "folder": api("/api/open",{what:"folder", wid}); break;
     case "goto": closeDrawer(); focusCard(modIndex[id]?.wid); break;
     case "goto-wid": closeDrawer(); focusCard(wid); break;
@@ -1688,7 +1690,7 @@ document.addEventListener("click", async e => {
       const before = order.slice();
       mutate(() => { ids.forEach(m => act==="bulkOn" ? enableWithDeps(m) : disableMod(m)); if(act==="bulkOn") sortByDeps(); });
       bulkNote = {text: describeBulkResult(act, ids, before, order), snap: snapshot()};
-      render(); toast(bulkNote.text); break;
+      render(); break;
     }
   }
 });
@@ -1732,7 +1734,7 @@ $("#sbRetry").onclick = () => doSave().catch(err => toast("Erreur : "+err.messag
 $("#sbPreview").onclick = () => doSave(true).catch(err => toast("Erreur : "+err.message));
 $("#revert").onclick = async () => { if(await dialog("Tout annuler ?","Revenir à ce qui est écrit dans le fichier ? Tes changements en attente seront perdus.",[["Non",null],["Tout annuler",true,true]])) load(S.profile); };
 $("#undo").onclick = undo; $("#redo").onclick = redo;
-$("#rescan").onclick = async () => { if(dirty() && !await dialog("Actualiser ?","Les modifications non enregistrées seront perdues.",[["Annuler",null],["Actualiser",true,true]])) return; await load(S.profile,true); toast("Mods actualisés"); };
+$("#rescan").onclick = async () => { if(dirty() && !await dialog("Actualiser ?","Tes changements en attente seront perdus.",[["Annuler",null],["Actualiser",true,true]])) return; await load(S.profile,true); toast("Mods actualisés"); };
 // ---------------------------------------------------------------- sélecteur « Mods de … »
 const ICO_SOLO = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c.8-3.6 3.6-5.4 7-5.4s6.2 1.8 7 5.4"/></svg>`;
 const ICO_SRV = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="4" width="16" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="16" height="6.5" rx="1.5"/><path d="M8 7.2h.01M8 16.7h.01"/></svg>`;
@@ -1784,7 +1786,7 @@ $("#ctxMenu").onclick = async e => {
   if(m === mode){ stashDraft(); return load(p); }
   await setMode(m, p);
 };
-$("#fixAll").onclick = () => { mutate(fixAll); toast("Corrigé (pense à enregistrer)"); };
+$("#fixAll").onclick = () => { mutate(fixAll); toast("Corrigé (pense à appliquer)"); };
 $("#sortDeps").onclick = () => { const before = order.join(); mutate(sortByDeps); toast(before===order.join() ? "Ordre déjà correct" : "Ordre réorganisé"); };
 $("#btnCollection").onclick = () => openCollection().catch(err => toast(err.message));
 $("#btnPresets").onclick = () => openPresets().catch(err => toast(err.message));
@@ -1805,7 +1807,7 @@ document.addEventListener("keydown", e => {
   else if(e.key==="/" && !typing){ e.preventDefault(); $("#search").focus(); }
   else if(e.key==="Escape" && document.activeElement===$("#search")){ $("#search").value=""; render(); $("#search").blur(); }
 });
-// avertit à la fermeture de la fenêtre s'il reste des modifications non enregistrées
+// avertit à la fermeture de la fenêtre s'il reste des changements non appliqués (une cible ou plusieurs)
 const appWin = window.__TAURI__.window.getCurrentWindow();
 appWin.onCloseRequested(async e => {
   const server = await activeServerRun();
@@ -2488,7 +2490,7 @@ async function setMode(m, profile){
 $("#btnExport").onclick = async () => {
   try{
     const p = await invoke("export_ini", {mode, profile: S.profile});
-    if(p) toast("Exporté : " + p + (dirty() ? " (version enregistrée, sans tes modifications en cours)" : ""));
+    if(p) toast("Exporté : " + p + (dirty() ? " (version appliquée, sans tes changements en attente)" : ""));
   }catch(err){ toast("Export impossible : " + (err.message || err)); }
 };
 async function ftpFailed(msg, id){
