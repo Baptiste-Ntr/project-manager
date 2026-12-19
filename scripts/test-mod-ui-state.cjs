@@ -22,6 +22,8 @@ const pagesLine = html.match(/^const PAGES = .*;$/m);
 assert.ok(pagesLine, "ui/index.html must define PAGES on a single line");
 const routeFor = extractFunction("routeFor", pagesLine[0]);
 const pageForMode = extractFunction("pageForMode");
+const summarizeChanges = extractFunction("summarizeChanges");
+const checkSummary = extractFunction("checkSummary");
 
 const sets = (current, saved, installed) => [
   new Set(current),
@@ -208,4 +210,20 @@ test("navigation : la page se déduit de la cible chargée", () => {
   assert.equal(pageForMode("server"), "server");
   assert.equal(pageForMode("servers"), "join");
   for (const dest of ["solo", "server", "join"]) assert.equal(pageForMode(routeFor(dest).mode), dest);
+});
+
+test("le résumé des changements en attente compte activés, désactivés, ordre, items gardés et maps", () => {
+  const base = JSON.stringify([["a", "b", "c"], ["10"], ["Muldraugh, KY"]]);
+  assert.deepEqual(summarizeChanges(base, ["a", "b", "c"], new Set(["10"]), ["Muldraugh, KY"]), []);
+  assert.deepEqual(summarizeChanges(base, ["a", "b", "c", "d"], new Set(["10"]), ["Muldraugh, KY"]), ["1 activé"]);
+  assert.deepEqual(summarizeChanges(base, ["a"], new Set(["10"]), ["Muldraugh, KY"]), ["2 désactivés"]);
+  assert.deepEqual(summarizeChanges(base, ["c", "b", "a"], new Set(["10"]), ["Muldraugh, KY"]), ["ordre modifié"]);
+  assert.deepEqual(summarizeChanges(base, ["a", "b", "c"], new Set(), ["Riverside, KY", "Muldraugh, KY"]), ["items gardés modifiés", "maps modifiées"]);
+  assert.deepEqual(summarizeChanges("restored", ["a"], new Set(), []), []);
+});
+
+test("le résumé « À vérifier » ne promet rien : aucun problème détecté ou N points à voir", () => {
+  assert.deepEqual(checkSummary([]), { tone: "ok", n: 0, text: "Aucun problème détecté" });
+  assert.deepEqual(checkSummary([{ sev: "warn" }]), { tone: "warn", n: 1, text: "1 point à voir" });
+  assert.deepEqual(checkSummary([{ sev: "warn" }, { sev: "bad" }]), { tone: "bad", n: 2, text: "2 points à voir" });
 });

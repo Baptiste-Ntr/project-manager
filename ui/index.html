@@ -121,6 +121,12 @@ main{display:grid;grid-template-columns:1fr 400px;min-height:0}
 .mod-state{flex:none;padding:1px 5px;border-radius:4px;background:var(--panel3);font-size:var(--fs-1);font-weight:600;white-space:nowrap}
 .mod-state.active{color:var(--accent)} .mod-state.inactive{color:var(--muted)} .mod-state.missing{color:var(--bad)}
 .mod-pending{flex:none;padding:1px 5px;border:1px solid var(--info);border-radius:4px;color:var(--new);font-size:var(--fs-1);white-space:nowrap}
+/* états d'un mod, sobres : « activé » est porté par l'interrupteur et le liseré de la carte (pas de badge) ; désactivé, manquant et en attente se distinguent */
+.modrow .mod-state.active,.dmod .hd .mod-state.active{display:none}
+.mod-state.inactive{background:transparent;color:var(--text-3);padding-right:0}
+.mod-state.missing{background:var(--bad-bg);color:var(--bad)}
+.card.pending{border-style:dashed} .card.pending:not(.problem):not(.sel){border-color:var(--info)}
+#grid.list .card.pending{background:color-mix(in srgb,var(--info) 9%,var(--panel))}
 .warnline{font-size:var(--fs-1);color:var(--warn)} .warnline.bad{color:var(--bad)}
 .foot{display:flex;gap:6px;padding:8px 12px;border-top:1px solid var(--line);align-items:center}
 .foot .keep{margin-left:auto;font-size:var(--fs-1);color:var(--muted);display:flex;align-items:center;gap:4px;cursor:pointer}
@@ -252,6 +258,12 @@ details.raw table{border-collapse:collapse;margin-top:6px;width:100%} details.ra
 .rail-dot.warn{background:var(--st-starting)}
 .rail-item[data-draft]::after{content:"";position:absolute;top:6px;left:16px;width:9px;height:9px;border-radius:50%;background:var(--info);border:2px solid var(--s0)}
 .rail .spacer{flex:1}
+.revbtn{display:inline-flex;align-items:center;gap:var(--sp-2);height:var(--h-ctl);padding:0 var(--sp-3);border-radius:var(--r1);border:1px solid var(--line);background:var(--s2);color:var(--text-2);font-size:var(--fs-2);font-weight:600;white-space:nowrap}
+.revbtn::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor;flex:none}
+.revbtn:hover{background:var(--s3)} .revbtn.ok{color:var(--accent)} .revbtn.warn{color:var(--warn);background:var(--warn-bg)} .revbtn.bad{color:var(--bad);background:var(--bad-bg)}
+.revsum{display:flex;flex-direction:column;gap:2px;padding:var(--sp-3) var(--sp-3) 0;font-size:var(--fs-2);color:var(--text-2)}
+.revsum b{font:600 var(--fs-4)/1.3 var(--ff-disp)} .revsum.ok b{color:var(--accent)} .revsum.warn b{color:var(--warn)} .revsum.bad b{color:var(--bad)}
+.cfbox{margin:var(--sp-2) var(--sp-3) var(--sp-4)} .cfbox .hint{padding:0 0 var(--sp-2)}
 .n-badge{margin-left:var(--sp-1);padding:0 6px;border-radius:8px;background:var(--s4);font-size:var(--fs-1)} .n-badge:empty{display:none}
 .n-badge.warn{background:var(--warn-bg);color:var(--warn)} .n-badge.bad{background:var(--bad-bg);color:var(--bad)}
 .sethead{margin:var(--sp-4) 0 var(--sp-1);font:600 var(--fs-4)/1.3 var(--ff-disp)} .sethead:first-child{margin-top:0}
@@ -266,7 +278,7 @@ details.raw table{border-collapse:collapse;margin-top:6px;width:100%} details.ra
 .homecard h3{margin:0;font:600 var(--fs-4)/1.25 var(--ff-disp)}
 .homecard p{margin:0;color:var(--text-2);flex:1}
 .homecard .btn{align-self:flex-start;height:var(--h-ctl)}
-/* tiroir « Ordre et problèmes » sous 1100 px */
+/* tiroir « Ordre, vérification et maps » sous 1100 px */
 .drawerbtn,.drawerhead,#scrim{display:none}
 @media (max-width:1099.98px){
   main{grid-template-columns:minmax(0,1fr)}
@@ -589,7 +601,8 @@ aside.detail #p-detail{display:flex}
   </select>
   <div class="seg" id="view" role="group" aria-label="Affichage"><button data-v="grid" class="on" title="Grille" aria-label="Vue en grille" aria-pressed="true">▦</button><button data-v="list" title="Liste" aria-label="Vue en liste" aria-pressed="false">☰</button></div>
   <div class="spacer"></div>
-  <button type="button" class="btn drawerbtn" id="drawerBtn" data-act="drawer-toggle" aria-expanded="false" aria-controls="aside" title="Ordre de chargement, problèmes, conflits et maps">Ordre et problèmes<span class="n-badge" id="drawerN"></span></button>
+  <button type="button" class="revbtn ok" id="reviewBtn" data-act="showissues" title="Vérification des fichiers de mods : dépendances, ordre, maps, versions. Ça ne garantit pas que tout marche en jeu."><span id="reviewTx">Aucun problème détecté</span></button>
+  <button type="button" class="btn drawerbtn" id="drawerBtn" data-act="drawer-toggle" aria-expanded="false" aria-controls="aside" title="Ordre de chargement, vérification et maps">Ordre et maps</button>
   <span class="stat" id="stats"></span>
   <button class="btn small ghost" id="rescan" title="Actualiser les mods installés et les infos Steam">↻ Actualiser</button>
 </div>
@@ -643,12 +656,11 @@ aside.detail #p-detail{display:flex}
     <div class="bulk" id="bulk"></div>
     <div id="grid"></div>
   </section>
-  <aside id="aside" aria-label="Ordre et problèmes">
-    <div class="drawerhead"><span>Ordre et problèmes</span><button type="button" class="btn ghost iconbtn" id="drawerClose" data-act="drawer-close" aria-label="Fermer le panneau"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <aside id="aside" aria-label="Ordre, vérification et maps">
+    <div class="drawerhead"><span>Ordre, vérification et maps</span><button type="button" class="btn ghost iconbtn" id="drawerClose" data-act="drawer-close" aria-label="Fermer le panneau"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="tabs" id="tabs" role="tablist" aria-label="Analyse de la liste">
       <button data-t="order" class="on" role="tab" id="tab-order" aria-controls="p-order" aria-selected="true" tabindex="0">Ordre<span class="n" id="nOrder"></span></button>
-      <button data-t="issues" role="tab" id="tab-issues" aria-controls="p-issues" aria-selected="false" tabindex="-1">Problèmes<span class="n" id="nIssues"></span></button>
-      <button data-t="conflicts" role="tab" id="tab-conflicts" aria-controls="p-conflicts" aria-selected="false" tabindex="-1">Conflits<span class="n" id="nConf"></span></button>
+      <button data-t="issues" role="tab" id="tab-issues" aria-controls="p-issues" aria-selected="false" tabindex="-1">À vérifier<span class="n" id="nIssues"></span></button>
       <button data-t="maps" role="tab" id="tab-maps" aria-controls="p-maps" aria-selected="false" tabindex="-1">Maps<span class="n" id="nMaps"></span></button>
     </div>
     <div class="pane on" id="p-order" role="tabpanel" aria-labelledby="tab-order">
@@ -660,12 +672,15 @@ aside.detail #p-detail{display:flex}
       <div class="scroll"><ol id="order"></ol></div>
     </div>
     <div class="pane" id="p-issues" role="tabpanel" aria-labelledby="tab-issues">
-      <div class="panetools"><button class="btn small" id="fixAll">Tout corriger automatiquement</button></div>
-      <div class="scroll" id="issues"></div>
-    </div>
-    <div class="pane" id="p-conflicts" role="tabpanel" aria-labelledby="tab-conflicts">
-      <div class="hint" style="padding-top:10px">Fichiers présents dans plusieurs mods actifs : c'est le mod chargé <b>en dernier</b> qui l'emporte. Souvent voulu (patchs, correctifs), à vérifier si un mod semble ne pas marcher.</div>
-      <div class="scroll" id="conflicts"></div>
+      <div class="revsum ok" id="revSum"><b id="revTitle">Aucun problème détecté</b><span id="revSub"></span></div>
+      <div class="panetools"><button class="btn small" id="fixAll" hidden>Tout corriger automatiquement</button></div>
+      <div class="scroll">
+        <div id="issues"></div>
+        <details class="adv cfbox"><summary><b>Fichiers en double</b><span class="adv-sum" id="nConf"></span></summary><div class="adv-body">
+          <div class="hint">Fichiers présents dans plusieurs mods actifs : c'est le mod chargé <b>en dernier</b> qui l'emporte. Souvent voulu (patchs, correctifs), à vérifier si un mod semble ne pas marcher. Information, pas un problème.</div>
+          <div id="conflicts"></div>
+        </div></details>
+      </div>
     </div>
     <div class="pane" id="p-maps" role="tabpanel" aria-labelledby="tab-maps">
       <div class="hint" style="padding-top:10px" id="mapsHint">Ligne <code>Map=</code> du serveur. Les maps de mods doivent être <b>avant</b> la map de base (Muldraugh, KY).</div>
@@ -1061,7 +1076,7 @@ function render(){
   });
   const counts = {all:rows.length, on:0, off:0, problem:0, recent:0, map:0};
   rows.forEach(r => { r.on ? counts.on++ : counts.off++; if(r.prob) counts.problem++; if(r.recent && r.on) counts.recent++; if(r.map) counts.map++; });
-  const chipDefs = [["all","Tous"],["on","Actifs"],["off","Inactifs"],["problem","Problèmes"],["recent","Mis à jour"],["map","Maps"]];
+  const chipDefs = [["all","Tous"],["on","Actifs"],["off","Inactifs"],["problem","À vérifier"],["recent","Mis à jour"],["map","Maps"]];
   $("#chips").innerHTML = chipDefs.map(([k,l]) => `<button class="chip ${filter===k?"on":""} ${k==="problem"&&counts.problem?"hot":""}" data-f="${k}" ${k==="recent"?`title="Mods actifs mis à jour depuis ton dernier enregistrement"`:""}>${l}<b>${counts[k]}</b></button>`).join("");
 
   let list = rows.filter(r =>
@@ -1103,12 +1118,13 @@ function render(){
   scheduleConflicts();
 
   $("#nOrder").textContent = order.length;
-  const nb = issues.filter(i=>i.sev==="bad").length;
-  $("#nIssues").textContent = issues.length || ""; $("#nIssues").className = "n " + (nb ? "bad" : issues.length ? "warn" : "");
   $("#nMaps").textContent = maps.length;
-  $("#drawerN").textContent = issues.length || ""; $("#drawerN").className = "n-badge " + (nb ? "bad" : issues.length ? "warn" : "");
-
-  renderBanner(issues);
+  const chk = checkSummary(issues);
+  $("#nIssues").textContent = chk.n || ""; $("#nIssues").className = "n " + (chk.tone === "ok" ? "" : chk.tone);
+  $("#reviewBtn").className = "revbtn " + chk.tone; $("#reviewTx").textContent = chk.text;
+  $("#revSum").className = "revsum " + chk.tone; $("#revTitle").textContent = chk.text;
+  $("#revSub").textContent = chk.n ? "Vérifié dans les fichiers de mods, pas en jeu." : "Dépendances, ordre, maps et versions vérifiés dans les fichiers de mods. Ça ne garantit pas que tout marche en jeu.";
+  $("#fixAll").hidden = !chk.n;
   renderDetail(stateForMod);
 
   const d = dirty();
@@ -1129,17 +1145,18 @@ function card({it, on, prob, st, recent, map}, byMod, byWid, stateForMod){
   const m0 = it.mods[0] || {};
   const warns = [...it.mods.flatMap(m => byMod[m.id] || []), ...(byWid[it.wid] || [])];
   const fallback = local && img !== local ? `data-fallback="${esc(local)}"` : "";
-  return `<article class="card ${on?"active":""} ${prob?"problem":""} ${detailWid===it.wid?"sel":""}" data-wid="${it.wid}">
+  const pend = it.mods.some(m => stateForMod(m.id)?.pending);
+  return `<article class="card ${on?"active":""} ${prob?"problem":""} ${pend?"pending":""} ${detailWid===it.wid?"sel":""}" data-wid="${it.wid}">
     <div class="thumb" data-act="info" data-wid="${it.wid}" ${imgStyle(local||img)}>
       ${img?`<img loading="lazy" src="${esc(img)}" ${fallback} alt="">`:`<div class="noimg">PZ</div>`}
       <div class="badges">
-        <span class="badge ${st}">${st==="on"?"Actif":st==="part"?`${on}/${it.mods.length} actifs`:"Inactif"}</span>
+        ${st==="part"?`<span class="badge part">${on}/${it.mods.length} actifs</span>`:""}
         ${recent?`<span class="badge new" title="Mis à jour ${esc(fmtDate(sd.updated))}">MAJ récente</span>`:""}
         ${map?`<span class="badge map">Map</span>`:""}
         ${sd.missing?`<span class="badge bad">Retiré du workshop</span>`:""}
         ${it.mods.some(m=>m.compat==="tooNew")?`<span class="badge bad" title="Demande une version plus récente du jeu">Jeu trop ancien</span>`:""}
         ${it.mods.length && it.mods.every(m=>m.compat==="legacy")?`<span class="badge part" title="Format Build 41">B41</span>`:""}
-        ${pendingUpdate(it)?`<span class="badge new" title="Steam téléchargera la mise à jour au prochain lancement">MAJ en attente</span>`:""}
+        ${pendingUpdate(it)?`<span class="badge new" title="Steam téléchargera la mise à jour au prochain lancement">À mettre à jour</span>`:""}
       </div>
     </div>
     <div class="body">
@@ -1224,7 +1241,13 @@ function renderApplyBar(){
   $("#sbRetry").hidden = !(m?.retry && !busy);
 }
 
-// bouton d'action d'un problème (panneau Problèmes et bandeau)
+// résumé « À vérifier » (pur : testé dans test-mod-ui-state.cjs) ; ne promet jamais une compatibilité en jeu
+function checkSummary(issues){
+  const n = issues.length;
+  if(!n) return {tone:"ok", n:0, text:"Aucun problème détecté"};
+  return {tone: issues.some(i => i.sev === "bad") ? "bad" : "warn", n, text: `${n} point${n > 1 ? "s" : ""} à voir`};
+}
+// bouton d'action d'un problème (panneau À vérifier)
 function issueBtn(is, cls=""){
   return is.kind==="depoff" ? `<button class="btn small ${cls}" data-act="enable" data-id="${esc(is.dep)}">Activer ${cls ? esc(name(is.dep)) : ""}</button>` :
     is.kind==="order" ? `<button class="btn small ${cls}" data-act="sort">Remettre dans l'ordre</button>` :
@@ -1234,17 +1257,6 @@ function issueBtn(is, cls=""){
     is.kind==="notinstalled" ? `<button class="btn small ${cls}" data-act="disable" data-id="${esc(is.mod)}" aria-label="Désactiver le mod manquant ${esc(is.mod)}">Le désactiver</button>` :
     `<button class="btn small ${cls}" data-act="disable" data-id="${esc(is.mod)}">Le désactiver</button>`;
 }
-function renderBanner(issues){
-  const el = $("#banner");
-  const top = issues.find(i => i.sev === "bad") || issues[0];
-  if(!top){ el.className = ""; el.innerHTML = ""; return; }
-  el.className = "show " + (top.sev === "bad" ? "" : "warn");
-  el.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="${top.sev==="bad"?"var(--bad)":"var(--warn)"}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/></svg>
-    <span class="tx">${top.text}</span>
-    ${issues.length > 1 ? `<button class="btn small" data-act="showissues">Voir les ${issues.length} problèmes</button>` : top.wid ? `<button class="btn small" data-act="goto-wid" data-wid="${top.wid}">Voir</button>` : ""}
-    ${issueBtn(top, "fix")}`;
-}
-
 // fiche d'un item, dans le panneau de droite
 function renderDetail(stateForMod){
   const aside = document.querySelector("aside");
@@ -1264,7 +1276,7 @@ function renderDetail(stateForMod){
         const state = stateForMod(m.id);
         const req = m.require.map(r => stateForMod(r).active ? `<div class="dline ok"><i>✓</i>A besoin de ${esc(name(r))}, activé</div>` : modIndex[r] ? `<div class="dline warn"><i>!</i>A besoin de ${esc(name(r))}, désactivé</div>` : `<div class="dline bad"><i>✕</i>A besoin de ${esc(r)}, pas installé</div>`).join("");
         const deps = dependents(m.id);
-        const compat = {ok:["ok","✓",`Compatible avec ta version (${esc(S.gameVersion||"?")})`], tooNew:["bad","✕",`Demande une version du jeu plus récente que la tienne (${esc(S.gameVersion||"?")})`], legacy:["warn","!","Fait pour l'ancienne version (Build 41)"]}[m.compat];
+        const compat = {ok:["ok","✓",`Déclaré compatible avec ta version (${esc(S.gameVersion||"?")}), non testé en jeu`], tooNew:["bad","✕",`Demande une version du jeu plus récente que la tienne (${esc(S.gameVersion||"?")})`], legacy:["warn","!","Fait pour l'ancienne version (Build 41)"]}[m.compat];
         return `<div class="dmod">
           <div class="hd"><input type="checkbox" class="sw" data-mod="${esc(m.id)}" ${state.active?"checked":""} aria-label="${esc(m.name)} : ${describeModState(state)}"><span><b>${esc(m.name)}</b><code>${esc(m.id)}</code></span>${renderModState(state)}</div>
           ${req}${compat?`<div class="dline ${compat[0]}"><i>${compat[1]}</i>${compat[2]}</div>`:""}
@@ -1290,7 +1302,7 @@ function renderOrder(byMod, stateForMod){
 }
 
 function renderIssues(issues, stateForMod){
-  if(!issues.length){ $("#issues").innerHTML = `<div class="empty small">✓ Aucun problème détecté.</div>`; return; }
+  if(!issues.length){ $("#issues").innerHTML = ""; return; }
   const groups = {};
   issues.forEach(is => (groups[is.group] ||= []).push(is));
   $("#issues").innerHTML = Object.entries(groups).map(([g, arr]) => `<div class="group">${esc(g)} (${arr.length})</div>` + arr.map(is => {
@@ -1322,7 +1334,7 @@ function scheduleConflicts(){
   }, 500);
 }
 function renderConflicts(){
-  $("#nConf").textContent = conflictList.length || "";
+  $("#nConf").textContent = conflictList.length ? `${conflictList.length} fichier${conflictList.length > 1 ? "s" : ""} · information` : "aucun";
   if(!conflictList.length){ $("#conflicts").innerHTML = `<div class="empty small">✓ Aucun fichier en double entre les mods actifs.</div>`; return; }
   const groups = {};
   for(const c of conflictList){ const k = c.mods.join(" > "); (groups[k] ||= {mods:c.mods, files:[]}).files.push(c.path); }
@@ -1576,7 +1588,7 @@ async function openPresets(){
   const code = o => "PZMM1:" + btoa(unescape(encodeURIComponent(JSON.stringify(o))));
   const copy = async t => { try{ await navigator.clipboard.writeText(t); toast("Code copié dans le presse-papier"); }catch{ $("#prImport").value = t; toast("Code affiché ci-dessous, copie-le"); } };
   const apply = o => { mutate(() => { order = o.mods.slice(); keep = new Set(o.keep||[]); if(o.map?.length) maps = o.map.slice(); }); $("#dlg").close();
-    const miss = o.mods.filter(m=>!modIndex[m]); toast(miss.length ? `Liste utilisée · ${miss.length} mod(s) non installé(s), voir Problèmes` : "Liste utilisée (pense à enregistrer)"); };
+    const miss = o.mods.filter(m=>!modIndex[m]); toast(miss.length ? `Liste utilisée · ${miss.length} mod(s) non installé(s), voir À vérifier` : "Liste utilisée (pense à enregistrer)"); };
   $("#prSave").onclick = async () => { const n = $("#prName").value.trim(); if(!n) return $("#prName").focus();
     await api("/api/presets", {name:n, mods:order, keep:[...keep], map:maps}); toast(`Liste « ${n} » gardée`); $("#dlg").close(); openPresets(); };
   $("#prExportCur").onclick = () => copy(code({mods:order, keep:[...keep], map:maps}));
@@ -1660,7 +1672,7 @@ $("#tabs").addEventListener("keydown", e => {
   else if(e.key === "Home") i = 0; else if(e.key === "End") i = bs.length-1; else return;
   e.preventDefault(); bs[i].focus(); bs[i].click();
 });
-// tiroir « Ordre et problèmes » : l'aside n'est un tiroir que sous 1100 px
+// tiroir « Ordre, vérification et maps » : l'aside n'est un tiroir que sous 1100 px
 const narrowMq = window.matchMedia("(max-width:1099.98px)");
 function setDrawer(open){
   const on = !!open && narrowMq.matches;
