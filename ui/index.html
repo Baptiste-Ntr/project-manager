@@ -715,7 +715,7 @@ aside.detail #p-detail{display:flex}
 </div>
 <section id="homeView" aria-labelledby="homeTitle"><div class="homewrap">
   <h2 id="homeTitle" tabindex="-1">Que veux-tu faire ?</h2>
-  <p class="lead">Rien n'est modifié dans tes fichiers tant que tu n'as pas cliqué sur « Enregistrer ».</p>
+  <p class="lead">Rien n'est modifié dans tes fichiers tant que tu n'as pas cliqué sur « Appliquer ».</p>
   <div id="homeBody"><p class="lead" role="status">Recherche de Steam et de Project Zomboid…</p></div>
 </div></section>
 <section id="serversView" aria-label="Serveurs à rejoindre"><div class="svwrap" id="svWrap"></div><div id="svLive" class="sr-only" role="status" aria-live="polite"></div></section>
@@ -2056,7 +2056,7 @@ appWin.onCloseRequested(async e => {
   else if(r === "save"){ await doSave().catch(err => toast(err.message)); if(!draftKeys().size) appWin.destroy(); }
 });
 // Aide intégrée : tout est local (aucun lien externe, la liste blanche d'open_url ne change pas)
-const HELP_KEYS = [["Ctrl + S", "Enregistrer"], ["Ctrl + Z / Ctrl + Y", "Annuler / rétablir une modification"], ["Ctrl + F", "Chercher un mod"],
+const HELP_KEYS = [["Ctrl + S", "Appliquer les changements"], ["Ctrl + Z / Ctrl + Y", "Annuler / rétablir une modification"], ["Ctrl + F", "Chercher un mod"],
   ["/", "Chercher un mod (quand le focus est dans la grille ou dans le panneau Ordre)"], ["Alt + ↑ / Alt + ↓", "Monter / descendre la ligne sélectionnée dans l'ordre de chargement ou la liste des maps"],
   ["↑ ↓ Début Fin", "Parcourir les entrées d'un menu ouvert"], ["Échap", "Fermer un menu, un panneau ou une fenêtre"], ["F1", "Ouvrir cette aide"]];
 const HELP_TERMS = [
@@ -2076,7 +2076,7 @@ function openHelp(){
     <ul class="setp sethelp">
       <li><b>Accueil</b> : ce que l'app a trouvé sur ton PC et les trois façons de l'utiliser.</li>
       <li><b>Solo</b> : les mods de tes parties. <b>Mon serveur</b> : les mods du serveur que tu héberges. <b>Rejoindre</b> : vérifie les mods et la version d'un serveur avant de t'y connecter.</li>
-      <li>Rien n'est écrit dans les fichiers du jeu tant que tu n'as pas cliqué sur <b>Enregistrer</b> ; chaque enregistrement garde une version précédente.</li>
+      <li>Rien n'est écrit dans les fichiers du jeu tant que tu n'as pas cliqué sur <b>Appliquer</b> ; chaque application garde une version précédente.</li>
     </ul>
     <h3 class="sethead">Raccourcis clavier</h3>
     <table class="keys">${HELP_KEYS.map(([k, t]) => `<tr><td><kbd>${esc(k)}</kbd></td><td>${esc(t)}</td></tr>`).join("")}</table>
@@ -3511,7 +3511,7 @@ async function openFtp(s){
         await invoke("ftp_pull", {id: s.id});
         SV = await invoke("servers_get");
         await setModeFtp(s.id);
-        toast("Copie locale du .ini ouverte : modifie puis Enregistrer pour l'envoyer au serveur");
+        toast("Copie locale du .ini ouverte : modifie puis Applique pour l'envoyer au serveur");
       } else toast("Accès FTP enregistré");
     }catch(err){ await dialog("FTP", `<div class="note bad">${esc(err.message || err)}</div>`, [["OK", null]]); }
   }
