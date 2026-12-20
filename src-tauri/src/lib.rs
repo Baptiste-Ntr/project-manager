@@ -15,6 +15,7 @@ use tauri_plugin_updater::UpdaterExt;
 mod a2s;
 mod env_detect;
 mod ftp;
+mod paths;
 mod solo;
 mod runtime;
 mod server_install;
@@ -126,7 +127,7 @@ impl AppState {
                 return PathBuf::from(s);
             }
         }
-        home().join("Zomboid").join("Server")
+        paths::zomboid().join("Server")
     }
 
     fn backup_dir(&self) -> PathBuf {
@@ -171,6 +172,9 @@ fn home() -> PathBuf {
 
 // ---------------------------------------------------------------- Steam (dossiers)
 fn steam_root() -> Option<PathBuf> {
+    if let Some(chosen) = paths::steam_override() {
+        return Some(chosen);
+    }
     use winreg::enums::HKEY_CURRENT_USER;
     if let Ok(k) = winreg::RegKey::predef(HKEY_CURRENT_USER).open_subkey("Software\\Valve\\Steam") {
         if let Ok(p) = k.get_value::<String, _>("SteamPath") {
@@ -246,7 +250,7 @@ fn version_key(name: &str) -> Option<Vec<u32>> {
 
 /// Version du jeu installé, lue dans ~/Zomboid/version.txt (ex. "42.22.2").
 pub fn game_version() -> Option<String> {
-    let t = fs::read_to_string(home().join("Zomboid").join("version.txt")).ok()?;
+    let t = fs::read_to_string(paths::zomboid().join("version.txt")).ok()?;
     let v = t.split_whitespace().next()?.to_string();
     version_key(&v).map(|_| v)
 }
@@ -1061,18 +1065,66 @@ async fn blocking<T: Send + 'static>(app: AppHandle, f: impl FnOnce(&AppState) -
 /// Environnement du joueur (Steam, jeu, dossier Zomboid, Workshop, serveur dédié, profils .ini). Lecture seule.
 fn detect_env_data(st: &AppState) -> Value {
     let libraries = steam_libraries();
-    env_detect::detect(&env_detect::EnvInputs {
+    let mut data = env_detect::detect(&env_detect::EnvInputs {
         steam_root: steam_root(),
         libraries,
-        zomboid: solo::zomboid(),
+        zomboid: paths::zomboid(),
         server_dir: st.server_dir(),
         profiles: list_profiles(st),
-    })
+    });
+    // dossiers choisis à la main (le joueur peut les oublier pour revenir à la détection automatique)
+    data["custom"] = json!({"steam": paths::steam_override().is_some(), "zomboid": st.load_json("settings.json").get("zomboidDir").and_then(|v| v.as_str()).is_some_and(|s| !s.is_empty() && paths::validate_zomboid(Path::new(s)).is_ok())});
+    data
 }
 
 #[tauri::command]
 async fn detect_env(app: AppHandle) -> R<Value> {
     blocking(app, |st| Ok(detect_env_data(st))).await
+}
+
+/// Choix manuel d'un dossier (« steam » ou « zomboid ») quand la détection se trompe. `None` si le joueur annule.
+#[tauri::command]
+async fn env_choose_path(app: AppHandle, kind: String) -> R<Option<Value>> {
+    let (key, title, start) = match kind.as_str() {
+        "steam" => ("steamDir", "Dossier de Steam (celui qui contient steam.exe)", steam_root().unwrap_or_else(home)),
+        "zomboid" => ("zomboidDir", "Dossier Zomboid de ton profil Windows (contient Saves, Server, mods…)", paths::zomboid()),
+        _ => return Err("dossier inconnu".into()),
+    };
+    let picked = app.dialog().file().set_title(title).set_directory(start).blocking_pick_folder();
+    let Some(chosen) = picked.and_then(|f| f.into_path().ok()) else { return Ok(None) };
+    let checked = if key == "steamDir" { paths::validate_steam(&chosen) } else { paths::validate_zomboid(&chosen) }?;
+    blocking(app, move |st| {
+        let mut s = st.load_json("settings.json");
+        if !s.is_object() {
+            s = json!({});
+        }
+        s[key] = json!(checked.to_string_lossy());
+        st.save_json("settings.json", &s)?;
+        paths::apply(&s);
+        Ok(detect_env_data(st))
+    })
+    .await
+    .map(Some)
+}
+
+/// Oublie un dossier choisi à la main : la détection automatique reprend.
+#[tauri::command]
+async fn env_reset_path(app: AppHandle, kind: String) -> R<Value> {
+    let key = match kind.as_str() {
+        "steam" => "steamDir",
+        "zomboid" => "zomboidDir",
+        _ => return Err("dossier inconnu".into()),
+    };
+    blocking(app, move |st| {
+        let mut s = st.load_json("settings.json");
+        if let Some(o) = s.as_object_mut() {
+            o.remove(key);
+        }
+        st.save_json("settings.json", &s)?;
+        paths::apply(&s);
+        Ok(detect_env_data(st))
+    })
+    .await
 }
 
 #[tauri::command]
@@ -1284,7 +1336,7 @@ fn server_run_defaults(st: &AppState, profile: &str) -> Value {
         // adresse à partager : ports lus du .ini du profil, adresse du PC sur le réseau local, monde déjà créé ou non
         "ports": {"game": ports.game, "udp": ports.udp},
         "lanIp": server_run::lan_ip(),
-        "worldExists": server_run::world_exists(&home().join("Zomboid"), profile),
+        "worldExists": server_run::world_exists(&paths::zomboid(), profile),
     })
 }
 
@@ -1311,7 +1363,7 @@ fn server_run_start_sync(app: &AppHandle, st: &AppState, profile: String, memory
                 Some(dir) => PathBuf::from(dir),
                 None => st.data_dir.join("server-trials").join(safe_name(&profile)),
             };
-            let mut protected = vec![home().join("Zomboid")];
+            let mut protected = vec![paths::zomboid()];
             if let Some(parent) = st.server_dir().parent() {
                 protected.push(parent.to_path_buf());
             }
@@ -1433,7 +1485,7 @@ async fn server_install_choose(app: AppHandle, profile: String) -> R<Option<Valu
 
 // ---- installation / mise à jour via SteamCMD (issue #3)
 fn steamcmd_protected_paths(st: &AppState) -> Vec<PathBuf> {
-    vec![steamcmd::steamcmd_dir(&st.data_dir), home().join("Zomboid"), st.server_dir()]
+    vec![steamcmd::steamcmd_dir(&st.data_dir), paths::zomboid(), st.server_dir()]
 }
 
 fn steamcmd_branch_key(path: &str) -> String {
@@ -1707,6 +1759,7 @@ pub fn run() {
         .setup(|app| {
             let dir = app.path().app_data_dir().unwrap_or_else(|_| data_dir_fallback());
             app.manage(AppState::new(dir));
+            paths::apply(&app.state::<AppState>().load_json("settings.json"));
             app.manage(PendingUpdate::default());
             app.manage(server_run::ServerRuns::default());
             // Pas de mise à jour en développement ni pour l'exe portable.
@@ -1722,7 +1775,7 @@ pub fn run() {
         })
         .register_uri_scheme_protocol("poster", |ctx, req| poster_response(ctx.app_handle(), req.uri().path()))
         .invoke_handler(tauri::generate_handler![
-            get_state, detect_env, save, steam, collection, get_conflicts, presets_get, presets_set, backups, restore, open_thing, open_url,
+            get_state, detect_env, env_choose_path, env_reset_path, save, steam, collection, get_conflicts, presets_get, presets_set, backups, restore, open_thing, open_url,
             choose_server_dir, reset_server_dir, server_install_state, server_install_set, server_install_choose, steamcmd_state, steamcmd_choose_target, steamcmd_branches, steamcmd_install, server_run_start, server_run_state, server_run_stop, server_run_admin_password, solo_state, solo_save, servers_get, servers_set, server_query, server_from_log, server_join, server_check_join, ftp_test, ftp_list,
             ftp_pull, ftp_upload, ftp_forget_password, export_ini, update_pending, update_install
         ])

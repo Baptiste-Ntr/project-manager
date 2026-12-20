@@ -5,7 +5,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 pub fn zomboid() -> PathBuf {
-    std::env::var_os("USERPROFILE").map(PathBuf::from).unwrap_or_else(|| PathBuf::from(".")).join("Zomboid")
+    crate::paths::zomboid()
 }
 
 pub fn backup_dir() -> PathBuf {
