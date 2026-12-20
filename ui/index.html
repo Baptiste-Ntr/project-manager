@@ -16,18 +16,17 @@ button,select,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 a{color:var(--info);text-decoration:none}
 ::-webkit-scrollbar{width:10px;height:10px} ::-webkit-scrollbar-thumb{background:#363c31;border-radius:6px;border:2px solid var(--bg)}
-.app{display:grid;grid-template-rows:auto auto 1fr;height:100vh}
+body>.app{display:grid;grid-template-rows:auto auto 1fr;height:100vh}
 header{display:flex;align-items:center;gap:10px;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
-.brand{font-family:var(--head);font-weight:700;letter-spacing:.07em;text-transform:uppercase;font-size:17px;display:flex;align-items:center;gap:9px;margin-right:4px;white-space:nowrap}
-.brand i{width:11px;height:11px;background:var(--accent);transform:rotate(45deg);box-shadow:0 0 12px #a8c25655}
-.field{background:var(--panel2);border:1px solid var(--line);border-radius:var(--radius);padding:6px 10px}
+.field{background:var(--panel2);border:1px solid #6b7065;border-radius:var(--radius);padding:6px 10px}
 .field:focus{outline:1px solid var(--accent);border-color:var(--accent)}
+.field::placeholder{color:var(--muted);opacity:1}
 .searchwrap{position:relative} .searchwrap input{width:260px;padding-left:30px} .searchwrap::before{content:"⌕";position:absolute;left:10px;top:4px;color:var(--muted);font-size:17px}
 .spacer{flex:1}
 #profile{max-width:170px}
 header{flex-wrap:nowrap} header .btn{padding:6px 10px}
-@media (max-width:1450px){ #btnCollection,#btnPresets,#btnBackups,#btnExport{font-size:13px;padding:5px 8px} #modeSeg button{padding:5px 8px} }
-@media (max-width:1640px){ .brand{font-size:0;gap:0;margin-right:0} .searchwrap input{width:190px} }
+@media (max-width:1450px){ #btnCollection,#btnPresets,#btnBackups,#btnExport{font-size:13px;padding:5px 8px} }
+@media (max-width:1640px){ .searchwrap input{width:190px} }
 @media (max-width:1250px){ .searchwrap input{width:150px} #revert{display:none} }
 @media (max-width:1000px){ header{flex-wrap:wrap} }
 .btn{background:var(--panel2);border:1px solid var(--line);border-radius:var(--radius);padding:6px 12px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
@@ -45,7 +44,7 @@ header{flex-wrap:nowrap} header .btn{padding:6px 10px}
 .chip.on{background:var(--panel2);color:var(--text);border-color:var(--accent-d)}
 .chip b{font-weight:600;color:var(--text);margin-left:5px}
 .chip.hot b{color:var(--warn)}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.seg{display:inline-flex;border:1px solid #6b7065;border-radius:var(--radius);overflow:hidden}
 .seg button{background:transparent;border:0;padding:5px 10px;color:var(--muted)} .seg button.on{background:var(--panel3);color:var(--text)}
 .stat{font-size:12px;color:var(--muted);white-space:nowrap} .stat b{color:var(--text);font-weight:600}
 .status{font-size:12px;color:var(--muted);white-space:nowrap} .status.dirty{color:var(--warn)}
@@ -69,7 +68,7 @@ main{display:grid;grid-template-columns:1fr 400px;min-height:0}
 .badge{font-size:10.5px;padding:2px 7px;border-radius:3px;background:#000b;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
 .badge.on{color:var(--accent)} .badge.off{color:var(--muted)} .badge.part{color:var(--warn)} .badge.new{color:var(--new)} .badge.bad{color:var(--bad)} .badge.map{color:var(--info)}
 .body{padding:10px 12px;display:flex;flex-direction:column;gap:6px;flex:1}
-.title{font-family:var(--head);font-weight:600;font-size:15px;line-height:1.2;cursor:pointer}
+.title{font-family:var(--head);font-weight:600;font-size:15px;line-height:1.2;cursor:pointer;background:none;border:0;padding:0;text-align:left;display:block;color:inherit;width:100%}
 .title:hover{color:#fff}
 .meta{color:var(--muted);font-size:12px;display:flex;gap:4px 10px;flex-wrap:wrap}
 .tags{display:flex;gap:4px;flex-wrap:wrap} .tag{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:3px;padding:0 5px}
@@ -94,8 +93,8 @@ main{display:grid;grid-template-columns:1fr 400px;min-height:0}
 #grid.list .foot{border-top:0;padding:6px 12px}
 #grid.list .foot .keep{margin-left:0}
 .listflag{display:none} #grid.list .listflag{display:inline}
-.sw{appearance:none;width:34px;height:18px;border-radius:10px;background:#3a4034;position:relative;cursor:pointer;flex:none;transition:background .15s;margin:0}
-.sw::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#cfcdbf;transition:left .15s}
+.sw{appearance:none;width:34px;height:18px;border-radius:10px;background:#6b7065;position:relative;cursor:pointer;flex:none;transition:background .15s;margin:0}
+.sw::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#e6e4d8;transition:left .15s}
 .sw:checked{background:var(--accent-d)} .sw:checked::after{left:18px;background:#f2f6e4}
 aside{border-left:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;min-height:0}
 .tabs{display:flex;border-bottom:1px solid var(--line)}
@@ -112,7 +111,7 @@ aside{border-left:1px solid var(--line);background:var(--panel);display:flex;fle
 #order li{display:flex;align-items:center;gap:6px;padding:4px 6px 4px 4px;border-radius:4px;cursor:grab;font-size:13px;border:1px solid transparent;user-select:none}
 #order li:hover{background:var(--panel2)}
 #order li .num{color:var(--muted);font-size:11px;width:28px;text-align:right;font-variant-numeric:tabular-nums;flex:none}
-#order li .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+#order li .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;background:none;border:0;padding:0;text-align:left;font:inherit;color:inherit}
 #order li .nm:hover{text-decoration:underline}
 #order li .flag{width:8px;height:8px;border-radius:50%;background:var(--warn);flex:none} #order li .flag.bad{background:var(--bad)}
 #order li .acts{display:flex;gap:1px;opacity:0;pointer-events:none} #order li:hover .acts,#order li:focus-within .acts{opacity:1;pointer-events:auto}
@@ -151,11 +150,9 @@ textarea.field{width:100%;min-height:90px;font:12px Consolas,monospace}
 #toast.show{opacity:1;transform:translateX(-50%)}
 kbd{font:11px Consolas,monospace;border:1px solid var(--line);border-bottom-width:2px;border-radius:3px;padding:0 4px;color:var(--muted)}
 /* modes */
-#modeSeg button{padding:5px 11px;font-size:13px;white-space:nowrap}
-#modeSeg button.on{background:var(--accent-d);color:#f2f6e4}
 body.mode-solo .keep, body.mode-solo #btnCollection{display:none}
 body.mode-servers .toolbar, body.mode-servers main, body.mode-servers .editonly{display:none!important}
-body.mode-servers .app{grid-template-rows:auto 1fr}
+body.mode-servers>.app{grid-template-rows:auto 1fr}
 #serversView{display:none;overflow:auto;min-height:0}
 body.mode-servers #serversView{display:block}
 .svwrap{max-width:1180px;margin:0 auto;padding:18px 20px 40px}
@@ -407,7 +404,7 @@ aside.detail #p-detail{display:flex}
 .srform label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
 .srform .field{height:34px;font-size:13px}
 .srform .srmem{width:120px}
-.srform .srdir{min-width:240px;flex:1 1 240px}
+.srform label.srdir{min-width:240px;flex:1 1 240px}
 /* installation / mise à jour via SteamCMD (issue #3) */
 .scbox{display:flex;flex-direction:column;gap:9px;min-width:0;margin-bottom:10px;padding-top:10px;border-top:1px solid var(--line)}
 .scbox[hidden],.scprog[hidden],.sclog[hidden]{display:none}
@@ -423,6 +420,18 @@ aside.detail #p-detail{display:flex}
 .sclog{max-height:220px;overflow:auto;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:11.5px/1.5 Consolas,monospace;color:var(--text);white-space:pre-wrap;overflow-wrap:anywhere}
 @media (prefers-reduced-motion:reduce){ .scbar.ind > i{animation:none;margin-left:0;width:100%;opacity:.4} }
 @media (prefers-reduced-motion:reduce){ .sispin{animation:none;border-right-color:currentColor;opacity:.6} }
+@media (prefers-reduced-motion:reduce){ *,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important} .card:hover .thumb img{transform:none} }
+/* contraste élevé Windows : interrupteurs et pastilles sinon invisibles (fonds forcés) */
+@media (forced-colors:active){
+  .sw{appearance:auto;width:18px;height:18px;background:Field;border:0;accent-color:Highlight}
+  .sw::after{display:none}
+  #order li .flag,.issue .dot,.srv .light{forced-color-adjust:none;background:Highlight;border:2px solid CanvasText}
+  #order li .flag.bad,.issue.bad .dot{background:CanvasText}
+  .chip.on,.seg button.on,.tabs button.on,.ctxitem.on{outline:2px solid Highlight;outline-offset:-2px;font-weight:700}
+  .card:not(.active),#grid.list .card:not(.active){opacity:1}
+  :focus-visible{outline:3px solid Highlight}
+  #toast,dialog,.ctxmenu,.dropmenu{border:2px solid CanvasText}
+}
 </style>
 </head>
 <body>
@@ -451,19 +460,19 @@ aside.detail #p-detail{display:flex}
       <button class="editonly" id="btnExport" role="menuitem"><span>Exporter<small>Enregistrer une copie du fichier où tu veux</small></span></button>
     </div>
   </div>
-  <a class="btn play" href="steam://rungameid/108600" title="Lancer Project Zomboid via Steam"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4v16l14-8z"/></svg>Jouer</a>
+  <button type="button" class="btn play" id="btnPlay" title="Lancer Project Zomboid via Steam"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4v16l14-8z"/></svg>Jouer</button>
   <div class="vsep editonly"></div>
   <button class="btn editonly" id="revert" disabled title="Revenir à ce qui est enregistré">Tout annuler</button>
   <button class="btn primary count editonly" id="saveBtn" disabled title="Ctrl+S">Enregistré</button>
 </header>
 <div class="toolbar">
   <div class="chips" id="chips"></div>
-  <select id="cat" class="field" style="padding:4px 8px"></select>
-  <select id="sort" class="field" style="padding:4px 8px">
+  <select id="cat" class="field" aria-label="Catégorie" style="padding:4px 8px"></select>
+  <select id="sort" class="field" aria-label="Trier par" style="padding:4px 8px">
     <option value="active">Actifs d'abord</option><option value="name">Nom</option><option value="updated">Mis à jour récemment</option>
     <option value="size">Taille</option><option value="subs">Popularité</option><option value="order">Ordre de chargement</option>
   </select>
-  <div class="seg" id="view"><button data-v="grid" class="on" title="Grille">▦</button><button data-v="list" title="Liste">☰</button></div>
+  <div class="seg" id="view" role="group" aria-label="Affichage"><button data-v="grid" class="on" title="Grille" aria-label="Vue en grille" aria-pressed="true">▦</button><button data-v="list" title="Liste" aria-label="Vue en liste" aria-pressed="false">☰</button></div>
   <div class="spacer"></div>
   <span class="status" id="status"></span>
   <span class="stat" id="stats"></span>
@@ -511,29 +520,29 @@ aside.detail #p-detail{display:flex}
     <div id="grid"></div>
   </section>
   <aside>
-    <div class="tabs" id="tabs">
-      <button data-t="order" class="on">Ordre<span class="n" id="nOrder"></span></button>
-      <button data-t="issues">Problèmes<span class="n" id="nIssues"></span></button>
-      <button data-t="conflicts">Conflits<span class="n" id="nConf"></span></button>
-      <button data-t="maps">Maps<span class="n" id="nMaps"></span></button>
+    <div class="tabs" id="tabs" role="tablist" aria-label="Analyse de la liste">
+      <button data-t="order" class="on" role="tab" id="tab-order" aria-controls="p-order" aria-selected="true" tabindex="0">Ordre<span class="n" id="nOrder"></span></button>
+      <button data-t="issues" role="tab" id="tab-issues" aria-controls="p-issues" aria-selected="false" tabindex="-1">Problèmes<span class="n" id="nIssues"></span></button>
+      <button data-t="conflicts" role="tab" id="tab-conflicts" aria-controls="p-conflicts" aria-selected="false" tabindex="-1">Conflits<span class="n" id="nConf"></span></button>
+      <button data-t="maps" role="tab" id="tab-maps" aria-controls="p-maps" aria-selected="false" tabindex="-1">Maps<span class="n" id="nMaps"></span></button>
     </div>
-    <div class="pane on" id="p-order">
+    <div class="pane on" id="p-order" role="tabpanel" aria-labelledby="tab-order">
       <div class="panetools">
-        <input class="field" id="orderFilter" placeholder="Filtrer la liste…">
+        <input class="field" id="orderFilter" placeholder="Filtrer la liste…" aria-label="Filtrer l'ordre de chargement">
         <button class="btn small" id="sortDeps" title="Place chaque dépendance avant le mod qui en a besoin">Ranger automatiquement</button>
       </div>
       <div class="hint">Glisse pour réordonner. Les mods en bas de liste sont chargés en dernier et écrasent ceux du dessus.</div>
       <div class="scroll"><ol id="order"></ol></div>
     </div>
-    <div class="pane" id="p-issues">
+    <div class="pane" id="p-issues" role="tabpanel" aria-labelledby="tab-issues">
       <div class="panetools"><button class="btn small" id="fixAll">Tout corriger automatiquement</button></div>
       <div class="scroll" id="issues"></div>
     </div>
-    <div class="pane" id="p-conflicts">
+    <div class="pane" id="p-conflicts" role="tabpanel" aria-labelledby="tab-conflicts">
       <div class="hint" style="padding-top:10px">Fichiers présents dans plusieurs mods actifs : c'est le mod chargé <b>en dernier</b> qui l'emporte. Souvent voulu (patchs, correctifs), à vérifier si un mod semble ne pas marcher.</div>
       <div class="scroll" id="conflicts"></div>
     </div>
-    <div class="pane" id="p-maps">
+    <div class="pane" id="p-maps" role="tabpanel" aria-labelledby="tab-maps">
       <div class="hint" style="padding-top:10px" id="mapsHint">Ligne <code>Map=</code> du serveur. Les maps de mods doivent être <b>avant</b> la map de base (Muldraugh, KY).</div>
       <div class="scroll"><ul id="maplist"></ul><div id="mapsuggest"></div></div>
     </div>
@@ -543,7 +552,7 @@ aside.detail #p-detail{display:flex}
 </div>
 
 <dialog id="dlg" aria-labelledby="dlgH"><div class="dh" id="dlgH"></div><div class="db" id="dlgB"></div><div class="df" id="dlgF"></div></dialog>
-<div id="toast"></div>
+<div id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 
 <script>
 const $ = s => document.querySelector(s);
@@ -579,7 +588,9 @@ let saveInProgress = false, saveProgressLabel = "";
 let steam = {}, conflictList = [], conflictKey = "";
 let filter = "all", cat = "", sortBy = localStorage.pzmmSort || "active", view = localStorage.pzmmView || "grid", tab = "order";
 let modIndex = {}, history = [], future = [], detailWid = null;
-let mode = ["server","solo","servers"].includes(localStorage.pzmmMode) ? localStorage.pzmmMode : "server";
+const storedMode = ["server","solo","servers"].includes(localStorage.pzmmMode) ? localStorage.pzmmMode : null;
+let mode = storedMode || "server";
+let modeAuto = !storedMode; // premier lancement : le mode de départ est choisi selon ce qui est détecté (voir boot)
 const isSolo = () => mode === "solo";
 const isFtp = () => mode === "server" && S?.profile?.startsWith("ftp:");
 const label = p => S?.profileLabels?.[p] || p;
@@ -936,7 +947,7 @@ function card({it, on, prob, st, recent, map}, byMod, byWid, stateForMod){
     </div>
     <div class="body">
       <div class="tt">
-        <div class="title" data-act="info" data-wid="${it.wid}">${prob?`<span class="listflag" style="color:var(--warn)">⚠ </span>`:""}${esc(title(it))}</div>
+        <button type="button" class="title" data-act="info" data-wid="${it.wid}">${prob?`<span class="listflag" style="color:var(--warn)">⚠ </span>`:""}${esc(title(it))}</button>
         <div class="byline">${esc([m0.author, sd.updated ? "mis à jour " + ago(sd.updated) : ""].filter(Boolean).join(", "))}</div>
         <div class="meta listflag"><span>#${it.wid}</span>${m0.author?`<span>${esc(m0.author)}</span>`:""}${sd.updated?`<span title="${esc(fmtDate(sd.updated))}">MAJ ${ago(sd.updated)}</span>`:""}</div>
       </div>
@@ -952,8 +963,8 @@ function card({it, on, prob, st, recent, map}, byMod, byWid, stateForMod){
       <span>${fmtSize(sd.size||it.size)}</span>${sd.subs?`<span>${fmtNum(sd.subs)} abonnés</span>`:""}
       ${!on ? `<label class="keep" title="Garder cet item dans WorkshopItems même si aucun de ses mods n'est actif"><input type="checkbox" data-keep="${it.wid}" ${keep.has(it.wid)?"checked":""}> garder</label>` : ""}
       <span class="acts">
-        <a class="btn ibtn" href="steam://url/CommunityFilePage/${it.wid}" title="Ouvrir dans Steam" aria-label="Ouvrir dans Steam" style="color:#a9d6ef"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>
-        <button class="btn ibtn" data-act="folder" data-wid="${it.wid}" title="Ouvrir le dossier" aria-label="Ouvrir le dossier"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.5h8.5A1.5 1.5 0 0 1 21 9v9.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z"/></svg></button>
+        <a class="btn ibtn" href="steam://url/CommunityFilePage/${it.wid}" title="Ouvrir dans Steam" aria-label="Ouvrir ${esc(title(it))} dans Steam" style="color:#a9d6ef"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>
+        <button class="btn ibtn" data-act="folder" data-wid="${it.wid}" title="Ouvrir le dossier" aria-label="Ouvrir le dossier de ${esc(title(it))}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2.5h8.5A1.5 1.5 0 0 1 21 9v9.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z"/></svg></button>
       </span>
     </div>
   </article>`;
@@ -1031,8 +1042,8 @@ function renderOrder(byMod, stateForMod){
     const p = byMod[id];
     const state = stateForMod(id);
     const hide = f && !(name(id)+" "+id).toLowerCase().includes(f);
-    return `<li draggable="true" data-id="${esc(id)}" class="${hide?"dim":""}" title="${esc(id)}"><span class="grip" aria-hidden="true"></span><span class="num">${i+1}</span>${p?`<span class="flag ${p.some(x=>x.sev==="bad")?"bad":""}" title="${esc(p.map(x=>x.text.replace(/<[^>]+>/g,"")).join("\n"))}"></span>`:""}<span class="nm" data-act="goto" data-id="${esc(id)}">${esc(name(id))}</span>${renderMissingModState(state)}
-      <span class="acts"><button data-act="top" data-id="${esc(id)}" title="Tout en haut">⤒</button><button data-act="up" data-id="${esc(id)}" title="Monter">↑</button><button data-act="down" data-id="${esc(id)}" title="Descendre">↓</button><button data-act="bottom" data-id="${esc(id)}" title="Tout en bas">⤓</button><button data-act="disable" data-id="${esc(id)}" title="Désactiver ${esc(id)}" aria-label="Désactiver ${esc(id)}">✕</button></span></li>`;
+    return `<li draggable="true" data-id="${esc(id)}" class="${hide?"dim":""}" title="${esc(id)}"><span class="grip" aria-hidden="true"></span><span class="num">${i+1}</span>${p?`<span class="flag ${p.some(x=>x.sev==="bad")?"bad":""}" title="${esc(p.map(x=>x.text.replace(/<[^>]+>/g,"")).join("\n"))}"></span>`:""}<button type="button" class="nm" data-act="goto" data-id="${esc(id)}">${esc(name(id))}</button>${renderMissingModState(state)}
+      <span class="acts"><button data-act="top" data-id="${esc(id)}" title="Tout en haut" aria-label="Mettre ${esc(name(id))} tout en haut">⤒</button><button data-act="up" data-id="${esc(id)}" title="Monter" aria-label="Monter ${esc(name(id))}">↑</button><button data-act="down" data-id="${esc(id)}" title="Descendre" aria-label="Descendre ${esc(name(id))}">↓</button><button data-act="bottom" data-id="${esc(id)}" title="Tout en bas" aria-label="Mettre ${esc(name(id))} tout en bas">⤓</button><button data-act="disable" data-id="${esc(id)}" title="Désactiver ${esc(id)}" aria-label="Désactiver ${esc(name(id))}">✕</button></span></li>`;
   }).join("");
 }
 
@@ -1109,30 +1120,6 @@ async function confirmDirectFtpUpload(){
   return (await confirmation) === true && ack.checked;
 }
 
-function showInfo(wid){
-  const it = itemById(wid), sd = steam[wid] || {};
-  const enabled = new Set(order);
-  const img = safeUrl(sd.preview) || safeUrl(it.mods.find(m=>m.poster)?.poster);
-  const body = `<div class="hero">${img?`<img src="${esc(img)}" alt="">`:"<div></div>"}<div>
-      <div class="kv">
-        <span>Workshop</span><span>#${wid} · <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=${wid}" target="_blank">page web ↗</a> · <a href="steam://url/CommunityFilePage/${wid}">ouvrir dans Steam</a></span>
-        ${it.mods[0]?.author?`<span>Auteur</span><span>${esc(it.mods[0].author)}</span>`:""}
-        ${sd.updated?`<span>Mis à jour</span><span>${esc(fmtDate(sd.updated))} (${ago(sd.updated)})</span>`:""}
-        ${sd.created?`<span>Publié</span><span>${esc(fmtDate(sd.created))}</span>`:""}
-        <span>Taille</span><span>${fmtSize(sd.size || it.size)}</span>
-        ${sd.subs?`<span>Abonnés</span><span>${Number(sd.subs).toLocaleString("fr-FR")}</span>`:""}
-        ${sd.tags?.length?`<span>Tags</span><span>${sd.tags.map(esc).join(", ")}</span>`:""}
-      </div></div></div>`
-    + it.mods.map(m => `<div style="margin-bottom:16px">
-      <div style="display:flex;align-items:center;gap:10px"><input type="checkbox" class="sw" data-mod="${esc(m.id)}" ${enabled.has(m.id)?"checked":""}><b>${esc(m.name)}</b> <code class="muted">${esc(m.id)}</code></div>
-      ${m.require.length?`<div style="font-size:12px;margin-top:4px" class="muted">Dépend de : ${m.require.map(r=>`<span class="${enabled.has(r)?"plus":modIndex[r]?"":"minus"}">${esc(name(r))}${enabled.has(r)?" ✓":modIndex[r]?" (désactivé)":" (non installé)"}</span>`).join(", ")}</div>`:""}
-      ${dependents(m.id).length?`<div style="font-size:12px" class="muted">Requis par : ${dependents(m.id).map(d=>`<span class="${enabled.has(d)?"plus":""}">${esc(name(d))}</span>`).join(", ")}</div>`:""}
-      ${m.maps.length?`<div style="font-size:12px" class="muted">Maps : ${m.maps.map(esc).join(", ")}</div>`:""}
-      ${m.versionMin?`<div style="font-size:12px" class="muted">Version min. du jeu : ${esc(m.versionMin)}</div>`:""}
-      <div style="font-size:12px" class="${m.compat==="ok"?"muted":"minus"}">${m.versions.length?`Dossiers de version : ${m.versions.map(esc).join(", ")} · `:""}${{ok:"compatible avec ta version ("+esc(S.gameVersion||"?")+")", tooNew:"aucun dossier pour ta version ("+esc(S.gameVersion||"?")+")", legacy:"format Build 41"}[m.compat]||""}</div>
-      <div class="desc">${esc(m.description||"(pas de description)")}</div></div>`).join("");
-  dialog(esc(title(it)), body, [["Fermer", null]], true);
-}
 const pendingUpdate = it => it.installedUpdated && steam[it.wid]?.updated > it.installedUpdated + 60;
 const dependents = id => Object.values(modIndex).filter(x => x.mod.require.includes(id)).map(x=>x.mod.id);
 
@@ -1369,8 +1356,8 @@ document.addEventListener("change", e => {
 document.addEventListener("click", async e => {
   const b = e.target.closest("[data-act],[data-f],[data-t],[data-v]"); if(!b) return;
   if(b.dataset.f){ filter = b.dataset.f; return render(); }
-  if(b.dataset.t){ tab = b.dataset.t; document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("on", x===b)); document.querySelectorAll(".pane").forEach(p=>p.classList.toggle("on", p.id==="p-"+tab)); return; }
-  if(b.dataset.v){ view = localStorage.pzmmView = b.dataset.v; document.querySelectorAll("#view button").forEach(x=>x.classList.toggle("on", x===b)); return render(); }
+  if(b.dataset.t){ tab = b.dataset.t; document.querySelectorAll("#tabs button").forEach(x=>{ x.classList.toggle("on", x===b); x.setAttribute("aria-selected", String(x===b)); x.tabIndex = x===b ? 0 : -1; }); document.querySelectorAll(".pane").forEach(p=>p.classList.toggle("on", p.id==="p-"+tab)); return; }
+  if(b.dataset.v){ view = localStorage.pzmmView = b.dataset.v; document.querySelectorAll("#view button").forEach(x=>{ x.classList.toggle("on", x===b); x.setAttribute("aria-pressed", String(x===b)); }); return render(); }
   const {act, id, wid} = b.dataset;
   const move = to => mutate(() => { const i = order.indexOf(id); order.splice(i,1); order.splice(to(i),0,id); });
   switch(act){
@@ -1383,6 +1370,9 @@ document.addEventListener("click", async e => {
     case "choosedir": chooseServerDir(); break;
     case "boot": boot(); break;
     case "mode-solo": setMode("solo"); break;
+    case "welcome-solo": setMode("solo"); break;
+    case "welcome-server": mode = localStorage.pzmmMode = "server"; boot(); break;
+    case "welcome-join": setMode("servers"); break;
     case "mode-servers": setMode("servers"); break;
     case "showissues": detailWid = null; document.querySelector('#tabs [data-t="issues"]').click(); render(); break;
     case "rmwid": mutate(() => { (itemById(wid)?.mods || []).forEach(m => disableMod(m.id)); keep.delete(wid); }); toast("Désactivé (pense à enregistrer)"); break;
@@ -1403,11 +1393,26 @@ document.addEventListener("click", async e => {
     }
   }
 });
+$("#tabs").addEventListener("keydown", e => {
+  const bs = [...document.querySelectorAll("#tabs [role=tab]")]; let i = bs.indexOf(document.activeElement); if(i < 0) return;
+  if(e.key === "ArrowRight") i = (i+1) % bs.length; else if(e.key === "ArrowLeft") i = (i-1+bs.length) % bs.length;
+  else if(e.key === "Home") i = 0; else if(e.key === "End") i = bs.length-1; else return;
+  e.preventDefault(); bs[i].focus(); bs[i].click();
+});
 $("#search").addEventListener("input", render);
 $("#orderFilter").addEventListener("input", render);
 $("#cat").onchange = e => { cat = e.target.value; render(); };
 $("#sort").value = sortBy; $("#sort").onchange = e => { sortBy = localStorage.pzmmSort = e.target.value; render(); };
-document.querySelectorAll("#view button").forEach(x=>x.classList.toggle("on", x.dataset.v===view));
+document.querySelectorAll("#view button").forEach(x=>{ x.classList.toggle("on", x.dataset.v===view); x.setAttribute("aria-pressed", String(x.dataset.v===view)); });
+$("#btnPlay").onclick = async () => {
+  if(S && mode !== "servers" && dirty()){
+    const r = await dialog("Jouer avec des modifications non enregistrées ?", "<p>Le jeu lira la dernière version enregistrée : tes modifications en cours n'y seront pas.</p>",
+      [["Annuler", null], ["Jouer sans enregistrer", "play"], ["Enregistrer puis jouer", "save", true]]);
+    if(!r) return;
+    if(r === "save"){ await doSave().catch(err => toast("Erreur : " + (err.message || err))); if(dirty()) return; }
+  }
+  invoke("open_url", {url: "steam://rungameid/108600"}).catch(err => toast(String(err)));
+};
 $("#saveBtn").onclick = () => doSave().catch(err => toast("Erreur : "+err.message));
 $("#revert").onclick = async () => { if(await dialog("Tout annuler ?","Revenir à ce qui est enregistré dans le fichier ? Les modifications en cours seront perdues.",[["Non",null],["Tout annuler",true,true]])) load(S.profile); };
 $("#undo").onclick = undo; $("#redo").onclick = redo;
@@ -1506,7 +1511,31 @@ async function chooseServerDir(){
   const p = await invoke("choose_server_dir");
   if(p){ toast("Dossier serveur : " + p); await boot(); }
 }
+// premier lancement (aucun mode mémorisé) : serveur local détecté → « server », sinon jeu/mods détectés → « solo », sinon null (écran d'accueil)
+async function detectStartMode(){
+  try{ await invoke("get_state", {profile: null, rescan: false}); return "server"; }catch{}
+  try{ await invoke("solo_state", {target: null, rescan: false}); return "solo"; }catch{}
+  return null;
+}
+function renderWelcome(){
+  localStorage.pzmmWelcome = "1";
+  $("#grid").innerHTML = `<div class="empty welcome" style="max-width:640px;margin:48px auto;line-height:1.6">
+    <h1 style="font-family:var(--head);font-size:22px;font-weight:600;color:var(--text);margin:0 0 6px" tabindex="-1" id="welcomeTitle">Bienvenue. Que veux-tu faire ?</h1>
+    <p style="margin:0 0 18px">Rien n'est modifié tant que tu n'as pas cliqué sur « Enregistrer ».</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">
+      <button class="btn primary" data-act="welcome-solo" style="min-height:38px">Jouer avec mes mods</button>
+      <button class="btn" data-act="welcome-server" style="min-height:38px">Héberger un serveur</button>
+      <button class="btn" data-act="welcome-join" style="min-height:38px">Rejoindre un serveur</button>
+    </div></div>`;
+  $("#welcomeTitle").focus({preventScroll:true});
+}
 async function boot(profile){
+  if(modeAuto){
+    modeAuto = false;
+    const d = await detectStartMode();
+    if(d){ mode = localStorage.pzmmMode = d; }
+    else if(!localStorage.pzmmWelcome){ document.body.className = "mode-" + mode; return renderWelcome(); }
+  }
   document.body.className = "mode-" + mode;
   if(mode === "servers") return openServers().catch(err => $("#svWrap").innerHTML = `<div class="empty">Erreur : ${esc(err.message||err)}</div>`);
   try{ await load(profile); }
@@ -2123,7 +2152,7 @@ const clean = arr => (arr||[]).map(x => String(x).trim().replace(/^\\/, "")).fil
 const newId = () => "s" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
 
 async function openServers(){
-  if(!S){ S = await invoke("solo_state", {target: null, rescan: false}); rebuildIndex(); saved = snapshot(); if(!Object.keys(steam).length) loadSteam(false).then(renderServers); }
+  if(!S){ S = await invoke("solo_state", {target: null, rescan: true}); rebuildIndex(); saved = snapshot(); if(!Object.keys(steam).length) loadSteam(false).then(renderServers); }
   SV = await invoke("servers_get");
   renderServers();
   fetchServerSteam();
@@ -2138,7 +2167,21 @@ async function checkJoin(){
   const o = r.conn?.outcome;
   toast(o === "ok" ? `Connexion à ${r.name || r.host} réussie : ${r.logMods.length} mods relevés` : `Connexion à ${r.name || r.host} échouée : la cause est affichée sur sa fiche`);
 }
-window.addEventListener("focus", () => { if(mode === "servers") checkJoin(); });
+// au retour dans l'app (typiquement après s'être abonné à des mods dans Steam) : relit les mods installés, redessine seulement si ça a changé
+let rescanBusy = false;
+async function refreshInstalled(){
+  if(rescanBusy || mode !== "servers" || !S) return;
+  rescanBusy = true;
+  try{
+    const sig = () => Object.keys(modIndex).sort().join("|");
+    const before = sig();
+    const fresh = await invoke("solo_state", {target: null, rescan: true});
+    if(mode !== "servers") return;
+    S = fresh; rebuildIndex(); saved = snapshot();
+    if(sig() !== before) renderServers();
+  }catch{} finally{ rescanBusy = false; }
+}
+window.addEventListener("focus", () => { if(mode === "servers"){ checkJoin(); refreshInstalled(); } });
 async function storeServers(extra){
   const r = await invoke("servers_set", {servers: SV.servers, ...extra});
   SV.servers = r;
@@ -2406,7 +2449,6 @@ async function editServer(s){
 async function setModeFtp(id){
   mode = localStorage.pzmmMode = "server"; S = null;
   document.body.className = "mode-server";
-  document.querySelectorAll("#modeSeg button").forEach(x => x.classList.toggle("on", x.dataset.m === "server"));
   await load("ftp:" + id);
 }
 
