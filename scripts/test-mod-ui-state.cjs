@@ -213,6 +213,41 @@ test("navigation : la page se déduit de la cible chargée", () => {
   for (const dest of ["solo", "server", "join"]) assert.equal(pageForMode(routeFor(dest).mode), dest);
 });
 
+const plural = (n, one, many) => `${n} ${n > 1 ? many : one}`;
+const verdictLine = extractFunction("verdictLine", "const plural = (n, one, many) => `${n} ${n > 1 ? many : one}`;");
+const vl = f => verdictLine({state: "checked", ...f});
+
+test("Rejoindre : le verdict tient en une ligne et suit l'ordre de gravité", () => {
+  assert.deepEqual(vl({}), {tone: "ok", text: "Tu peux rejoindre"});
+  assert.equal(verdictLine({state: "busy"}).text, "Vérification en cours…");
+  assert.equal(verdictLine({state: "never"}).tone, "none");
+  assert.equal(verdictLine({state: "offline"}).tone, "bad");
+  assert.equal(vl({conn: "password", versionBad: true, install: 3}).text, "Mot de passe refusé");
+  assert.equal(vl({versionBad: true, sv: "42.21", mine: "42.22.2", install: 3}).text, "Version différente : serveur 42.21, toi 42.22.2");
+  assert.equal(vl({conn: "workshop", install: 3}).tone, "warn");
+});
+
+test("Rejoindre : des mods à installer ne font pas une alerte (le jeu les télécharge peut-être seul)", () => {
+  assert.deepEqual(vl({install: 1}), {tone: "info", text: "1 mod à installer"});
+  assert.deepEqual(vl({install: 3}), {tone: "info", text: "3 mods à installer"});
+});
+
+test("Rejoindre : sans liste de mods, on ne dit jamais « Tu peux rejoindre »", () => {
+  assert.deepEqual(vl({noList: true}), {tone: "none", text: "Liste de mods inconnue"});
+  assert.equal(vl({partial: true}).tone, "warn");
+  assert.equal(vl({level: "warn"}).tone, "warn");   // un avertissement sans cause identifiée n'est pas masqué
+});
+
+const moveItem = extractFunction("moveItem");
+test("moveItem déplace d'un rang, respecte les bornes et ignore un élément absent", () => {
+  assert.deepEqual(moveItem(["a", "b", "c"], "b", -1), ["b", "a", "c"]);
+  assert.deepEqual(moveItem(["a", "b", "c"], "b", 1), ["a", "c", "b"]);
+  assert.deepEqual(moveItem(["a", "b", "c"], "a", -1), ["a", "b", "c"]);
+  assert.deepEqual(moveItem(["a", "b", "c"], "c", 1), ["a", "b", "c"]);
+  assert.deepEqual(moveItem(["a", "b"], "z", 1), ["a", "b"]);
+  const src = ["a", "b"]; assert.notEqual(moveItem(src, "a", 1), src);
+});
+
 test("le résumé des changements en attente compte activés, désactivés, ordre, items gardés et maps", () => {
   const base = JSON.stringify([["a", "b", "c"], ["10"], ["Muldraugh, KY"]]);
   assert.deepEqual(summarizeChanges(base, ["a", "b", "c"], new Set(["10"]), ["Muldraugh, KY"]), []);

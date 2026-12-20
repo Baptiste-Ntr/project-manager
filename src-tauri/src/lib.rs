@@ -13,6 +13,7 @@ use tauri_plugin_opener::OpenerExt;
 use tauri_plugin_updater::UpdaterExt;
 
 mod a2s;
+mod env_detect;
 mod ftp;
 mod solo;
 mod runtime;
@@ -1057,6 +1058,23 @@ async fn blocking<T: Send + 'static>(app: AppHandle, f: impl FnOnce(&AppState) -
         .map_err(err)?
 }
 
+/// Environnement du joueur (Steam, jeu, dossier Zomboid, Workshop, serveur dédié, profils .ini). Lecture seule.
+fn detect_env_data(st: &AppState) -> Value {
+    let libraries = steam_libraries();
+    env_detect::detect(&env_detect::EnvInputs {
+        steam_root: steam_root(),
+        libraries,
+        zomboid: solo::zomboid(),
+        server_dir: st.server_dir(),
+        profiles: list_profiles(st),
+    })
+}
+
+#[tauri::command]
+async fn detect_env(app: AppHandle) -> R<Value> {
+    blocking(app, |st| Ok(detect_env_data(st))).await
+}
+
 #[tauri::command]
 async fn get_state(app: AppHandle, profile: Option<String>, rescan: Option<bool>) -> R<Value> {
     blocking(app, move |st| build_state(st, profile, rescan.unwrap_or(false))).await
@@ -1640,6 +1658,11 @@ pub fn run() {
         }
         return;
     }
+    if args.iter().any(|a| a == "--detect-env") {
+        let st = AppState::new(data_dir_fallback());
+        println!("{}", serde_json::to_string_pretty(&detect_env_data(&st)).unwrap());
+        return;
+    }
     if args.iter().any(|a| a == "--last-connection") {
         match solo::last_connection() {
             Ok((a, t, lj)) => println!("{}", serde_json::to_string_pretty(&json!({"attempt": a, "time": t, "lastJoined": lj})).unwrap()),
@@ -1694,7 +1717,7 @@ pub fn run() {
         })
         .register_uri_scheme_protocol("poster", |ctx, req| poster_response(ctx.app_handle(), req.uri().path()))
         .invoke_handler(tauri::generate_handler![
-            get_state, save, steam, collection, get_conflicts, presets_get, presets_set, backups, restore, open_thing, open_url,
+            get_state, detect_env, save, steam, collection, get_conflicts, presets_get, presets_set, backups, restore, open_thing, open_url,
             choose_server_dir, reset_server_dir, server_install_state, server_install_set, server_install_choose, steamcmd_state, steamcmd_choose_target, steamcmd_branches, steamcmd_install, server_run_start, server_run_state, server_run_admin_password, solo_state, solo_save, servers_get, servers_set, server_query, server_from_log, server_join, server_check_join, ftp_test, ftp_list,
             ftp_pull, ftp_upload, ftp_forget_password, export_ini, update_pending, update_install
         ])
