@@ -2335,7 +2335,7 @@ async function loadServerInstall(profile){
 // ---- démarrage du serveur local et journaux (moteur : server_run.rs)
 let sr = null, srDefaults = null, srSeq = 0;
 const srForm = {memory: null, dir: ""};
-const srActive = r => !!r && (r.state === "starting" || r.state === "running");
+const srActive = r => !!r && (r.state === "starting" || r.state === "running" || r.state === "stopping");
 // démarrage : ≈ 80 s mesurées. Pas de faux pourcentage : une durée estimée plafonnée à 95 % tant que le serveur n'a pas
 // annoncé qu'il est prêt, puis un avertissement de délai dépassé (jamais un faux « En marche », jamais un échec déclaré trop tôt).
 const SR_USUAL_SEC = 80, SR_LATE_SEC = 150;
@@ -2504,7 +2504,8 @@ function siCardModel(m){
     const trial = run.mode === "trial";
     if(run.state === "starting" && run.awaiting) return {kind:"password", tone:"starting", verb:"Une réponse est attendue", sub:"C'est le premier démarrage : le serveur a besoin d'un mot de passe administrateur.", main:null, alt:null};
     if(run.state === "starting") return {kind:"starting", tone:"starting", verb:"Démarrage…", sub:"Ça prend en général 1 à 2 minutes." + (trial ? " Test sur un monde vide : ta partie n'est pas touchée." : ""), main:null, alt:null};
-    return {kind:"running", tone:"on", verb:"En marche", sub:`${name} · ${trial ? "test sur un monde vide" : mods} · depuis ${srSince(run.elapsed)}`, main:null, alt:null};
+    if(run.state === "stopping") return {kind:"stopping", tone:"starting", verb:"Arrêt en cours…", sub: run.stopSlow ? "Ça prend plus de temps que prévu. Le serveur tourne toujours : laisse-lui un peu de temps. Les conseils sont dans le journal (Détails)." : "Le monde est sauvegardé puis le serveur se ferme. Ça prend une dizaine de secondes. Ne ferme pas l'application.", main:null, alt: run.stopSlow ? {act:"log", label:"Voir le journal"} : null};
+    return {kind:"running", tone:"on", verb:"En marche", sub:`${name} · ${trial ? "test sur un monde vide" : mods} · depuis ${srSince(run.elapsed)}`, main:null, alt:{act:"stop", label:"Arrêter le serveur"}};
   }
   if(run && run.mine && run.state === "failed"){
     const again = run.mode === "trial" ? "test" : "start";
@@ -2536,7 +2537,7 @@ function siRenderCard(){
   const panel = $("#siPanel"); if(!panel || panel.hidden) return;
   const mine = !!sr && !!siProfile && sr.profile === siProfile;
   const elapsed = sr ? Math.max(0, Date.now() / 1000 - (Number(sr.startedAt) || Date.now() / 1000)) : 0;
-  const run = sr ? {active: srActive(sr), state: sr.state, awaiting: !!sr.awaitingPassword, mine, profile: sr.profile, mode: sr.mode, early: /avant d'être prêt/.test(sr.reason || ""), code: sr.exitCode, elapsed} : null;
+  const run = sr ? {active: srActive(sr), state: sr.state, awaiting: !!sr.awaitingPassword, mine, profile: sr.profile, mode: sr.mode, early: /avant d'être prêt/.test(sr.reason || ""), code: sr.exitCode, stopSlow: !!sr.stopSlow, elapsed} : null;
   const m = siCardModel({loading: !!siLoading && !si, hasState: !!si, installState: si?.state || "", installing: scRun ? (scRun.validate ? "validate" : "install") : "", run, profile: siProfile, nMods: savedModIds().size, validCandidates: si ? si.candidates.filter(c => c.valid).length : 0});
   const set = (el, text) => { if(el.textContent !== text) el.textContent = text; };
   $("#siCard").className = "state state--" + m.tone;
@@ -2801,6 +2802,16 @@ function siAct(act){
   else if(act === "choose") siChoose();
   else if(act === "refresh") siRefresh();
   else if(act === "log") siShowLog();
+  else if(act === "stop") siStop();
+}
+// arrêt propre : confirmation, puis « save » + « quit » côté moteur ; l'état « Arrêté » n'apparaît qu'à la fin réelle du processus
+async function siStop(){
+  if(!srActive(sr) || sr.state !== "running") return;
+  const trial = sr.mode === "trial";
+  const ok = await dialog("Arrêter le serveur ?", `<p>Les joueurs connectés seront déconnectés. Le monde est d'abord sauvegardé, puis le serveur se ferme (une dizaine de secondes).</p><p class="hint">L'application ne peut pas prévenir les joueurs à l'avance : préviens-les toi-même avant d'arrêter.${trial ? " Ce test sur un monde vide ne touche pas ta partie." : ""}</p>`, [["Annuler", false], ["Arrêter le serveur", true, true]]);
+  if(!ok) return;
+  try{ setServerRun(await invoke("server_run_stop")); renderServerRun(); updateSrvPill(); }
+  catch(err){ toast(String(err?.message || err)); }
 }
 // « Installer » : un dossier d'abord (le sélecteur s'ouvre s'il n'y en a pas), puis l'installation elle-même
 function scPrimary(){

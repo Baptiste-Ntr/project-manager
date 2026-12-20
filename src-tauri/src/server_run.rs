@@ -31,6 +31,8 @@ pub(crate) const LOG_MAX_LINE_BYTES: usize = 4000;
 /// Nombre maximal de lignes envoyées à l'interface par événement.
 const EMIT_MAX_LINES: usize = 500;
 const EMIT_INTERVAL: Duration = Duration::from_millis(150);
+/// Délai au-delà duquel l'arrêt est jugé trop long : on propose une marche manuelle, sans jamais forcer.
+const STOP_TIMEOUT: Duration = Duration::from_secs(120);
 const TRIAL_MARKER_FILE: &str = ".pzmm-essai";
 
 const MARKER_STARTED: &str = "*** SERVER STARTED ****";
@@ -362,13 +364,15 @@ pub(crate) fn diagnose_line(text: &str) -> Option<String> {
 pub(crate) enum RunState {
     Starting,
     Running,
+    /// `save` puis `quit` envoyés : on attend la fin réelle du processus avant de confirmer.
+    Stopping,
     Stopped,
     Failed,
 }
 
 impl RunState {
     pub(crate) fn active(self) -> bool {
-        matches!(self, Self::Starting | Self::Running)
+        matches!(self, Self::Starting | Self::Running | Self::Stopping)
     }
 }
 
@@ -433,6 +437,8 @@ pub(crate) struct Run {
     password: Option<String>,
     password_done: bool,
     trial_password: Option<String>,
+    /// Vrai quand l'arrêt demandé dépasse `STOP_TIMEOUT` (le processus tourne toujours).
+    stop_slow: bool,
 }
 
 fn unix_now() -> u64 {
@@ -512,6 +518,21 @@ impl Run {
         if self.state == RunState::Stopped || self.state == RunState::Failed {
             return;
         }
+        if self.state == RunState::Stopping {
+            // arrêt demandé par l'utilisateur : confirmé seulement maintenant que le processus a vraiment fini
+            self.stop_slow = false;
+            if code == Some(0) {
+                self.set_state(RunState::Stopped);
+                self.push_line("app", "Le serveur est arrêté : le monde a été sauvegardé.".into());
+            } else {
+                let message = format!("Le serveur s'est arrêté ({described}), mais pas de façon normale : vérifie le journal avant de relancer.");
+                self.reason = Some(message.clone());
+                self.set_state(RunState::Failed);
+                self.push_line("app", message);
+            }
+            self.state_dirty = true;
+            return;
+        }
         if was_running && code == Some(0) {
             self.set_state(RunState::Stopped);
             self.push_line("app", format!("Le serveur s'est arrêté ({described})."));
@@ -546,6 +567,7 @@ impl Run {
             "endedAt": self.ended_at,
             "exitCode": self.exit_code,
             "reason": self.reason,
+            "stopSlow": self.stop_slow,
             "awaitingPassword": self.prompt != Prompt::None && self.password.is_none(),
             "trialPassword": self.trial_password,
             "lastSeq": self.next_seq,
@@ -702,6 +724,7 @@ impl ServerRuns {
             password: request.trial_password.clone(),
             password_done: false,
             trial_password: request.trial_password,
+            stop_slow: false,
         }));
         lock(&run).push_line("app", "Serveur lancé : lecture des journaux en cours.".into());
 
@@ -744,6 +767,43 @@ impl ServerRuns {
 
         let snapshot = lock(&run).snapshot();
         *self.current.lock().unwrap_or_else(|p| p.into_inner()) = Some(run);
+        Ok(snapshot)
+    }
+
+    /// Arrêt propre : `save` puis `quit` sur l'entrée du serveur, puis attente de la fin réelle du processus.
+    /// Jamais de terminaison forcée : au-delà de `STOP_TIMEOUT`, l'interface propose une marche manuelle.
+    pub(crate) fn stop(&self) -> Result<Value, String> {
+        let run = self.current().ok_or("aucun serveur lancé par l'application")?;
+        {
+            let mut guard = lock(&run);
+            match guard.state {
+                RunState::Running => {}
+                RunState::Starting => return Err("Le serveur démarre encore : attends qu'il soit en marche pour l'arrêter.".into()),
+                RunState::Stopping => return Err("L'arrêt est déjà en cours.".into()),
+                _ => return Err("Le serveur n'est pas en marche.".into()),
+            }
+            let Some(stdin) = guard.stdin.as_mut() else {
+                return Err("Impossible d'envoyer l'ordre d'arrêt : le canal du serveur est fermé.".into());
+            };
+            let sent = stdin.write_all(b"save\n").and_then(|_| stdin.flush()).and_then(|_| stdin.write_all(b"quit\n")).and_then(|_| stdin.flush());
+            if sent.is_err() {
+                guard.push_line("app", "Impossible d'envoyer l'ordre d'arrêt au serveur.".into());
+                return Err("Impossible d'envoyer l'ordre d'arrêt au serveur.".into());
+            }
+            guard.set_state(RunState::Stopping);
+            guard.push_line("app", "Arrêt demandé : sauvegarde du monde puis fermeture du serveur…".into());
+        }
+        let watched = run.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(STOP_TIMEOUT);
+            let mut guard = lock(&watched);
+            if guard.state == RunState::Stopping && !guard.stop_slow {
+                guard.stop_slow = true;
+                guard.state_dirty = true;
+                guard.push_line("app", "L'arrêt prend plus de temps que prévu. Le serveur tourne toujours : laisse-lui un peu de temps. S'il ne se ferme pas, ferme sa fenêtre ou termine « java.exe » dans le gestionnaire des tâches (le monde ne sera peut-être pas sauvegardé).".into());
+            }
+        });
+        let snapshot = lock(&run).snapshot();
         Ok(snapshot)
     }
 
@@ -954,7 +1014,7 @@ mod tests {
             id: 1, profile: "alpha".into(), mode: RunMode::Trial, memory_mb: 2048, data_dir: None, pid: None,
             state: RunState::Starting, started_at: 0, ended_at: None, exit_code: None, reason: None,
             hint: None, logs: VecDeque::new(), next_seq: 0, emitted_seq: 0, state_dirty: false, stdin: None,
-            prompt: Prompt::None, password: None, password_done: false, trial_password: None,
+            prompt: Prompt::None, password: None, password_done: false, trial_password: None, stop_slow: false,
         }
     }
 
@@ -1133,6 +1193,46 @@ mod tests {
         let done = wait_for(&runs, RunState::Stopped);
         assert_eq!(done["awaitingPassword"], json!(false));
         assert!(runs.provide_admin_password("Autre-0000").is_err(), "plus de demande en cours");
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn stop_sends_save_and_quit_and_confirms_only_after_the_process_ends() {
+        let root = fixture("stop");
+        // simule le serveur : lit les commandes sur stdin, sort proprement sur « quit »
+        let body = "@echo off\necho *** SERVER STARTED ****\n:loop\nset \"CMD=x\"\nset /p \"CMD=\"\nif /i \"%CMD%\"==\"save\" echo SAVED\nif /i \"%CMD%\"==\"quit\" goto bye\ngoto loop\n:bye\necho BYE\nping -n 2 127.0.0.1 >nul\nexit /b 0\n";
+        let spec = script_spec(&root, body);
+        let runs = ServerRuns::default();
+        assert!(runs.stop().is_err(), "rien à arrêter");
+        let _claim = runs.claim().unwrap();
+        let (emitter, _rx) = collect_updates();
+        runs.spawn(&spec, request(None), emitter).unwrap();
+        wait_for(&runs, RunState::Running);
+        let stopping = runs.stop().unwrap();
+        assert_eq!(stopping["state"], json!("stopping"));
+        assert!(runs.stop().is_err(), "un seul arrêt à la fois");
+        assert!(runs.is_active(), "pas confirmé tant que le processus tourne");
+        let done = wait_for(&runs, RunState::Stopped);
+        assert_eq!(done["exitCode"], json!(0));
+        let texts: Vec<String> = done["logs"].as_array().unwrap().iter().map(|l| l["text"].as_str().unwrap().to_string()).collect();
+        assert!(texts.iter().any(|t| t == "SAVED"), "save reçu : {texts:?}");
+        assert!(texts.iter().any(|t| t.contains("BYE")), "quit reçu : {texts:?}");
+        assert!(!runs.is_active());
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn stop_is_refused_while_the_server_is_still_starting() {
+        let root = fixture("stop-early");
+        let spec = script_spec(&root, "@echo off\nping -n 4 127.0.0.1 >nul\nexit /b 0\n");
+        let runs = ServerRuns::default();
+        let _claim = runs.claim().unwrap();
+        let (emitter, _rx) = collect_updates();
+        runs.spawn(&spec, request(None), emitter).unwrap();
+        assert!(runs.stop().is_err());
+        wait_for(&runs, RunState::Failed);
         let _ = fs::remove_dir_all(&root);
     }
 }
