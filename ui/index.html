@@ -324,6 +324,18 @@ details.raw table{border-collapse:collapse;margin-top:6px;width:100%} details.ra
 .hacts{display:flex;gap:var(--sp-2);flex-wrap:wrap;align-items:center}
 .hacts .btn{height:var(--h-ctl)}
 .homelink{margin:var(--sp-4) 0 0}
+.hhero{display:flex;gap:var(--sp-5);align-items:center;padding:var(--sp-5);border-radius:var(--r3);background:linear-gradient(135deg,var(--accent-bg),var(--s2));border:1px solid var(--line);margin-bottom:var(--sp-5);flex-wrap:wrap}
+.hthumbs{display:grid;grid-template-columns:repeat(4,44px);gap:var(--sp-1);flex:none}
+.hthumbs i{display:block;width:44px;height:44px;border-radius:var(--r1);background:var(--img,none) center/cover no-repeat,var(--s3);border:1px solid var(--line)}
+.hhero .hbody{flex:1;min-width:220px}
+.hhero h3{margin:0 0 var(--sp-1);font:600 var(--fs-5)/1.25 var(--ff-disp)}
+.hhero p{margin:0 0 var(--sp-3);color:var(--text-2)}
+.hsec{margin:var(--sp-5) 0 var(--sp-2);font:600 var(--fs-1)/1 var(--ff-ui);letter-spacing:.06em;text-transform:uppercase;color:var(--text-3)}
+.hpill{display:inline-block;margin-left:var(--sp-2);font:400 var(--fs-1)/1 var(--ff-ui);padding:3px 8px;border-radius:999px;background:var(--accent-bg);color:var(--accent);vertical-align:middle}
+.hpill.w{background:var(--warn-bg);color:var(--warn)} .hpill.o{background:var(--s3);color:var(--text-2)}
+.hlist{margin:0;padding:0;list-style:none;color:var(--text-2);font-size:var(--fs-2)}
+.hlist li{padding:var(--sp-1) 0;border-top:1px solid var(--line)}
+.htip{margin:var(--sp-5) 0 0;padding:var(--sp-3) var(--sp-4);background:var(--s2);border-radius:var(--r2);color:var(--text-2);font-size:var(--fs-2)}
 .hstate{padding:var(--sp-5);background:var(--s2);border:1px solid var(--line);border-left:4px solid var(--warn);border-radius:var(--r2);margin-bottom:var(--sp-5)}
 .hstate h3{margin:0 0 var(--sp-2);font:600 var(--fs-5)/1.25 var(--ff-disp)}
 .hstate p{margin:0 0 var(--sp-3);color:var(--text-2);max-width:62ch}
@@ -739,7 +751,7 @@ aside.detail #p-detail{display:flex}
   <button class="btn small ghost" id="rescan" title="Actualiser les mods installés et les infos Steam">↻ Actualiser</button>
 </div>
 <section id="homeView" aria-labelledby="homeTitle"><div class="homewrap">
-  <h2 id="homeTitle" tabindex="-1">Que veux-tu faire ?</h2>
+  <h2 id="homeTitle" class="sr-only" tabindex="-1">Accueil</h2>
   <p class="lead">Rien n'est modifié dans tes fichiers tant que tu n'as pas cliqué sur « Appliquer ».</p>
   <div id="homeBody"><p class="lead" role="status">Recherche de Steam et de Project Zomboid…</p></div>
 </div></section>
@@ -2262,7 +2274,7 @@ $("#ob").addEventListener("click", async e => {
 $("#ob").addEventListener("keydown", e => { if(e.key === "Escape"){ e.preventDefault(); obClose("home"); } });
 // ---------------------------------------------------------------- accueil et détection de l'environnement (commande detect_env)
 // Lecture seule : chaque champ peut être null avec une raison en français (voir src-tauri/src/env_detect.rs).
-let ENV = null, SVN = null, envBusy = null, firstRun = FIRST_RUN;   // firstRun : vrai jusqu'au premier choix du joueur
+let ENV = null, SVN = null, SVL = [], HOMESOLO = null, homeHtml = "", envBusy = null, firstRun = FIRST_RUN;   // firstRun : vrai jusqu'au premier choix du joueur
 const plural = (n, one, many) => `${n} ${n > 1 ? many : one}`;
 // nosteam | nogame | neverran | nomods | ok | unknown (détection indisponible : on n'affirme rien)
 function envState(env){
@@ -2278,11 +2290,28 @@ function refreshEnv(){
   if(envBusy) return envBusy;
   envBusy = (async () => {
     try{ ENV = await invoke("detect_env"); }catch{ ENV = null; }
-    try{ SVN = (await invoke("servers_get")).servers.length; }catch{ SVN = null; }
+    try{ const g = await invoke("servers_get"); SVN = g.servers.length; SVL = g.servers.map(x => String(x.name || x.host || "")).filter(Boolean); }catch{ SVN = null; SVL = []; }
+    try{ HOMESOLO = homeSoloSummary(await invoke("solo_state", {target: null, rescan: false})); }catch{ HOMESOLO = null; }
     envBusy = null;
     if(page === "home") renderHome();
   })();
   return envBusy;
+}
+// résumé du solo pour l'Accueil (pur, testé) : nombre de mods activés, nom de la liste, jusqu'à 8 vignettes locales
+function homeSoloSummary(st){
+  if(!st || !Array.isArray(st.mods)) return null;
+  const poster = {};
+  for(const it of Array.isArray(st.items) ? st.items : []) for(const m of Array.isArray(it.mods) ? it.mods : []) if(m && m.poster) poster[m.id] = m.poster;
+  const thumbs = [];
+  for(const id of st.mods){ const u = safeUrl(poster[id]); if(u && !thumbs.includes(u)) thumbs.push(u); if(thumbs.length >= 8) break; }
+  return {n: st.mods.length, thumbs};
+}
+// carte « Mon serveur » de l'Accueil (pur, testé) : un état, une phrase, une action
+function homeServerModel(env, run){
+  if(run && run.active) return {pill: run.state === "stopping" ? "Arrêt…" : run.state === "starting" ? "Démarrage…" : "En marche", tone: run.state === "running" ? "" : "w", text: "Ton serveur est lancé par l'application.", label: "Voir mon serveur"};
+  if(env?.dedicatedServer?.installed === false) return {pill: "À installer", tone: "o", text: "Pour héberger une partie avec tes amis, il faut d'abord le serveur de Project Zomboid (gratuit, via Steam).", label: "Installer le serveur"};
+  if(env?.profiles?.count > 0) return {pill: "Arrêté", tone: "o", text: "Prêt à démarrer en un clic.", label: "Démarrer mon serveur"};
+  return {pill: "Pas encore de serveur", tone: "o", text: "On le prépare ensemble : un nom, quelques réglages, et c'est parti.", label: "Mettre en place"};
 }
 const HICO = {
   solo: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 12a3.6 3.6 0 1 0 0-7.2 3.6 3.6 0 0 0 0 7.2z"/><path d="M5 20c.8-3.6 3.6-5.4 7-5.4s6.2 1.8 7 5.4"/></svg>`,
@@ -2340,19 +2369,26 @@ function renderHome(){
   let h = "";
   if(BLOCKED_ENV.includes(st)) h = envProblemHtml(st, env);
   else {
-    const n = env?.workshop?.installedItems, pr = env?.profiles?.count, rec = env && st !== "nomods" ? (pr > 0 ? "host" : "solo") : null;
-    const card = (key, title, text, stat, act) => `<article class="homecard${rec === key ? " rec" : ""}"><span class="hico" aria-hidden="true">${HICO[key]}</span><h3>${title}</h3>${rec === key ? `<span class="hrec">Recommandé pour toi</span>` : ""}<p>${text}</p>${stat ? `<p class="hstat">${stat}</p>` : ""}<div class="hacts">${act}</div></article>`;
-    const btn = (key, act, label) => `<button type="button" class="btn${rec === key ? " primary" : ""}" data-act="${act}">${label}</button>`;
-    const solo = st === "nomods"
-      ? card("solo", "Jouer en solo", "Tu n'as encore aucun mod. Les mods viennent du Workshop Steam : abonne-toi à un mod, Steam le télécharge, puis il apparaît ici.", "",
-          `<a class="btn primary" href="https://steamcommunity.com/app/108600/workshop/">Parcourir le Workshop Steam</a><button type="button" class="btn" data-act="env-refresh">J'ai fini, vérifier</button>`)
-      : card("solo", "Jouer en solo", "Choisis les mods de tes parties solo, puis lance le jeu.", n > 0 ? plural(n, "mod du Workshop installé", "mods du Workshop installés") : "", btn("solo", "nav-solo", "Choisir mes mods"));
-    h = `<div class="homecards">${solo}
-      ${card("host", "Héberger un serveur", "Prépare un serveur sur ce PC, ou modifie celui de ton hébergeur.", env ? (pr > 0 ? plural(pr, "serveur", "serveurs") + " sur ce PC" : "Pas encore de serveur sur ce PC") : "", btn("host", "nav-server", "Gérer mon serveur"))}
-      ${card("join", "Rejoindre un serveur", "Vérifie que tu as les mêmes mods et la même version avant de te connecter.", SVN == null ? "" : SVN > 0 ? plural(SVN, "serveur enregistré", "serveurs enregistrés") : "Aucun serveur ajouté", btn("join", "nav-join", SVN > 0 ? "Voir les serveurs" : "Ajouter un serveur"))}
-    </div><p class="homelink"><button type="button" class="btn ghost" data-act="nav-join">Mon serveur est chez un hébergeur ›</button></p>`;
+    const n = env?.workshop?.installedItems, solo = HOMESOLO;
+    const plu = (k, one, many) => `${k} ${k > 1 ? many : one}`;
+    const thumbs = solo?.thumbs?.length ? `<div class="hthumbs" aria-hidden="true">${solo.thumbs.map(u => `<i ${imgStyle(u)}></i>`).join("")}</div>` : "";
+    let hero;
+    if(st === "nomods") hero = `<section class="hhero" aria-labelledby="homeHero"><div class="hbody"><h3 id="homeHero">Tu n'as encore aucun mod</h3><p>Les mods viennent du Workshop Steam : abonne-toi à un mod, Steam le télécharge, puis il apparaît ici.</p><div class="hacts"><a class="btn primary" href="https://steamcommunity.com/app/108600/workshop/">Parcourir le Workshop Steam</a><button type="button" class="btn" data-act="env-refresh">J'ai fini, vérifier</button><button type="button" class="btn ghost" data-act="play">Jouer sans mod</button></div></div></section>`;
+    else if(solo && solo.n > 0) hero = `<section class="hhero" aria-labelledby="homeHero">${thumbs}<div class="hbody"><h3 id="homeHero">Prêt à jouer</h3><p>${plu(solo.n, "mod activé", "mods activés")} dans tes parties solo.</p><div class="hacts"><button type="button" class="btn primary" data-act="play">Jouer</button><button type="button" class="btn" data-act="nav-solo">Choisir mes mods</button></div></div></section>`;
+    else hero = `<section class="hhero" aria-labelledby="homeHero"><div class="hbody"><h3 id="homeHero">${solo ? "Aucun mod activé pour l'instant" : "Prêt à jouer ?"}</h3><p>${solo ? "Choisis les mods de tes parties solo, ou joue sans mod." : "Choisis tes mods, puis lance le jeu."}</p><div class="hacts"><button type="button" class="btn primary" data-act="nav-solo">Choisir mes mods</button><button type="button" class="btn" data-act="play">Jouer</button></div></div></section>`;
+    const sv = homeServerModel(env, srActive(sr) ? {active: true, state: sr.state} : null);
+    const joinNames = SVL.slice(0, 3).map(x => `<li>${esc(x)}</li>`).join("");
+    h = `${hero}<h3 class="hsec">Où tu en es</h3>
+    <div class="homecards">
+      <article class="homecard"><span class="hico" aria-hidden="true">${HICO.solo}</span><h3>Solo${n > 0 ? `<span class="hpill o">${esc(plu(n, "mod installé", "mods installés"))}</span>` : ""}</h3><p>Active, désactive et ordonne tes mods, puis lance le jeu.</p><div class="hacts"><button type="button" class="btn" data-act="nav-solo">Gérer mes mods</button></div></article>
+      <article class="homecard"><span class="hico" aria-hidden="true">${HICO.host}</span><h3>Mon serveur<span class="hpill ${sv.tone}">${esc(sv.pill)}</span></h3><p>${esc(sv.text)}</p><div class="hacts"><button type="button" class="btn" data-act="nav-server">${esc(sv.label)}</button></div></article>
+      <article class="homecard"><span class="hico" aria-hidden="true">${HICO.join}</span><h3>Rejoindre${SVN > 0 ? `<span class="hpill o">${esc(plu(SVN, "serveur", "serveurs"))}</span>` : ""}</h3><p>${SVN > 0 ? "Vérifie que tu as les mêmes mods avant de te connecter." : "Colle l'adresse d'un serveur : on te dit s'il te manque des mods avant de te connecter."}</p>${joinNames ? `<ul class="hlist" aria-label="Tes serveurs">${joinNames}</ul>` : ""}<div class="hacts"><button type="button" class="btn" data-act="nav-join">${SVN > 0 ? "Voir les serveurs" : "Ajouter un serveur"}</button></div></article>
+    </div>
+    <p class="htip"><b>Bon à savoir :</b> l'ordre des mods compte. Ceux du bas de la liste sont chargés en dernier et écrasent ceux du dessus.</p>`;
   }
-  el.innerHTML = h + homeFound(env);
+  const html = h + homeFound(env);
+  if(html === homeHtml) return;   // rien n'a changé : on ne réécrit pas (le focus et la sélection restent)
+  homeHtml = html; el.innerHTML = html;
   if(had) el.querySelector(`[data-act="${had}"]`)?.focus({preventScroll:true});
 }
 // écran resté sur « Steam / jeu introuvable » : si ça va mieux, on recharge la page courante
@@ -2592,6 +2628,7 @@ function onServerRun(p){
   sr = {...sr, ...rest};
   appendServerLogLines(lines);
   renderServerRun(); updateSrvPill();
+  if(page === "home") renderHome();
   if(was !== srActive(sr)) renderServerInstall();
 }
 async function loadServerRun(profile){
