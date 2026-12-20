@@ -154,6 +154,30 @@ aside{border-left:1px solid var(--line);background:var(--panel);display:flex;fle
 .pane{display:none;flex-direction:column;min-height:0;flex:1} .pane.on{display:flex}
 .panetools{display:flex;gap:6px;padding:10px;flex-wrap:wrap;align-items:center}
 .panetools .field{flex:1;min-width:120px;padding:4px 8px}
+/* ---- assistant de premier lancement (3 étapes) */
+#ob{position:fixed;inset:0;z-index:50;background:var(--s0);overflow:auto}
+#ob[hidden]{display:none}
+.obwrap{max-width:660px;margin:0 auto;padding:var(--sp-6) var(--sp-5) var(--sp-7)}
+.obtop{display:flex;justify-content:space-between;align-items:center;margin-bottom:var(--sp-5);gap:var(--sp-3)}
+.obprog .segs{display:flex;gap:6px}
+.obprog .segs i{flex:1;height:5px;border-radius:3px;background:var(--s3);overflow:hidden}
+.obprog .segs b{display:block;height:100%;width:0;background:var(--accent);border-radius:3px;transition:width .5s var(--ease)}
+.obprog .segs i.d b{width:100%}
+.obprog .pl{display:flex;justify-content:space-between;font-size:var(--fs-1);color:var(--text-3);margin-top:6px}
+#ob h1{margin:var(--sp-5) 0 var(--sp-2);font:600 var(--fs-6)/1.2 var(--ff-disp)}
+#ob h1:focus{outline:none}
+#ob .lead{margin:0 0 var(--sp-4);color:var(--text-2);font-size:var(--fs-4)}
+.obpromise,.obrows{display:grid;gap:var(--sp-2);margin:var(--sp-4) 0;padding:0;list-style:none}
+.obrow{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-3) var(--sp-4);background:var(--s2);border:1px solid var(--line);border-radius:var(--r2)}
+.obrow .k{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;flex:none;font-weight:700;background:var(--accent-bg);color:var(--accent)}
+.obrow.no .k{background:var(--warn-bg);color:var(--warn)}
+.obrow .t{flex:1;min-width:0}
+.obrow .t b{display:block}
+.obrow .t span{display:block;font-size:var(--fs-2);color:var(--text-2)}
+.obrow .t code{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--fs-1);color:var(--text-3)}
+.obfoot{display:flex;justify-content:space-between;align-items:center;margin-top:var(--sp-5);gap:var(--sp-3);flex-wrap:wrap}
+.obnote{margin:var(--sp-3) 0 0;padding:var(--sp-3) var(--sp-4);border-left:4px solid var(--warn);background:var(--warn-bg);border-radius:var(--r1);color:var(--text-2)}
+@media (prefers-reduced-motion:reduce){ .obprog .segs b{transition:none} }
 .svhint{display:flex;gap:var(--sp-3);align-items:center;justify-content:space-between;flex-wrap:wrap;margin:var(--sp-3) 0;padding:var(--sp-3) var(--sp-4);background:var(--accent-bg);border-radius:var(--r2);color:var(--text-2)}
 .hint{font-size:var(--fs-1);color:var(--muted);padding:0 12px 8px}
 .scroll{overflow:auto;flex:1;min-height:0}
@@ -858,6 +882,7 @@ aside.detail #p-detail{display:flex}
 </div>
 <div id="scrim" data-act="drawer-close"></div>
 
+<div id="ob" hidden role="region" aria-label="Premier lancement"></div>
 <dialog id="dlg" aria-labelledby="dlgH" aria-describedby="dlgB"><div class="dh" id="dlgH"></div><div class="db" id="dlgB"></div><div class="df" id="dlgF"></div></dialog>
 <div id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 <div id="toastAlert" class="sr-only" role="alert" aria-atomic="true"></div>
@@ -2094,6 +2119,9 @@ async function openSettings(){
   const body = `<h3 class="sethead">Mise à jour</h3>
     <p class="setp">${pending ? `La version <b>${esc(pending)}</b> est prête.` : "Aucune mise à jour en attente. L'application en cherche une toute seule à chaque démarrage."}</p>
     ${pending ? `<button class="btn primary" data-set="update">Installer la mise à jour</button>` : ""}
+    <h3 class="sethead">Assistant de démarrage</h3>
+    <p class="setp">Revois la détection de Steam et de Project Zomboid, et corrige les dossiers si besoin.</p>
+    <button class="btn" data-set="onboard">Relancer l'assistant</button>
     <h3 class="sethead">Aide</h3>
     <p class="setp">Premiers pas, glossaire et raccourcis clavier.</p>
     <button class="btn" data-set="help">Ouvrir l'aide (F1)</button>
@@ -2107,6 +2135,7 @@ async function openSettings(){
     $("#dlg").close();
     if(b.dataset.set === "update") installUpdate(pending);
     else if(b.dataset.set === "help") openHelp();
+    else if(b.dataset.set === "onboard") obOpen(1);
     else if(b.dataset.set === "dir") changeServerDir();
   };
   await p;
@@ -2123,6 +2152,114 @@ async function chooseServerDir(){
     toast("Dossier serveur : " + p); await boot();
   }
 }
+// ---------------------------------------------------------------- assistant de premier lancement
+// Pure (testée sans DOM) : lignes de l'étape « Détection » à partir de la réponse de detect_env.
+// change = dossier que le joueur peut corriger (« steam » ou « zomboid »), sinon null.
+function obRows(env){
+  if(!env) return [{key:"all", ok:false, title:"La détection n'a pas pu se faire", sub:"Réessaie, ou continue : tu pourras corriger plus tard dans Réglages.", path:"", change:null}];
+  const rows = [], z = env.zomboid || {};
+  rows.push(env.steam?.found
+    ? {key:"steam", ok:true, title:"Steam", sub:"", path:env.steam.path || "", change:"steam"}
+    : {key:"steam", ok:false, title:"Steam est introuvable", sub:"Choisis le dossier où Steam est installé (celui qui contient steam.exe).", path:"", change:"steam"});
+  if(env.steam?.found) rows.push(env.game?.installed
+    ? {key:"game", ok:true, title:"Project Zomboid" + (z.version ? ` · version ${z.version}` : ""), sub:"", path:env.game.path || "", change:null}
+    : {key:"game", ok:false, title:"Project Zomboid est introuvable", sub:"Installe le jeu depuis Steam, ou, si tu l'as sur un autre disque, choisis le dossier de cette bibliothèque Steam ci-dessus.", path:"", change:null});
+  rows.push(z.exists
+    ? {key:"zomboid", ok:true, title:"Dossier de sauvegardes Zomboid", sub:"Tes mondes et tes réglages y sont rangés.", path:z.path || "", change:"zomboid"}
+    : {key:"zomboid", ok:false, title:"Dossier Zomboid introuvable", sub:"Il est créé au premier lancement du jeu : lance Project Zomboid une fois, puis reviens ici.", path:"", change:"zomboid"});
+  const n = env.workshop?.installedItems;
+  if(env.steam?.found) rows.push(n > 0
+    ? {key:"mods", ok:true, title:n > 1 ? `${n} mods du Workshop installés` : "1 mod du Workshop installé", sub:"", path:"", change:null}
+    : {key:"mods", ok:false, title:"Aucun mod du Workshop installé", sub:"Normal si tu débutes : les mods viennent du Workshop Steam, tu pourras en ajouter ensuite.", path:"", change:null});
+  if(env.steam?.found) rows.push(env.dedicatedServer?.installed
+    ? {key:"server", ok:true, title:"Serveur dédié installé", sub:"Utile pour héberger une partie.", path:"", change:null}
+    : {key:"server", ok:false, title:"Serveur dédié : non installé", sub:"Utile seulement pour héberger. On pourra l'installer plus tard.", path:"", change:null});
+  return rows;
+}
+const OB_NAMES = ["Bienvenue", "Détection", "Prêt"];
+let obStep = 0;
+function obProgressHtml(step){
+  const pct = Math.round((step + 1) / OB_NAMES.length * 100);
+  return `<div class="obprog"><div class="segs" role="progressbar" aria-label="Avancement de l'assistant" aria-valuemin="1" aria-valuemax="${OB_NAMES.length}" aria-valuenow="${step + 1}" aria-valuetext="Étape ${step + 1} sur ${OB_NAMES.length} : ${esc(OB_NAMES[step])}">${OB_NAMES.map((_, i) => `<i class="${i <= step ? "d" : ""}"><b></b></i>`).join("")}</div>
+    <div class="pl"><span>Étape ${step + 1} sur ${OB_NAMES.length} · ${esc(OB_NAMES[step])}</span><span>${pct} %</span></div></div>`;
+}
+function obRowHtml(r){
+  const mark = r.ok ? "✓" : "–", word = r.ok ? "Trouvé : " : "À vérifier : ";
+  return `<li class="obrow ${r.ok ? "" : "no"}"><span class="k" aria-hidden="true">${mark}</span><div class="t"><b><span class="sr-only">${word}</span>${esc(r.title)}</b>${r.sub ? `<span>${esc(r.sub)}</span>` : ""}${r.path ? `<code title="${esc(r.path)}">${esc(r.path)}</code>` : ""}</div>${r.change ? `<button type="button" class="btn small ghost" data-ob="choose" data-kind="${r.change}">${r.ok ? "Changer" : "Choisir…"}</button>` : ""}</li>`;
+}
+function obBodyHtml(step){
+  if(step === 0) return `<h1 id="obTitle" tabindex="-1">Bienvenue dans Project Manager</h1>
+    <p class="lead">Gère les mods de Project Zomboid : en solo, sur ton propre serveur, ou pour rejoindre celui d'un ami. Trois minutes pour tout régler.</p>
+    <ul class="obpromise obrows">
+      <li class="obrow"><span class="k" aria-hidden="true">✓</span><div class="t"><b>Tes parties sont protégées</b><span>Rien n'est modifié sans ton accord, et une copie est gardée avant chaque changement.</span></div></li>
+      <li class="obrow"><span class="k" aria-hidden="true">✓</span><div class="t"><b>On cherche à ta place</b><span>L'application retrouve Steam et le jeu toute seule. Tu corriges seulement si elle se trompe.</span></div></li>
+      <li class="obrow"><span class="k" aria-hidden="true">✓</span><div class="t"><b>Tout se change plus tard</b><span>Tu pourras relancer cet assistant depuis Réglages.</span></div></li>
+    </ul>
+    <div class="obfoot"><span></span><button type="button" class="btn primary" data-ob="next">C'est parti</button></div>`;
+  if(step === 1){
+    const loading = envBusy && !ENV;
+    const rows = loading ? "" : obRows(ENV).map(obRowHtml).join("");
+    const custom = ENV?.custom || {};
+    const reset = ["steam", "zomboid"].filter(k => custom[k]).map(k => `<button type="button" class="btn small ghost" data-ob="reset" data-kind="${k}">Revenir à la détection automatique : ${k === "steam" ? "Steam" : "Zomboid"}</button>`).join("");
+    const blocked = BLOCKED_ENV.includes(envState(ENV)) ? `<p class="obnote">Il manque encore quelque chose. Tu peux continuer, mais tant que ce n'est pas réglé, l'application ne pourra pas lire tes mods.</p>` : "";
+    return `<h1 id="obTitle" tabindex="-1">Voilà ce que j'ai trouvé</h1>
+      <p class="lead">Vérifie que c'est bien ça. Si une ligne est fausse, corrige-la.</p>
+      <ul class="obrows" aria-busy="${loading}">${loading ? `<li class="obrow"><span class="sispin" aria-hidden="true"></span><div class="t"><b>Recherche de Steam et de Project Zomboid…</b></div></li>` : rows}</ul>
+      ${reset ? `<div class="hacts">${reset}</div>` : ""}${blocked}
+      <div class="obfoot"><button type="button" class="btn ghost" data-ob="back">Retour</button><span><button type="button" class="btn ghost" data-ob="recheck">Revérifier</button> <button type="button" class="btn primary" data-ob="next">C'est bon, continuer</button></span></div>`;
+  }
+  const n = ENV?.workshop?.installedItems, ded = ENV?.dedicatedServer?.installed;
+  const ready = (ico, title, sub, act, label, primary) => `<li class="obrow"><span class="k" aria-hidden="true">${ico}</span><div class="t"><b>${title}</b><span>${sub}</span></div><button type="button" class="btn${primary ? " primary" : ""}" data-ob="go" data-dest="${act}">${label}</button></li>`;
+  return `<h1 id="obTitle" tabindex="-1">Tout est prêt</h1>
+    <p class="lead">Voilà ce que tu peux faire maintenant. Rien n'est obligatoire : choisis quand tu veux.</p>
+    <ul class="obrows">
+      ${ready("▣", "Jouer en solo avec tes mods", n > 0 ? `${n > 1 ? n + " mods trouvés" : "1 mod trouvé"}, prêts à être activés.` : "Active les mods de ton choix, puis lance le jeu.", "solo", "Choisir mes mods", true)}
+      ${ready("⚑", "Héberger un serveur pour tes amis", ded ? "Le serveur est installé : tu peux le démarrer." : "Le serveur n'est pas encore installé (gratuit, via Steam, environ 3 Go).", "server", ded ? "Mon serveur" : "Installer le serveur", false)}
+      ${ready("⇄", "Rejoindre un serveur", "Vérifie que tu as les bons mods avant de te connecter.", "join", "Ajouter un serveur", false)}
+    </ul>
+    <div class="obfoot"><button type="button" class="btn ghost" data-ob="back">Retour</button><button type="button" class="btn ghost" data-ob="go" data-dest="home">Aller à l'accueil</button></div>`;
+}
+function obRender(){
+  const el = $("#ob");
+  const top = `<div class="obtop"><span class="sign">Project Manager</span>${obStep < 2 ? `<button type="button" class="btn small ghost" data-ob="skip">Passer</button>` : ""}</div>`;
+  el.innerHTML = `<div class="obwrap">${top}${obProgressHtml(obStep)}${obBodyHtml(obStep)}</div>`;
+}
+async function obSet(step, focus){
+  obStep = step; obRender();
+  if(focus !== false) $("#obTitle").focus({preventScroll:true});
+  $("#ob").scrollTop = 0;
+  if(step === 1){ await refreshEnv(); if(obStep === 1 && !$("#ob").hidden){ obRender(); } }
+  else if(step === 2){ refreshEnv().then(() => { if(obStep === 2 && !$("#ob").hidden) obRender(); }); }
+}
+function obOpen(step = 0){
+  $("#ob").hidden = false; $(".app").inert = true; closeDrawer();
+  obSet(step);
+}
+function obClose(dest){
+  $("#ob").hidden = true; $(".app").inert = false;
+  try{ localStorage.pzmmOnboarded = "1"; }catch{}
+  go(dest || "home");
+}
+$("#ob").addEventListener("click", async e => {
+  const b = e.target.closest("[data-ob]"); if(!b) return;
+  const act = b.dataset.ob;
+  if(act === "next") obSet(obStep + 1);
+  else if(act === "back") obSet(Math.max(0, obStep - 1));
+  else if(act === "skip") obClose("home");
+  else if(act === "go") obClose(b.dataset.dest);
+  else if(act === "recheck"){ ENV = null; obRender(); await refreshEnv(); obRender(); }
+  else if(act === "choose" || act === "reset"){
+    b.disabled = true;
+    try{
+      const r = act === "choose" ? await invoke("env_choose_path", {kind: b.dataset.kind}) : await invoke("env_reset_path", {kind: b.dataset.kind});
+      if(r) ENV = r;
+      if(act === "choose" && r) toast("Dossier retenu.");
+    }catch(err){ toast(String(err?.message || err)); }
+    obRender();
+    $("#ob").querySelector(`[data-ob="${act}"][data-kind="${b.dataset.kind}"]`)?.focus({preventScroll:true});
+  }
+});
+$("#ob").addEventListener("keydown", e => { if(e.key === "Escape"){ e.preventDefault(); obClose("home"); } });
 // ---------------------------------------------------------------- accueil et détection de l'environnement (commande detect_env)
 // Lecture seule : chaque champ peut être null avec une raison en français (voir src-tauri/src/env_detect.rs).
 let ENV = null, SVN = null, envBusy = null, firstRun = FIRST_RUN;   // firstRun : vrai jusqu'au premier choix du joueur
@@ -2242,6 +2379,7 @@ async function boot(profile){
     let d = null;
     if(!FIRST_RUN && !blocked) d = ENV ? (ENV.profiles?.count > 0 ? "server" : "solo") : await detectStartMode();
     if(d){ mode = localStorage.pzmmMode = d; }
+    else if(FIRST_RUN){ localStorage.pzmmWelcome = "1"; page = "home"; applyShell(); renderHome(); obOpen(0); return; }
     else { localStorage.pzmmWelcome = "1"; page = "home"; applyShell(); renderHome(); $("#homeTitle").focus({preventScroll:true}); return; }
   }
   page = pageForMode(mode); applyShell();

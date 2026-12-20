@@ -152,3 +152,19 @@ test("Rejoindre : un lien de collection Steam (?id=…) est reconnu, pas une lis
   assert.equal(isCol("Mods=A;B\nWorkshopItems=123;456"), false);
   assert.ok(/data-sv="collhint"/.test(html), "indice visible sur la carte quand la liste de mods est inconnue");
 });
+
+test("assistant de premier lancement : lignes de détection et corrections possibles", () => {
+  const obRows = buildSr(["obRows"], "obRows");
+  const full = {steam:{found:true, path:"C:\\Steam"}, game:{installed:true, path:"C:\\Steam\\g"}, zomboid:{exists:true, path:"C:\\Z", version:"42.1"}, workshop:{installedItems:3}, dedicatedServer:{installed:false}};
+  const rows = obRows(full);
+  assert.deepEqual(rows.map(r => r.key), ["steam", "game", "zomboid", "mods", "server"]);
+  assert.ok(rows.slice(0, 4).every(r => r.ok), "tout est trouvé sauf le serveur dédié");
+  assert.equal(rows[4].ok, false);
+  assert.equal(rows[0].change, "steam"); assert.equal(rows[2].change, "zomboid"); assert.equal(rows[1].change, null);
+  const nosteam = obRows({steam:{found:false}, zomboid:{exists:false}});
+  assert.deepEqual(nosteam.map(r => r.key), ["steam", "zomboid"], "sans Steam : on ne parle ni du jeu ni des mods");
+  assert.equal(nosteam[0].change, "steam", "Steam introuvable : le joueur peut choisir son dossier");
+  assert.equal(obRows(null).length, 1, "détection impossible : un message, pas de plantage");
+  assert.ok(/data-ob="choose"/.test(html) && /invoke\("env_choose_path"/.test(html), "bouton de correction relié à la commande");
+  assert.ok(!/obRows[^\n]*innerHTML/.test(html));
+});
