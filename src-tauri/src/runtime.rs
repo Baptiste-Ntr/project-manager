@@ -51,11 +51,10 @@ pub fn parse_tasklist_output(success: bool, stdout: &str, stderr: &str, image_na
     }
 
     for line in stdout.lines().map(str::trim).filter(|line| !line.is_empty()) {
-        if line.to_ascii_uppercase().starts_with("INFO:") {
-            continue;
-        }
+        // Sans processus correspondant, tasklist (code de sortie 0) n'écrit qu'une phrase d'information, traduite selon la
+        // langue de Windows (« INFO: … », « Information : … »). Seules les lignes CSV, qui commencent par un guillemet, comptent.
         let Some(name) = line.strip_prefix('"').and_then(|row| row.split('"').next()) else {
-            return unknown_query("Project Zomboid", "la réponse de tasklist est illisible.");
+            continue;
         };
         if name.eq_ignore_ascii_case(image_name) {
             return RuntimeState::Running;
@@ -315,6 +314,18 @@ mod tests {
                 "ProjectZomboid64.exe"
             ),
             RuntimeState::Stopped
+        );
+        // Windows localisé : aucune tâche ne correspond = jeu fermé, quelle que soit la langue
+        for info in [
+            "INFO: No tasks are running which match the specified criteria.",
+            "Information : aucune tâche en service ne correspond aux critères spécifiés.",
+            "INFORMACIÓN: no hay tareas ejecutándose que coincidan con los criterios especificados.",
+        ] {
+            assert_eq!(parse_tasklist_output(true, info, "", "ProjectZomboid64.exe"), RuntimeState::Stopped, "{info}");
+        }
+        assert_eq!(
+            parse_tasklist_output(true, "Information : autre\r\n\"ProjectZomboid64.exe\",\"1\",\"Console\",\"1\",\"1 K\"", "", "ProjectZomboid64.exe"),
+            RuntimeState::Running
         );
         let state = parse_tasklist_output(false, "", "tasklist indisponible", "ProjectZomboid64.exe");
         assert!(matches!(state, RuntimeState::Unknown(_)));
