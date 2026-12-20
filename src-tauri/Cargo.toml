@@ -1,6 +1,6 @@
 [package]
 name = "project-manager"
-version = "1.4.1"
+version = "1.4.2"
 description = "Gestionnaire de mods Project Zomboid"
 license = "MIT"
 edition = "2021"
