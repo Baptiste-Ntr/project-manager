@@ -1366,6 +1366,11 @@ async fn server_run_state(app: AppHandle, profile: Option<String>) -> R<Value> {
 }
 
 #[tauri::command]
+async fn server_run_stop(app: AppHandle) -> R<Value> {
+    blocking(app.clone(), move |_| app.state::<server_run::ServerRuns>().stop()).await
+}
+
+#[tauri::command]
 fn server_run_admin_password(app: AppHandle, password: String) -> R<()> {
     app.state::<server_run::ServerRuns>().provide_admin_password(&password)
 }
@@ -1718,7 +1723,7 @@ pub fn run() {
         .register_uri_scheme_protocol("poster", |ctx, req| poster_response(ctx.app_handle(), req.uri().path()))
         .invoke_handler(tauri::generate_handler![
             get_state, detect_env, save, steam, collection, get_conflicts, presets_get, presets_set, backups, restore, open_thing, open_url,
-            choose_server_dir, reset_server_dir, server_install_state, server_install_set, server_install_choose, steamcmd_state, steamcmd_choose_target, steamcmd_branches, steamcmd_install, server_run_start, server_run_state, server_run_admin_password, solo_state, solo_save, servers_get, servers_set, server_query, server_from_log, server_join, server_check_join, ftp_test, ftp_list,
+            choose_server_dir, reset_server_dir, server_install_state, server_install_set, server_install_choose, steamcmd_state, steamcmd_choose_target, steamcmd_branches, steamcmd_install, server_run_start, server_run_state, server_run_stop, server_run_admin_password, solo_state, solo_save, servers_get, servers_set, server_query, server_from_log, server_join, server_check_join, ftp_test, ftp_list,
             ftp_pull, ftp_upload, ftp_forget_password, export_ini, update_pending, update_install
         ])
         .run(tauri::generate_context!())

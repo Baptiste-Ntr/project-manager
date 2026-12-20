@@ -125,7 +125,13 @@ test("carte d'état : un seul bouton principal par état, jamais un faux « En m
   assert.equal(siCardModel({...base, run: run({})}).verb, "Démarrage…", "tant que le serveur n'a pas annoncé qu'il est prêt");
   assert.equal(siCardModel({...base, run: run({active: false, state: "failed", early: true})}).verb, "Le serveur n'a pas démarré");
   assert.equal(siCardModel({...base, run: run({active: false, state: "failed", early: false})}).verb, "Le serveur s'est arrêté");
-  assert.ok(!/bientôt|Arrêter/.test(JSON.stringify(["starting", "running"].map(s => siCardModel({...base, run: run({state: s})})))), "pas de bouton Arrêter avant #12");
+  const starting = siCardModel({...base, run: run({state: "starting"})}), running = siCardModel({...base, run: run({state: "running"})});
+  assert.ok(!/Arrêter/.test(JSON.stringify(starting)), "pas d'arrêt pendant le démarrage");
+  assert.deepEqual(running.alt, {act: "stop", label: "Arrêter le serveur"}, "arrêt proposé seulement quand le serveur est en marche");
+  const stopping = siCardModel({...base, run: run({state: "stopping"})});
+  assert.equal(stopping.kind, "stopping"); assert.equal(stopping.alt, null); assert.equal(stopping.main, null);
+  assert.equal(siCardModel({...base, run: run({state: "stopping", stopSlow: true})}).alt.act, "log", "arrêt trop long : voir le journal, jamais de forçage");
+  assert.ok(!/terminer|forcer|kill/i.test(stopping.sub));
 });
 
 test("page Mon serveur : le journal reste en textContent, le filtre passe par une classe, le démarrage réel est le défaut", () => {
@@ -135,5 +141,5 @@ test("page Mon serveur : le journal reste en textContent, le filtre passe par un
   assert.ok(/srDefaults\?\.worldExists !== true/.test(extract("siLaunch")), "confirmation tant qu'aucun monde n'est détecté");
   const bar = html.slice(html.indexOf('id="siBar"'), html.indexOf('id="siBar"') + 200);
   assert.ok(!/aria-valuenow/.test(bar), "pas d'aria-valuenow sur la barre de durée estimée");
-  assert.ok(!/\bdata-act="(stop|arreter)/.test(html), "pas de bouton Arrêter avant #12");
+  assert.ok(/invoke\("server_run_stop"\)/.test(extract("siStop")) && /dialog\(/.test(extract("siStop")), "arrêt : confirmation puis commande");
 });
