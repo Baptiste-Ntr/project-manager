@@ -230,6 +230,8 @@ textarea.field{width:100%;min-height:90px;font:var(--fs-1) var(--ff-mono)}
 kbd{font:var(--fs-1) var(--ff-mono);border:1px solid var(--line);border-bottom-width:2px;border-radius:3px;padding:0 4px;color:var(--muted)}
 /* modes */
 body.mode-solo .keep, body.mode-solo #btnCollection{display:none}
+#btnNewGame{display:none}
+body.mode-solo #btnNewGame{display:flex}
 /* pages : home · solo · server · join (la coque ne monte qu'un éditeur à la fois) */
 body.page-home .toolbar, body.page-home main, body.page-home .editonly, body.page-join .toolbar, body.page-join main, body.page-join .editonly{display:none!important}
 #serversView,#homeView{display:none;overflow:auto;min-height:0}
@@ -731,6 +733,7 @@ aside.detail #p-detail{display:flex}
     <div class="dropmenu" role="menu" aria-label="Outils de liste">
       <button id="btnPresets" role="menuitem"><span>Mes listes enregistrées<small>Basculer entre plusieurs listes de mods</small></span></button>
       <button class="editonly" id="btnCollection" role="menuitem"><span>Importer une collection Steam<small>Activer les mods d'une collection</small></span></button>
+      <button class="editonly" id="btnNewGame" role="menuitem"><span>Nouvelle partie avec cette liste<small>La copie dans la liste par défaut du jeu, puis lance Project Zomboid</small></span></button>
       <button class="editonly" id="btnBackups" role="menuitem"><span>Versions précédentes<small>Les copies gardées à chaque enregistrement</small></span></button>
       <button class="editonly" id="btnExport" role="menuitem"><span>Exporter<small>Enregistrer une copie du fichier où tu veux</small></span></button>
     </div>
@@ -2047,6 +2050,27 @@ $("#ctxMenu").onclick = async e => {
 $("#fixAll").onclick = () => { mutate(fixAll); toast("Corrigé (pense à appliquer)"); };
 $("#sortDeps").onclick = () => { const before = order.join(); mutate(sortByDeps); toast(before===order.join() ? "Ordre déjà correct" : "Ordre réorganisé"); };
 $("#btnCollection").onclick = () => openCollection().catch(err => toast(err.message));
+// « Nouvelle partie » : le jeu ne se pilote pas jusqu'à l'écran de création, donc on prépare la liste par défaut (celle que
+// le menu Mods propose à la création) avec la liste affichée, puis on lance le jeu.
+async function newGame(){
+  if(!S || mode !== "solo") return;
+  const count = order.length;
+  const r = await dialog("Nouvelle partie avec cette liste ?",
+    `<p>Les <b>${count} mod${count>1?"s":""}</b> de la liste affichée vont remplacer la <b>liste par défaut</b> du menu Mods, celle que le jeu propose à la création d'une partie. L'ancienne liste par défaut est gardée dans les versions précédentes.</p>
+     <p>Quand le jeu s'ouvre, clique sur <b>Nouvelle partie</b>. Le jeu ne peut pas être ouvert directement sur cet écran.</p>
+     ${S.profile.startsWith("save:") ? "<p>Cette partie existante n'est pas modifiée.</p>" : ""}`,
+    [["Annuler", null], ["Copier et lancer le jeu", "go", true]]);
+  if(r !== "go") return;
+  const runtime = await refreshRuntimeStatus("solo", "default");
+  if(runtime.runtimeState !== "stopped"){ toast(runtimePendingMessage("solo", runtime)); return; }
+  try{
+    await api("/api/save", {profile:"default", mods:[...order], map:[...maps]});
+  }catch(err){ toast("Erreur : " + (err.message || err)); return; }
+  if(S.profile === "default") await load("default");
+  toast("Liste par défaut mise à jour");
+  invoke("open_url", {url: "steam://rungameid/108600"}).catch(err => toast(String(err)));
+}
+$("#btnNewGame").onclick = () => newGame().catch(err => toast(err.message));
 $("#btnPresets").onclick = () => openPresets().catch(err => toast(err.message));
 $("#btnBackups").onclick = () => openBackups().catch(err => toast(err.message));
 function isTextEditingControl(element){
