@@ -18,6 +18,10 @@ const getBulkModIds = extractFunction("getBulkModIds");
 const captureMutationFocus = extractFunction("captureMutationFocus");
 const restoreMutationFocus = extractFunction("restoreMutationFocus");
 const isTextEditingControl = extractFunction("isTextEditingControl");
+const pagesLine = html.match(/^const PAGES = .*;$/m);
+assert.ok(pagesLine, "ui/index.html must define PAGES on a single line");
+const routeFor = extractFunction("routeFor", pagesLine[0]);
+const pageForMode = extractFunction("pageForMode");
 
 const sets = (current, saved, installed) => [
   new Set(current),
@@ -189,4 +193,19 @@ test("checkbox focus does not suppress app undo and redo shortcuts", () => {
   assert.equal(isTextEditingControl({ tagName: "INPUT", type: "text" }), true);
   assert.equal(isTextEditingControl({ tagName: "TEXTAREA" }), true);
   assert.equal(isTextEditingControl({ tagName: "SELECT" }), true);
+});
+
+test("navigation : chaque destination vise une cible, Accueil n'en change pas", () => {
+  assert.deepEqual(routeFor("home"), {page: "home", mode: null, title: "Accueil"});
+  assert.deepEqual(routeFor("solo"), {page: "solo", mode: "solo", title: "Solo"});
+  assert.deepEqual(routeFor("server"), {page: "server", mode: "server", title: "Mon serveur"});
+  assert.deepEqual(routeFor("join"), {page: "join", mode: "servers", title: "Serveurs à rejoindre"});
+  assert.equal(routeFor("inconnue").page, "home");
+});
+
+test("navigation : la page se déduit de la cible chargée", () => {
+  assert.equal(pageForMode("solo"), "solo");
+  assert.equal(pageForMode("server"), "server");
+  assert.equal(pageForMode("servers"), "join");
+  for (const dest of ["solo", "server", "join"]) assert.equal(pageForMode(routeFor(dest).mode), dest);
 });
