@@ -154,6 +154,7 @@ aside{border-left:1px solid var(--line);background:var(--panel);display:flex;fle
 .pane{display:none;flex-direction:column;min-height:0;flex:1} .pane.on{display:flex}
 .panetools{display:flex;gap:6px;padding:10px;flex-wrap:wrap;align-items:center}
 .panetools .field{flex:1;min-width:120px;padding:4px 8px}
+.svhint{display:flex;gap:var(--sp-3);align-items:center;justify-content:space-between;flex-wrap:wrap;margin:var(--sp-3) 0;padding:var(--sp-3) var(--sp-4);background:var(--accent-bg);border-radius:var(--r2);color:var(--text-2)}
 .hint{font-size:var(--fs-1);color:var(--muted);padding:0 12px 8px}
 .scroll{overflow:auto;flex:1;min-height:0}
 #order{list-style:none;margin:0;padding:0 6px 16px;counter-reset:n}
@@ -3307,6 +3308,7 @@ function renderServers(){
         <button class="btn primary">Ajouter et vérifier</button>
       </div>
       <p class="svhelp" id="svAddHelp">L'adresse te vient de l'administrateur du serveur. Sans port, 16261 est utilisé.</p>
+      <p class="svhelp"><b>Astuce :</b> si le serveur ne montre pas sa liste de mods, demande à l'administrateur le lien de sa <b>collection Steam</b> : une fois collé sur la carte du serveur, l'app compare tes mods à toute la collection en une fois.</p>
       <details class="raw" data-vd="add"${svOpenAttr("add")}><summary>Avancé</summary><label class="svport">Port du jeu, si l'adresse ci-dessus n'en contient pas<input class="field port" name="port" inputmode="numeric" placeholder="16261"></label></details>
       ${sugg.length ? `<div class="sugg">Suggestions : ${sugg.map(x => `<button type="button" class="chip" data-sv="fill" data-host="${esc(x.host)}" data-port="${x.port}" title="${esc(x.title)}">${esc(x.label)}</button>`).join("")}</div>` : ""}
     </form>
@@ -3342,6 +3344,7 @@ function srvCard(s){
       <button class="btn" data-sv="edit">Renommer ou changer l'adresse</button>
       <button class="btn danger" data-sv="del" style="color:var(--bad)">Retirer de la liste</button>
     </div>
+    ${v.lists ? "" : `<div class="svhint"><span><b>Ajoute la liste de mods en un clic.</b> Si l'administrateur a une collection Steam, colle simplement son lien : l'app en lit tous les mods.</span><button class="btn small" data-sv="collhint">Coller un lien de collection</button></div>`}
     <div class="vline ${line.tone}"><span class="vic" aria-hidden="true">${vic}</span><b>${esc(line.text)}</b></div>
     <details class="vdet" data-vd="${esc(s.id)}"${svOpenAttr(s.id)}><summary>Détails de la vérification</summary>
     <div class="srvbody">
@@ -3372,7 +3375,8 @@ async function queryServer(s){
 }
 async function parsePaste(txt){
   let mods = [], ws = [];
-  const col = /steamcommunity\.com/.test(txt) && !/=/.test(txt);
+  // un lien de collection contient « ?id=… » : on le reconnaît à l'adresse, pas à l'absence de « = »
+  const col = /steamcommunity\.com\/(sharedfiles|workshop)\//.test(txt) && !/^\s*(Mods|WorkshopItems)\s*=/im.test(txt);
   if(col){
     const c = await api("/api/collection", {url: txt.trim()});
     ws = c.items; mods = ws.flatMap(w => itemById(w)?.mods.map(m => m.id) || []);
@@ -3430,6 +3434,11 @@ document.getElementById("svWrap").addEventListener("click", async e => {
       SV.servers = SV.servers.filter(x => x !== s); await storeServers(); renderServers();
     }
     else if(act === "edit") editServer(s);
+    else if(act === "collhint"){
+      for(const k of [s.id, s.id + ":adv", s.id + ":paste"]) svOpen.add(k);
+      renderServers();
+      const ta = $(`.srv[data-id="${s.id}"] [data-paste]`); if(ta){ ta.scrollIntoView({block:"center"}); ta.focus(); }
+    }
     else if(act === "paste"){
       const {mods, ws} = await parsePaste(card.querySelector("[data-paste]").value);
       s.manualMods = mods; s.manualWorkshop = ws; await storeServers(); renderServers(); fetchServerSteam();

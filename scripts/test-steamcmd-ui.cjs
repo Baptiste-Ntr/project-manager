@@ -143,3 +143,12 @@ test("page Mon serveur : le journal reste en textContent, le filtre passe par un
   assert.ok(!/aria-valuenow/.test(bar), "pas d'aria-valuenow sur la barre de durée estimée");
   assert.ok(/invoke\("server_run_stop"\)/.test(extract("siStop")) && /dialog\(/.test(extract("siStop")), "arrêt : confirmation puis commande");
 });
+
+test("Rejoindre : un lien de collection Steam (?id=…) est reconnu, pas une liste Mods=/WorkshopItems=", () => {
+  const m = html.match(/const col = (\/steamcommunity[^;]+);/);
+  assert.ok(m, "détection de collection introuvable");
+  const isCol = new Function("txt", `return ${m[1]};`);
+  assert.equal(isCol("https://steamcommunity.com/sharedfiles/filedetails/?id=3456789012"), true);
+  assert.equal(isCol("Mods=A;B\nWorkshopItems=123;456"), false);
+  assert.ok(/data-sv="collhint"/.test(html), "indice visible sur la carte quand la liste de mods est inconnue");
+});
