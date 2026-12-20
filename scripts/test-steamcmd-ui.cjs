@@ -168,3 +168,22 @@ test("assistant de premier lancement : lignes de détection et corrections possi
   assert.ok(/data-ob="choose"/.test(html) && /invoke\("env_choose_path"/.test(html), "bouton de correction relié à la commande");
   assert.ok(!/obRows[^\n]*innerHTML/.test(html));
 });
+
+test("Accueil : résumé du solo (vignettes sûres) et carte « Mon serveur »", () => {
+  const safeUrlSrc = html.match(/const SAFE_URL = [^\n]+\n/)[0] + html.match(/const safeUrl = [^\n]+\n/)[0];
+  const homeSoloSummary = new Function(`${safeUrlSrc}\n${extract("homeSoloSummary")}\nreturn homeSoloSummary;`)();
+  const homeServerModel = buildSr(["homeServerModel"], "homeServerModel");
+  assert.equal(homeSoloSummary(null), null);
+  assert.equal(homeSoloSummary({}), null);
+  const st = {mods: ["a", "b", "c"], items: [{mods: [{id: "a", poster: "http://poster.localhost/a.png"}, {id: "b", poster: "javascript:alert(1)"}, {id: "z", poster: "http://poster.localhost/z.png"}]}]};
+  const sum = homeSoloSummary(st);
+  assert.equal(sum.n, 3);
+  assert.deepEqual(sum.thumbs, ["http://poster.localhost/a.png"], "seules les images d'une adresse autorisée, et des mods activés");
+  const many = {mods: Array.from({length: 20}, (_, i) => "m" + i), items: [{mods: Array.from({length: 20}, (_, i) => ({id: "m" + i, poster: `http://poster.localhost/${i}.png`}))}]};
+  assert.equal(homeSoloSummary(many).thumbs.length, 8, "8 vignettes au plus");
+  assert.equal(homeServerModel({}, {active: true, state: "running"}).pill, "En marche");
+  assert.equal(homeServerModel({}, {active: true, state: "stopping"}).tone, "w");
+  assert.equal(homeServerModel({dedicatedServer: {installed: false}}, null).label, "Installer le serveur");
+  assert.equal(homeServerModel({dedicatedServer: {installed: true}, profiles: {count: 1}}, null).label, "Démarrer mon serveur");
+  assert.equal(homeServerModel({dedicatedServer: {installed: true}, profiles: {count: 0}}, null).label, "Mettre en place");
+});
