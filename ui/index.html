@@ -454,15 +454,84 @@ aside.detail #p-detail{display:flex}
 .chk{font-size:var(--fs-2);line-height:1.45}
 .chk .ic{width:16px}
 /* installation du serveur dédié local (profil serveur local uniquement) */
-.sipanel{margin:12px 16px 0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;outline:none}
+.sipanel{margin:12px 16px 0;display:flex;flex-direction:column;gap:var(--sp-3);outline:none}
 .sipanel[hidden]{display:none}
-.sipanel.ok{border-color:var(--accent-d)}
-.sipanel.warn{border-color:var(--warn)}
-.sihead{display:flex;align-items:center;gap:7px 10px;flex-wrap:wrap;margin-bottom:10px}
-.sititles{flex:1 1 180px;min-width:0;display:flex;flex-direction:column;gap:1px}
-.sititles h2{margin:0;font:700 var(--fs-3)/1.25 var(--head);letter-spacing:.02em}
-.sisub{font-size:var(--fs-2);color:var(--muted);overflow-wrap:anywhere}
-.sisub b{color:var(--text);font-weight:600}
+.sipanel > #siCard{order:0} .sipanel > #siStatus,.sipanel > #siAlert{order:1} .sipanel > .simods{order:2} .sipanel > .sidet{order:3}
+.sipanel > .simsg{margin:0}
+.sipanel > .simsg:empty{display:none}
+/* carte d'état : lampe, verbe en Bahnschrift condensée, un bouton principal */
+.sipanel .state{--st:var(--off);position:relative;border-radius:var(--r3);border:1px solid var(--line);overflow:hidden;background:radial-gradient(560px 220px at 60px 60px,color-mix(in srgb,var(--st) 14%,transparent),transparent 70%),var(--s2)}
+.sipanel .state__band{height:8px;background:var(--st)}
+.sipanel .state--off .state__band{background:repeating-linear-gradient(90deg,var(--line-ctl) 0 2px,transparent 2px 10px)}
+.sipanel .state--on{--st:var(--st-on)}
+.sipanel .state--starting{--st:var(--st-starting)}
+.sipanel .state--starting .state__band{background:linear-gradient(135deg,var(--st-starting) 25%,#1a1c17 25% 50%,var(--st-starting) 50% 75%,#1a1c17 75%);background-size:22px 22px;animation:si-tape 1.4s linear infinite}
+.sipanel .state--problem{--st:var(--st-problem)}
+.sipanel .state--problem .state__band{background:linear-gradient(135deg,var(--st-problem) 25%,#1a1c17 25% 50%,var(--st-problem) 50% 75%,#1a1c17 75%);background-size:22px 22px}
+@keyframes si-tape{to{background-position:22px 0}}
+.sipanel .state__main{display:flex;gap:var(--sp-5);align-items:center;padding:var(--sp-5) var(--sp-5) var(--sp-4);flex-wrap:wrap}
+.sipanel .lamp{width:20px;height:20px;border-radius:50%;background:var(--st);flex:none;box-shadow:0 0 0 6px color-mix(in srgb,var(--st) 22%,transparent),0 0 28px 6px color-mix(in srgb,var(--st) 40%,transparent)}
+.sipanel .state--off .lamp{background:transparent;box-shadow:inset 0 0 0 3px var(--off)}
+.sipanel .state--starting .lamp{animation:si-lamp 1.6s ease-in-out infinite}
+@keyframes si-lamp{50%{box-shadow:0 0 0 10px color-mix(in srgb,var(--st) 8%,transparent),0 0 36px 10px color-mix(in srgb,var(--st) 55%,transparent)}}
+.sipanel .state__text{flex:1 1 280px;min-width:0}
+.sipanel .state__verb{margin:0;font:600 var(--fs-6)/1.1 var(--ff-sign);font-stretch:75%;letter-spacing:.01em;color:var(--text);outline:none}
+.sipanel .state__sub{margin:var(--sp-1) 0 0;color:var(--text-2);overflow-wrap:anywhere}
+.sipanel .state__actions{display:flex;gap:var(--sp-2);flex-wrap:wrap;align-items:center}
+.sipanel .btn.lg{height:var(--h-lg);padding:0 var(--sp-5);font-size:var(--fs-4)}
+.sipanel .btn.primary.lg{min-width:190px;justify-content:center}
+.sipanel .state__detail{padding:0 var(--sp-5) var(--sp-5);display:flex;flex-direction:column;gap:var(--sp-4)}
+.sipanel .state__detail:not(:has(> :not([hidden]):not(:empty))){display:none}
+.sipanel .steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-3);list-style:none;margin:0;padding:0}
+.sipanel .step{display:flex;gap:var(--sp-3);align-items:flex-start;color:var(--text-3);font-size:var(--fs-2)}
+.sipanel .step__n{width:24px;height:24px;border-radius:50%;border:2px solid var(--line-ctl);display:grid;place-items:center;flex:none;font-size:var(--fs-1);font-weight:600}
+.sipanel .step b{display:block;font-weight:600;font-size:var(--fs-3);color:var(--text-2)}
+.sipanel .step--done{color:var(--text-2)} .sipanel .step--done .step__n{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.sipanel .step--now{color:var(--text)} .sipanel .step--now .step__n{border-color:var(--warn);color:var(--warn)} .sipanel .step--now b{color:var(--text)}
+.sipanel .bar{height:8px;border-radius:4px;background:var(--s0);overflow:hidden;border:1px solid var(--line)}
+.sipanel .bar > i{display:block;height:100%;width:0;background:var(--warn);border-radius:3px;transition:width 1s linear}
+.sipanel .bar-meta{display:flex;justify-content:space-between;gap:var(--sp-3);flex-wrap:wrap;color:var(--text-2);font-size:var(--fs-2);margin-top:var(--sp-2);font-variant-numeric:tabular-nums}
+.simsg.warn{background:var(--warn-bg);border-left-color:var(--warn);color:var(--text)}
+.simsg p{margin:0 0 var(--sp-2)} .simsg p:last-child{margin-bottom:0}
+.sipw .srpw{display:flex;gap:var(--sp-2);align-items:center;flex-wrap:wrap;margin-top:var(--sp-2)}
+.sipw .srpw .field{width:260px;max-width:100%;height:var(--h-ctl)}
+.sivh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.sifail{display:flex;flex-direction:column;gap:var(--sp-2);background:var(--bad-bg);border:1px solid var(--bad);border-radius:var(--r2);padding:var(--sp-3) var(--sp-4);font-size:var(--fs-3)}
+.sifail p{margin:0;overflow-wrap:anywhere} .sifail b{color:var(--text)}
+.sifaillines{margin:0;padding-left:18px;font:var(--fs-1)/1.5 var(--ff-mono);color:var(--text-2);overflow-wrap:anywhere}
+.sifaillines:empty{display:none}
+.sishare{display:flex;flex-direction:column;gap:var(--sp-2);background:var(--s0);border:1px solid var(--line);border-radius:var(--r2);padding:var(--sp-3) var(--sp-4)}
+.sishare h3{margin:0;font:600 var(--fs-3)/1.3 var(--ff-ui)}
+.sishare .addr{display:flex;align-items:center;gap:var(--sp-2) var(--sp-3);flex-wrap:wrap}
+.sishare .addr > span{color:var(--text-2);font-size:var(--fs-2);min-width:150px}
+.sishare .addr code{font:var(--fs-4) var(--ff-mono);color:var(--text)}
+.sishare .sihint{color:var(--text-2)}
+.simods{margin:0;display:flex;align-items:center;gap:var(--sp-2) var(--sp-3);flex-wrap:wrap;font-size:var(--fs-3);color:var(--text-2)}
+.simods b{color:var(--text)}
+.sidet{background:var(--panel);border:1px solid var(--line);border-radius:var(--r3)}
+.sidet > summary{cursor:pointer;display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-3) var(--sp-4);list-style:none;font-weight:600;border-radius:var(--r3)}
+.sidet > summary::-webkit-details-marker{display:none}
+.sidet > summary::before{content:"";width:8px;height:8px;border-right:2px solid var(--text-2);border-bottom:2px solid var(--text-2);transform:rotate(-45deg);transition:transform .15s;flex:none;margin:0 4px 0 2px}
+.sidet[open] > summary::before{transform:rotate(45deg)}
+.sidet__b{font-weight:400;font-size:var(--fs-2);color:var(--text-2)}
+.sidet__b.warn{color:var(--warn)} .sidet__b.bad{color:var(--bad)}
+.sidet__body{padding:0 var(--sp-4) var(--sp-3);display:flex;flex-direction:column;gap:var(--sp-3)}
+.sidet__body > .sibody{margin-bottom:0}
+.sidet .scbox{margin-bottom:0}
+/* au premier plan (rien d'installé) : le bouton principal de la carte suffit, ni branche, ni validation, ni second sélecteur */
+.scbox.front{border-top:0;padding-top:0}
+.scbox.front .scrow,.scbox.front .siacts,.scbox.front #scValidateNote,.scbox.front .sigroup{display:none}
+.sidet .srrun{margin:0}
+.srtools{display:flex;gap:var(--sp-2);flex-wrap:wrap;align-items:center}
+.sipanel .srchip{border-radius:99px}
+.sipanel .srchip.on{background:var(--accent-bg);border-color:var(--accent);color:var(--accent)}
+.srtrial{display:flex;gap:var(--sp-2);align-items:center;flex-wrap:wrap;font-size:var(--fs-2)}
+.srtrial .field{width:200px;height:var(--h-sm)}
+.sigroup.sub{margin-top:var(--sp-2)}
+.srlog.only-err .logline:not(.err):not(.app):not(.issue){display:none}
+@media (max-width:900px){ .sipanel .state__main{gap:var(--sp-3);padding:var(--sp-4) var(--sp-4) var(--sp-3)} .sipanel .state__detail{padding:0 var(--sp-4) var(--sp-4)} .sipanel .steps{grid-template-columns:1fr} .sipanel .state__verb{font-size:var(--fs-5)} }
+@media (prefers-reduced-motion:reduce){ .sipanel .state--starting .state__band,.sipanel .state--starting .lamp{animation:none} .sipanel .bar > i{transition:none} }
+@media (forced-colors:active){ .sipanel .lamp,.sipanel .state__band{forced-color-adjust:none} }
 #siRefresh{height:30px;padding:0 8px;font-size:var(--fs-2);color:var(--muted);flex:none}
 #siRefresh:hover:not(:disabled){color:var(--text)}
 .sibody{display:flex;flex-direction:column;gap:9px;min-width:0;margin-bottom:10px}
@@ -514,7 +583,6 @@ aside.detail #p-detail{display:flex}
 .srlog{height:260px;overflow:auto;background:var(--s0);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:var(--fs-1)/1.45 var(--ff-mono);color:var(--text-2);resize:vertical;min-height:90px}
 .srlog .logline{white-space:pre-wrap;overflow-wrap:anywhere}
 .srlog .logline.err{color:var(--bad)}
-.sihint.srfail{font-size:var(--fs-2);color:var(--text);background:var(--bad-bg);border:1px solid var(--bad);border-radius:8px;padding:8px 10px}
 .srlog .logline.app{color:var(--info);font-style:italic}
 .srlog:empty::before{content:"Aucun message pour l'instant.";color:var(--muted)}
 .srform{display:flex;gap:8px 14px;flex-wrap:wrap;align-items:flex-end}
@@ -623,37 +691,91 @@ aside.detail #p-detail{display:flex}
     <div id="saveNotice" role="status" aria-live="polite" aria-atomic="true"></div>
     <div id="banner"></div>
     <section id="siPanel" class="sipanel" aria-labelledby="siTitle" tabindex="-1" hidden>
-      <div class="sihead">
-        <div class="sititles">
-          <h2 id="siTitle">Serveur dédié local</h2>
-          <div class="sisub" id="siSub"></div>
+      <div id="siCard" class="state state--off">
+        <div class="state__band" aria-hidden="true"></div>
+        <div class="state__main">
+          <span class="lamp" aria-hidden="true"></span>
+          <div class="state__text">
+            <h2 id="siTitle" class="state__verb" tabindex="-1"></h2>
+            <p id="siSubline" class="state__sub" role="status"></p>
+          </div>
+          <div class="state__actions">
+            <button class="btn primary lg" id="siMain" type="button" hidden></button>
+            <button class="btn lg" id="siAlt" type="button" hidden></button>
+            <!-- #12 : le bouton « Arrêter » viendra ici (rien à afficher avant que l'arrêt propre existe) -->
+            <span id="siStopSlot" hidden></span>
+          </div>
         </div>
-        <span id="siPill" class="pill"></span>
-        <button class="btn small ghost" id="siRefresh" type="button" title="Revérifier l'installation pour ce profil">↻ Revérifier</button>
+        <div class="state__detail" id="siZone">
+          <ol class="steps" id="siSteps" aria-label="Étapes du démarrage" hidden>
+            <li class="step step--done"><span class="step__n" aria-hidden="true">&#10003;</span><span><b>Lancement</b>Le programme du serveur est démarré</span></li>
+            <li class="step step--now" id="siStep2"><span class="step__n" aria-hidden="true">2</span><span><b id="siStep2T">Chargement des mods et du monde</b><span id="siStep2D">La partie la plus longue</span></span></li>
+            <li class="step" id="siStep3"><span class="step__n" aria-hidden="true">3</span><span><b>En marche</b>Les joueurs peuvent se connecter</span></li>
+          </ol>
+          <div id="siProg" hidden>
+            <div class="bar" id="siBar" role="progressbar" aria-label="Durée estimée du démarrage" aria-valuemin="0" aria-valuemax="100"><i id="siBarFill"></i></div>
+            <div class="bar-meta"><span id="siElapsed"></span><span>durée habituelle : environ 1 min 20</span></div>
+          </div>
+          <div id="siDelay" class="simsg warn" hidden>
+            <p><b>Le démarrage est plus long que d'habitude.</b> Premier lancement, monde à créer ou beaucoup de mods : le serveur tourne peut-être toujours. L'application n'affichera « En marche » que lorsqu'il l'aura annoncé.</p>
+            <button class="btn small" id="siDelayLog" type="button">Voir le journal</button>
+          </div>
+          <div id="srPwRow" class="simsg warn sipw" role="group" aria-labelledby="srPwLabel" hidden>
+            <p id="srPwLabel"><b>Choisis le mot de passe administrateur de ton serveur.</b></p>
+            <p class="sihint">Il te servira à te connecter en administrateur dans le jeu. Note-le : l'application ne le réaffichera pas.</p>
+            <div class="srpw">
+              <label for="srPw" class="sivh">Mot de passe administrateur</label>
+              <input class="field" id="srPw" type="password" autocomplete="new-password" maxlength="128">
+              <button class="btn small" id="srPwShow" type="button" aria-pressed="false">Afficher</button>
+              <button class="btn small" id="srPwGen" type="button">Générer</button>
+              <button class="btn primary" id="srPwSend" type="button">Envoyer au serveur</button>
+            </div>
+          </div>
+          <div id="siFail" class="sifail" hidden>
+            <p><b>Pourquoi</b> <span id="siFailWhy"></span></p>
+            <p><b>Que faire</b> <span id="siFailDo">Lis les dernières lignes du journal, puis réessaie. Si le problème vient d'un port occupé, ferme l'autre serveur avant de relancer.</span></p>
+            <ul id="siFailLines" class="sifaillines" aria-label="Derniers messages importants du serveur"></ul>
+          </div>
+          <div id="siScSlotCtx"></div>
+          <div id="siShare" class="sishare" hidden></div>
+        </div>
       </div>
-      <div id="siBody" class="sibody"></div>
-      <div id="srRun" class="srrun" hidden>
-        <div class="srhead"><b>Serveur lancé par l'application</b><span id="srPill" class="pill"></span><span id="srMeta" class="srmeta"></span></div>
-        <p id="srNote" class="sihint"></p>
-        <div id="srPwRow" class="srpw" hidden>
-          <label for="srPw">Mot de passe du compte administrateur (premier démarrage)</label>
-          <input class="field" id="srPw" type="password" autocomplete="off" maxlength="128">
-          <button class="btn small primary" id="srPwSend" type="button">Envoyer au serveur</button>
+      <p id="siMods" class="simods"><span id="siModsTx"></span> <button class="btn small ghost" id="siModsGo" type="button">Modifier les mods</button></p>
+      <details id="siDetails" class="sidet">
+        <summary><span class="sidet__t">Détails</span><span id="siDetBadge" class="sidet__b"></span></summary>
+        <div class="sidet__body">
+          <div id="siBody" class="sibody"></div>
+          <div id="siScSlotDet">
+            <section id="scBox" class="scbox" aria-labelledby="scTitle" hidden>
+              <div class="sigroup" id="scTitle">Installer ou mettre à jour le serveur</div>
+              <div id="scBody" class="sibody"></div>
+              <div id="scProg" class="scprog" hidden>
+                <div class="scbar ind" id="scBar" role="progressbar" aria-label="Progression de l'installation" aria-valuemin="0" aria-valuemax="100"><i id="scBarFill"></i></div>
+                <div class="scprogtext" id="scProgText" role="status" aria-live="polite"></div>
+              </div>
+              <div id="scLog" class="sclog" role="log" aria-label="Sortie de SteamCMD" aria-live="off" tabindex="0" hidden></div>
+            </section>
+          </div>
+          <div id="srRun" class="srrun" hidden>
+            <div class="srhead"><b>Journal du serveur</b><span id="srMeta" class="srmeta"></span></div>
+            <div id="srTrialRow" class="srtrial" hidden>
+              <label for="srTrialPw">Mot de passe administrateur du test</label>
+              <input class="field" id="srTrialPw" type="password" readonly autocomplete="off">
+              <button class="btn small" id="srTrialShow" type="button" aria-pressed="false">Afficher</button>
+              <button class="btn small" id="srTrialCopy" type="button">Copier</button>
+            </div>
+            <p id="srSummary" class="sihint"></p>
+            <div class="srtools" role="group" aria-label="Filtrer le journal">
+              <button class="btn small srchip on" type="button" data-sr-filter="all" aria-pressed="true">Tout</button>
+              <button class="btn small srchip" type="button" data-sr-filter="err" aria-pressed="false">Avertissements et erreurs</button>
+              <button class="btn small ghost" id="srCopyLog" type="button">Copier le journal</button>
+            </div>
+            <div id="srLog" class="srlog" role="log" aria-label="Journal du serveur" aria-live="off" tabindex="0"></div>
+          </div>
         </div>
-        <div id="srLog" class="srlog" role="log" aria-label="Journal du serveur" aria-live="off" tabindex="0"></div>
-      </div>
-      <section id="scBox" class="scbox" aria-labelledby="scTitle" hidden>
-        <div class="sigroup" id="scTitle">Installer ou mettre à jour avec SteamCMD</div>
-        <div id="scBody" class="sibody"></div>
-        <div id="scProg" class="scprog" hidden>
-          <div class="scbar ind" id="scBar" role="progressbar" aria-label="Progression de SteamCMD" aria-valuemin="0" aria-valuemax="100"><i id="scBarFill"></i></div>
-          <div class="scprogtext" id="scProgText" role="status" aria-live="polite"></div>
-        </div>
-        <div id="scLog" class="sclog" role="log" aria-label="Sortie de SteamCMD" aria-live="off" tabindex="0" hidden></div>
-      </section>
+      </details>
       <div id="siStatus" class="simsg info" role="status" aria-live="polite" aria-atomic="true"></div>
       <div id="siAlert" class="simsg err" role="alert" aria-live="assertive" aria-atomic="true"></div>
-      <p class="sihint">La détection de l'installation est en lecture seule : elle ne modifie rien. Lancer le serveur est une action explicite de ta part : en mode « serveur réel », il peut ensuite créer ou mettre à jour ses fichiers habituels dans <code>Zomboid</code> ; un « essai isolé » n'y touche jamais.</p>
     </section>
     <div class="bulk" id="bulk"></div>
     <div id="grid"></div>
@@ -1916,8 +2038,7 @@ dnd("#maplist", "map", () => maps, a => maps = a);
 
 // ================================================================ installation du serveur dédié local
 // Section propre aux profils serveur locaux (fichier .ini) ; distincte du dossier `serverDir` et jamais affichée en FTP ou en solo.
-const SI_LABEL = {detected:"Détecté", invalid:"Chemin invalide", notInstalled:"Serveur non installé"};
-const SI_PILL = {detected:"ok", invalid:"warn", notInstalled:""};
+const SI_LABEL = {detected:"Prêt", invalid:"Incomplet", notInstalled:"Introuvable"};
 let si = null, siProfile = null, siLoading = false, siBusy = null, siSeq = 0;
 let siFocus = null, siRestorePending = false;
 const SI_PLAY = `<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4v16l14-8z"/></svg>`;
@@ -1963,16 +2084,51 @@ async function loadServerInstall(profile){
   }catch(err){
     if(seq !== siSeq || !siMatches(profile)) return;
     siLoading = false; si = null;
-    setSiError("Impossible de vérifier l'installation du serveur dédié : " + siErrText(err));
+    setSiError("Impossible de vérifier l'installation du serveur : " + siErrText(err));
     renderServerInstall();
   }
 }
 
 // ---- démarrage du serveur local et journaux (moteur : server_run.rs)
 let sr = null, srDefaults = null, srSeq = 0;
-const srForm = {memory: null, mode: "trial", dir: ""};
-const SR_STATE = {starting:["warn","Démarrage…"], running:["ok","En marche"], stopped:["","Arrêté"], failed:["bad","Problème"]};
+const srForm = {memory: null, dir: ""};
 const srActive = r => !!r && (r.state === "starting" || r.state === "running");
+// démarrage : ≈ 80 s mesurées. Pas de faux pourcentage : une durée estimée plafonnée à 95 % tant que le serveur n'a pas
+// annoncé qu'il est prêt, puis un avertissement de délai dépassé (jamais un faux « En marche », jamais un échec déclaré trop tôt).
+const SR_USUAL_SEC = 80, SR_LATE_SEC = 150;
+function srProgress(elapsedSec){
+  const e = Number.isFinite(elapsedSec) && elapsedSec > 0 ? elapsedSec : 0;
+  return {pct: Math.min(e / SR_USUAL_SEC, 0.95) * 100, late: e > SR_LATE_SEC};
+}
+function srClock(sec){
+  const t = Math.max(0, Math.floor(Number(sec))) || 0;
+  return Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0");
+}
+// durée lisible pour « En marche depuis … »
+function srSince(sec){
+  const m = Math.floor(Math.max(0, Number(sec) || 0) / 60);
+  if(m < 1) return "moins d'une minute";
+  if(m < 60) return m + " min";
+  return Math.floor(m / 60) + " h " + String(m % 60).padStart(2, "0");
+}
+// niveau d'une ligne du journal : « WARN » / « ERROR » en début de ligne PZ, ou flux d'erreur du processus
+function srLineLevel(text, stream){
+  const t = String(text ?? "");
+  if(stream === "err" || /^\s*(ERROR|SEVERE)\b/.test(t)) return "err";
+  return /^\s*WARN\b/.test(t) ? "warn" : "";
+}
+let srStats = {warn: 0, err: 0, lines: 0, recent: []};
+function srSummaryText(st){
+  if(!st || !st.lines) return "Aucun message pour l'instant.";
+  const w = st.warn, e = st.err;
+  const last = st.recent.length ? st.recent[st.recent.length - 1] : "";
+  return `${w} avertissement${w > 1 ? "s" : ""} · ${e} erreur${e > 1 ? "s" : ""}` + (last ? ` · dernier message important : ${last.length > 140 ? last.slice(0, 137) + "…" : last}` : "");
+}
+function srResetLog(){
+  srSeq = 0; srStats = {warn: 0, err: 0, lines: 0, recent: []};
+  $("#srLog").textContent = "";
+  $("#srSummary").textContent = srSummaryText(srStats);
+}
 function appendServerLogLines(lines){
   const el = $("#srLog"); if(!el || !Array.isArray(lines)) return;
   const near = el.scrollHeight - el.scrollTop - el.clientHeight < 48;
@@ -1980,12 +2136,32 @@ function appendServerLogLines(lines){
     if(!l || !Number.isInteger(l.seq) || l.seq <= srSeq) continue;
     srSeq = l.seq;
     appendLogLine(el, l.text, LOG_MAX_LINES, l.stream);
+    srStats.lines++;
+    const level = srLineLevel(l.text, l.stream);
+    if(level){
+      el.lastElementChild?.classList.add("issue");
+      srStats[level]++;
+      srStats.recent.push(String(l.text ?? "").trim().slice(0, 300)); if(srStats.recent.length > 3) srStats.recent.shift();
+    }
   }
   if(near) el.scrollTop = el.scrollHeight;
+  $("#srSummary").textContent = srSummaryText(srStats);
+}
+function srSetFilter(f){
+  const only = f === "err";
+  $("#srLog").classList.toggle("only-err", only);
+  document.querySelectorAll("#srRun [data-sr-filter]").forEach(b => {
+    const on = (b.dataset.srFilter === "err") === only;
+    b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on));
+  });
+}
+async function srCopyText(text, ok){
+  try{ await navigator.clipboard.writeText(text); toast(ok); }
+  catch{ toast("Copie impossible depuis l'application : sélectionne le texte et copie-le à la main."); }
 }
 function setServerRun(run){
   sr = {...run}; delete sr.logs; delete sr.lines;
-  srSeq = 0; $("#srLog").textContent = "";
+  srResetLog();
   appendServerLogLines(run.logs);
   updateSrvPill();
 }
@@ -2004,33 +2180,32 @@ async function primeServerRun(){
   if(run && (!sr || sr.id <= run.id)) setServerRun(run);
   updateSrvPill();
 }
+// la carte se met à jour chaque seconde tant qu'un serveur lancé par l'application tourne (durée, barre) : jamais de HTML réécrit
+let srTimer = null;
+function srSyncTimer(){
+  const need = srActive(sr);
+  if(need && !srTimer) srTimer = setInterval(siRenderCard, 1000);
+  else if(!need && srTimer){ clearInterval(srTimer); srTimer = null; }
+}
 function renderServerRun(){
   const box = $("#srRun");
   const mine = !!sr && !!siProfile && sr.profile === siProfile;
   box.hidden = !(sr && siProfile && siMatches(siProfile) && (mine || srActive(sr)));
-  if(box.hidden) return;
-  const pill = $("#srPill");
-  const [tone, text] = sr.awaitingPassword ? ["warn", "Mot de passe à créer"] : (SR_STATE[sr.state] || ["", String(sr.state)]);
-  pill.className = "pill " + tone;
-  pill.textContent = text;
-  const meta = [`profil « ${sr.profile} »`, sr.mode === "trial" ? "essai isolé" : "profil réel", `${sr.memoryMb} Mo`, sr.pid ? `PID ${sr.pid}` : ""].filter(Boolean);
-  $("#srMeta").textContent = meta.join(" · ");
-  const note = [];
-  if(!mine) note.push(`Ce serveur appartient au profil « ${sr.profile} » : un seul serveur à la fois peut être lancé par l'application.`);
-  if(sr.mode === "trial") note.push(`Données de l'essai : ${sr.dataDir || "?"}${sr.trialPassword ? ` · mot de passe administrateur de l'essai : ${sr.trialPassword}` : ""}.`);
-  else note.push("Profil réel : le serveur utilise tes fichiers habituels dans Zomboid.");
-  if(srActive(sr)) note.push("Le serveur est lié à l'application. Si tu fermes l'application, il continue de tourner (il n'est jamais arrêté de force), mais ses journaux ne s'afficheront plus ici. L'arrêt propre depuis l'application n'est pas encore disponible.");
-  else if(sr.state === "failed") note.unshift(sr.reason || "Le serveur s'est arrêté en erreur.");
-  else if(sr.state === "stopped") note.push(`Le serveur s'est arrêté${sr.exitCode != null ? ` (code ${sr.exitCode})` : ""}.`);
-  $("#srNote").textContent = note.join(" ");
-  $("#srNote").className = "sihint" + (sr.state === "failed" ? " srfail" : "");
-  $("#srPwRow").hidden = !sr.awaitingPassword;
+  srSyncTimer();
+  if(!box.hidden){
+    const meta = [`« ${sr.profile} »`, sr.mode === "trial" ? "test (monde vide)" : "ma partie", `${sr.memoryMb} Mo`, sr.pid ? `PID ${sr.pid}` : "", sr.mode === "trial" && sr.dataDir ? `dossier du test : ${sr.dataDir}` : ""].filter(Boolean);
+    $("#srMeta").textContent = meta.join(" · ");
+    const tp = sr.mode === "trial" && sr.trialPassword ? String(sr.trialPassword) : "";
+    $("#srTrialRow").hidden = !tp;
+    if($("#srTrialPw").value !== tp) $("#srTrialPw").value = tp;
+  }
+  siRenderCard();
 }
 function onServerRun(p){
   if(!p || typeof p !== "object" || !Number.isInteger(p.id)) return;
   if(sr && p.id < sr.id) return;
   const was = srActive(sr);
-  if(!sr || sr.id !== p.id){ sr = {id: p.id}; srSeq = 0; $("#srLog").textContent = ""; }
+  if(!sr || sr.id !== p.id){ sr = {id: p.id}; srResetLog(); }
   const {lines, ...rest} = p;
   sr = {...sr, ...rest};
   appendServerLogLines(lines);
@@ -2043,7 +2218,11 @@ async function loadServerRun(profile){
     srDefaults = r?.defaults || null;
     if(r?.run) setServerRun(r.run);
     renderServerRun();
-  }catch{ /* l'état du lancement est facultatif : le panneau reste utilisable */ }
+  }catch{ /* l'état du lancement est facultatif : la page reste utilisable */ }
+}
+// relit seulement les valeurs par défaut (ports, monde existant) : au moment de décider d'une confirmation
+async function srRefreshDefaults(profile){
+  try{ const r = await invoke("server_run_state", {profile}); if(r?.defaults) srDefaults = r.defaults; }catch{}
 }
 async function activeServerRun(){
   try{ const r = await invoke("server_run_state", {profile: null}); return srActive(r?.run) ? r.run : null; }
@@ -2051,87 +2230,206 @@ async function activeServerRun(){
 }
 async function srSendPassword(){
   const input = $("#srPw"); if(!input.value) return;
-  try{ await invoke("server_run_admin_password", {password: input.value}); input.value = ""; toast("Mot de passe envoyé au serveur"); }
+  try{ await invoke("server_run_admin_password", {password: input.value}); input.value = ""; input.type = "password"; toast("Mot de passe envoyé au serveur"); }
   catch(err){ toast(siErrText(err)); }
 }
 $("#srPwSend").addEventListener("click", srSendPassword);
 $("#srPw").addEventListener("keydown", e => { if(e.key === "Enter"){ e.preventDefault(); srSendPassword(); } });
-function srFormHtml(){
-  const lim = srDefaults?.memory || {min:1024, max:65536, default:4096};
-  const mem = srForm.memory ?? lim.default;
-  const trial = srForm.mode === "trial";
-  const busy = !!(siLoading || siBusy) || srActive(sr);
-  return `<div class="srform">
-    <label>Mémoire (Mo)<input class="field srmem" id="srMem" type="number" min="${esc(lim.min)}" max="${esc(lim.max)}" step="256" value="${esc(mem)}" ${busy ? "disabled" : ""}></label>
-    <label>Mode<select class="field" id="srMode" ${busy ? "disabled" : ""}>
-      <option value="trial" ${trial ? "selected" : ""}>Essai isolé (monde jetable, hors de Zomboid)</option>
-      <option value="real" ${trial ? "" : "selected"}>Serveur réel (fichiers habituels dans Zomboid)</option>
-    </select></label>
-    ${trial ? `<label class="srdir">Dossier de l'essai (vide = dossier par défaut de l'application)<input class="field srdir" id="srDir" type="text" value="${esc(srForm.dir)}" placeholder="${esc(srDefaults?.defaultTrialDir || "")}" ${busy ? "disabled" : ""}></label>` : ""}
-  </div>`;
+function srGenPassword(){
+  const chars = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789", a = new Uint8Array(14);
+  crypto.getRandomValues(a);
+  return Array.from(a, x => chars[x % chars.length]).join("");
+}
+// champ secret : « Afficher » / « Masquer » sans jamais réécrire sa valeur
+function srToggleSecret(input, btn){
+  const show = input.type === "password";
+  input.type = show ? "text" : "password";
+  btn.setAttribute("aria-pressed", String(show)); btn.textContent = show ? "Masquer" : "Afficher";
 }
 
-function siStateHtml(){
-  if(siLoading && !si) return `<p class="sihint sip"><span class="sispin" aria-hidden="true"></span>Lecture de l'installation associée à ce profil…</p>`;
-  if(!si) return `<p class="sihint">État de l'installation indisponible pour le moment. Clique sur « Revérifier » pour réessayer.</p>`;
-  const pathRow = si.path ? `<div class="sipath"><span>Dossier associé</span><code title="${esc(si.path)}">${esc(si.path)}</code></div>` : "";
-  let detail;
-  if(si.state === "detected"){
-    detail = `<p class="sistate ok">Installation complète : le serveur dédié peut être lancé pour « <b>${esc(siProfile)}</b> ».</p>`;
-  } else if(si.state === "invalid"){
-    detail = si.missing.length
-      ? `<p class="sistate warn">L'installation associée à ce profil est incomplète : il manque ${si.missing.length > 1 ? "ces éléments" : "cet élément"}.</p><ul class="simiss bad" aria-label="Éléments manquants dans le dossier associé">${si.missing.map(m => `<li>${esc(m)}</li>`).join("")}</ul>`
-      : `<p class="sistate warn">L'installation associée à ce profil est incomplète : le dossier ne contient pas tous les fichiers du serveur dédié.</p>`;
-  } else {
-    const nextStep = si.candidates.length ? "Choisis une installation ci-dessous ou un dossier sur ce PC." : "Choisis un dossier d'installation sur ce PC (SteamCMD ou autre).";
-    detail = `<p class="sistate">Aucune installation du serveur dédié n'est associée à ce profil. ${nextStep}</p>`;
+// ---- carte d'état de « Mon serveur » : un verbe, une lampe, UN bouton principal
+// Pure (testée sans DOM). m = {loading, hasState, installState, installing, run, profile, nMods, validCandidates}
+// run = {active, state, awaiting, mine, profile, mode, early, code, elapsed} ou null
+function siCardModel(m){
+  const name = `« ${m.profile} »`;
+  const mods = m.nMods === 1 ? "1 mod activé" : `${m.nMods} mods activés`;
+  const run = m.run;
+  if(run && run.active && !run.mine){
+    return {kind:"other", tone: run.state === "running" ? "on" : "starting", verb:"Un autre serveur est lancé", sub:`« ${run.profile} » est déjà lancé par l'application : un seul serveur à la fois.`, main:null, alt:null};
   }
-  return pathRow + detail;
+  if(run && run.active){
+    const trial = run.mode === "trial";
+    if(run.state === "starting" && run.awaiting) return {kind:"password", tone:"starting", verb:"Une réponse est attendue", sub:"C'est le premier démarrage : le serveur a besoin d'un mot de passe administrateur.", main:null, alt:null};
+    if(run.state === "starting") return {kind:"starting", tone:"starting", verb:"Démarrage…", sub:"Ça prend en général 1 à 2 minutes." + (trial ? " Test sur un monde vide : ta partie n'est pas touchée." : ""), main:null, alt:null};
+    return {kind:"running", tone:"on", verb:"En marche", sub:`${name} · ${trial ? "test sur un monde vide" : mods} · depuis ${srSince(run.elapsed)}`, main:null, alt:null};
+  }
+  if(run && run.mine && run.state === "failed"){
+    const again = run.mode === "trial" ? "test" : "start";
+    return {kind:"failed", tone:"problem", verb: run.early ? "Le serveur n'a pas démarré" : "Le serveur s'est arrêté", sub: run.early ? "Il s'est arrêté avant d'être prêt." : "Il s'est arrêté sans que tu l'aies demandé.", main:{act:again, label:"Réessayer"}, alt:{act:"log", label:"Voir le journal"}};
+  }
+  if(run && run.mine && run.state === "stopped"){
+    return {kind:"stopped", tone:"off", verb:"Arrêté", sub:`Le serveur s'est arrêté${run.code != null ? ` (code ${run.code})` : ""}.`, main:{act:"start", label:"Démarrer mon serveur"}, alt:null};
+  }
+  if(m.installing) return {kind:"installing", tone:"starting", verb: m.installing === "validate" ? "Vérification des fichiers…" : "Installation…", sub:"Le serveur se télécharge via Steam. Ça peut prendre plusieurs minutes.", main:null, alt:null};
+  if(m.loading) return {kind:"loading", tone:"off", verb:"Vérification…", sub:"Lecture de l'installation du serveur.", main:null, alt:null};
+  if(!m.hasState) return {kind:"unknown", tone:"off", verb:"État inconnu", sub:"L'état du serveur n'a pas pu être lu.", main:{act:"refresh", label:"Revérifier"}, alt:null};
+  if(m.installState === "detected") return {kind:"ready", tone:"off", verb:"Prêt", sub:`${name} · ${mods}`, main:{act:"start", label:"Démarrer mon serveur"}, alt:null};
+  if(m.validCandidates === 1) return {kind:"adopt", tone:"off", verb: m.installState === "invalid" ? "Installation incomplète" : "Non installé", sub:"Steam a trouvé un serveur complet sur ce PC : il suffit de le mettre en place.", main:{act:"adopt", label:"Mettre en place"}, alt:{act:"choose", label:"Choisir un autre dossier…"}};
+  if(m.installState === "invalid") return {kind:"incomplete", tone:"problem", verb:"Installation incomplète", sub:"Il manque des fichiers du serveur : les noms exacts sont dans Détails.", main:{act:"fix", label:"Compléter l'installation"}, alt:{act:"choose", label:"J'ai déjà un dossier…"}};
+  return {kind:"missing", tone:"off", verb:"Non installé", sub:"Pour héberger une partie avec tes amis, il faut d'abord le serveur de Project Zomboid (gratuit, via Steam).", main:{act:"install", label:"Installer le serveur"}, alt:{act:"choose", label:"J'ai déjà un dossier…"}};
 }
-function siActionsHtml(){
+let siCardSig = "", srPwFocused = false, srFailOpenedFor = 0;
+function siShareHtml(kind){
+  if(kind !== "running") return `<p class="sihint">À envoyer à tes amis : l'adresse apparaîtra ici quand le serveur sera en marche.</p>`;
+  const ports = srDefaults?.ports || {game: 16261, udp: 16262};
+  const lan = typeof srDefaults?.lanIp === "string" ? srDefaults.lanIp : "";
+  const row = (label, addr) => `<div class="addr"><span>${esc(label)}</span><code>${esc(addr)}</code><button class="btn small" type="button" data-si-copy="${esc(addr)}" aria-label="${esc(`Copier ${label.toLowerCase()} : ${addr}`)}">Copier</button></div>`;
+  return `<h3>À envoyer à tes amis</h3>
+    ${lan ? row("Sur ton réseau maison", `${lan}:${ports.game}`) : ""}
+    ${row("Sur ce PC (toi seul)", `127.0.0.1:${ports.game}`)}
+    <p class="sihint">Pour jouer depuis chez eux, tes amis ont besoin de <b>l'adresse IP publique</b> de ta box (l'application ne la cherche pas pour toi : cherche « quelle est mon IP » sur le web) et de <b>deux ports UDP ouverts</b> sur ta box : <b>${esc(ports.game)}</b> et <b>${esc(ports.udp)}</b>. L'adresse <b>127.0.0.1</b> et celle du réseau maison ne marchent que chez toi.</p>`;
+}
+function siRenderCard(){
+  const panel = $("#siPanel"); if(!panel || panel.hidden) return;
+  const mine = !!sr && !!siProfile && sr.profile === siProfile;
+  const elapsed = sr ? Math.max(0, Date.now() / 1000 - (Number(sr.startedAt) || Date.now() / 1000)) : 0;
+  const run = sr ? {active: srActive(sr), state: sr.state, awaiting: !!sr.awaitingPassword, mine, profile: sr.profile, mode: sr.mode, early: /avant d'être prêt/.test(sr.reason || ""), code: sr.exitCode, elapsed} : null;
+  const m = siCardModel({loading: !!siLoading && !si, hasState: !!si, installState: si?.state || "", installing: scRun ? (scRun.validate ? "validate" : "install") : "", run, profile: siProfile, nMods: savedModIds().size, validCandidates: si ? si.candidates.filter(c => c.valid).length : 0});
+  const set = (el, text) => { if(el.textContent !== text) el.textContent = text; };
+  $("#siCard").className = "state state--" + m.tone;
+  set($("#siTitle"), m.verb); set($("#siSubline"), m.sub);
+  const busy = !!(siLoading || siBusy);
+  for(const [id, spec] of [["siMain", m.main], ["siAlt", m.alt]]){
+    const b = $("#" + id); b.hidden = !spec;
+    if(spec){ b.dataset.act = spec.act; b.disabled = busy; set(b, id === "siMain" && siBusy === "launch" ? "Démarrage…" : spec.label); }
+  }
+  const k = m.kind, starting = k === "starting", awaiting = k === "password";
+  $("#siSteps").hidden = !(starting || awaiting);
+  $("#siStep2").className = "step step--now";
+  set($("#siStep2T"), awaiting ? "Mot de passe administrateur" : "Chargement des mods et du monde");
+  set($("#siStep2D"), awaiting ? "À toi de jouer" : "La partie la plus longue");
+  $("#siProg").hidden = !starting;
+  const pr = srProgress(elapsed);
+  if(starting){
+    $("#siBarFill").style.width = pr.pct.toFixed(1) + "%";
+    $("#siBar").setAttribute("aria-valuetext", `${Math.floor(elapsed)} secondes écoulées sur environ ${SR_USUAL_SEC}`);
+    set($("#siElapsed"), srClock(elapsed));
+  }
+  $("#siDelay").hidden = !(starting && pr.late);
+  $("#srPwRow").hidden = !awaiting;
+  if(awaiting){
+    if(!srPwFocused && page === "server"){ srPwFocused = true; $("#srPw").focus(); $("#srPwRow").scrollIntoView({block:"nearest"}); }
+  } else srPwFocused = false;
+  const failed = k === "failed";
+  $("#siFail").hidden = !failed;
+  const showShare = k === "running" || k === "ready" || k === "stopped";
+  $("#siShare").hidden = !showShare;
+  const sig = [k, sr?.id, sr?.reason, srStats.recent.join("¦"), srDefaults?.lanIp, srDefaults?.ports?.game, srDefaults?.ports?.udp].join("|");
+  if(sig !== siCardSig){
+    siCardSig = sig;
+    if(showShare) $("#siShare").innerHTML = siShareHtml(k);
+    if(failed){
+      set($("#siFailWhy"), sr.reason || "Le serveur s'est arrêté en erreur.");
+      $("#siFailLines").replaceChildren(...srStats.recent.map(t => { const li = document.createElement("li"); li.textContent = t; return li; }));
+    }
+  }
+  if(failed && srFailOpenedFor !== sr.id){ srFailOpenedFor = sr.id; siSetDetails(true); }
+  const badge = $("#siDetBadge");
+  const [bt, bc] = failed ? ["· problème au démarrage", "bad"] : si?.state === "invalid" ? ["· installation incomplète", "warn"] : [`· ${srForm.memory ?? srDefaults?.memory?.default ?? 4096} Mo de mémoire`, ""];
+  set(badge, bt); badge.className = "sidet__b " + bc;
+  siRenderMods();
+}
+function siRenderMods(){
+  const tx = $("#siModsTx"); if(!tx || $("#siPanel").hidden) return;
+  const n = savedModIds().size;
+  let t = `${n} mod${n > 1 ? "s" : ""} activé${n > 1 ? "s" : ""} sur ce serveur.`;
+  if(dirty()) t += " Tu as des modifications non enregistrées : le serveur démarrera sans elles.";
+  else if(srActive(sr)) t += " Tu pourras enregistrer des changements de mods quand le serveur sera arrêté.";
+  if(tx.textContent !== t) tx.textContent = t;
+}
+// la liste de mods s'édite plus bas dans la même page
+function siGoMods(){
+  const g = $("#grid"); if(g) g.scrollIntoView({block:"start"});
+  const s = $("#search"); if(s && s.offsetParent) s.focus({preventScroll:true});
+}
+// « Détails » : ouvert/fermé mémorisé ; une ouverture automatique (échec, journal demandé) n'est pas mémorisée
+let siDetGuard = 0;
+function siSetDetails(open){
+  const d = $("#siDetails"); if(!d || d.open === open) return;
+  siDetGuard++; d.open = open;
+}
+function siShowLog(){
+  siSetDetails(true);
+  const box = $("#srRun"); if(box.hidden) return;
+  box.scrollIntoView({block:"nearest"}); $("#srLog").focus({preventScroll:true});
+}
+try{ if(localStorage.pzmmSiDetails === "1") $("#siDetails").open = true; }catch{}
+$("#siDetails").addEventListener("toggle", () => {
+  if(siDetGuard > 0){ siDetGuard--; return; }
+  try{ localStorage.pzmmSiDetails = $("#siDetails").open ? "1" : "0"; }catch{}
+});
+setInterval(siRenderMods, 600);
+
+// ---- contenu de « Détails » : dossier du serveur, mémoire, test, ports, serveurs trouvés par Steam
+function siDetailsHtml(){
+  if(siLoading && !si) return `<p class="sihint sip"><span class="sispin" aria-hidden="true"></span>Lecture de l'installation du serveur…</p>`;
   const busy = !!(siLoading || siBusy);
   const running = srActive(sr);
-  const launchOk = !!si && si.state === "detected" && !busy && !running;
-  const launchLabel = siBusy === "launch" ? `<span class="sispin" aria-hidden="true"></span>Lancement…` : `${SI_PLAY}Lancer le serveur`;
-  const launchTitle = launchOk
-    ? `Lance le Java de l'installation directement (sans Steam) pour le profil « ${siProfile} », avec la mémoire et le mode choisis.`
-    : running ? "Un serveur lancé par l'application est déjà en cours."
-    : si && si.state === "invalid" ? "Lancement indisponible : l'installation associée est incomplète."
-    : si && si.state === "notInstalled" ? "Lancement indisponible : aucune installation n'est associée à ce profil."
-    : "Lancement indisponible tant que l'état de l'installation n'est pas vérifié.";
-  const chooseLabel = siBusy === "choose" ? `<span class="sispin" aria-hidden="true"></span>Ouverture du sélecteur…` : si?.path ? "Changer de dossier…" : "Choisir un dossier…";
-  const chooseTitle = "Choisir le dossier d'installation du serveur dédié sur ce PC (dossier Steam ou SteamCMD). Ce n'est pas le dossier des fichiers .ini.";
-  const clearLabel = siBusy === "clear" ? `<span class="sispin" aria-hidden="true"></span>Dissociation…` : "Dissocier";
-  return srFormHtml() + `<div class="siacts">
-    <button class="btn primary" id="siLaunch" type="button" ${launchOk ? "" : "disabled"} title="${esc(launchTitle)}">${launchLabel}</button>
-    <button class="btn" id="siChoose" type="button" ${busy ? "disabled" : ""} title="${esc(chooseTitle)}">${chooseLabel}</button>
-    ${si?.path ? `<button class="btn danger" id="siClear" type="button" ${busy ? "disabled" : ""} title="Retirer l'association pour ce profil ; les fichiers du serveur ne sont pas supprimés">${clearLabel}</button>` : ""}
-  </div>`;
+  const refresh = `<button class="btn small ghost" id="siRefresh" type="button" ${busy ? "disabled" : ""} title="Relit l'installation du serveur pour ce profil">${siBusy === "refresh" ? `<span class="sispin" aria-hidden="true"></span>Vérification…` : "↻ Revérifier"}</button>`;
+  if(!si) return `<p class="sihint">L'état de l'installation est indisponible pour le moment.</p><div class="siacts">${refresh}</div>`;
+  const pathRow = si.path ? `<div class="sipath"><span>Dossier du serveur</span><code title="${esc(si.path)}">${esc(si.path)}</code></div>` : "";
+  let detail;
+  if(si.state === "detected") detail = `<p class="sistate ok">Les fichiers du serveur sont complets.</p>`;
+  else if(si.state === "invalid") detail = si.missing.length
+    ? `<p class="sistate warn">L'installation est incomplète : il manque ${si.missing.length > 1 ? "ces éléments" : "cet élément"}.</p><ul class="simiss bad" aria-label="Éléments manquants dans le dossier du serveur">${si.missing.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`
+    : `<p class="sistate warn">L'installation est incomplète : le dossier ne contient pas tous les fichiers du serveur.</p>`;
+  else detail = `<p class="sistate">Aucun dossier de serveur n'est choisi pour « ${esc(siProfile)} ».</p>`;
+  const chooseLabel = siBusy === "choose" ? `<span class="sispin" aria-hidden="true"></span>Ouverture du sélecteur…` : si.path ? "Changer de dossier…" : "Choisir un dossier…";
+  const clearLabel = siBusy === "clear" ? `<span class="sispin" aria-hidden="true"></span>Oubli…` : "Oublier ce dossier";
+  const lim = srDefaults?.memory || {min:1024, max:65536, default:4096};
+  const mem = srForm.memory ?? lim.default;
+  const ports = srDefaults?.ports ? `<p class="sihint">Ports du serveur (lus de son fichier de réglages) : jeu <b>${esc(srDefaults.ports.game)}</b> · UDP <b>${esc(srDefaults.ports.udp)}</b>.</p>` : "";
+  const testOk = si.state === "detected" && !busy && !running;
+  const testLabel = siBusy === "test" ? `<span class="sispin" aria-hidden="true"></span>Démarrage du test…` : "Tester sans toucher à ma partie — monde vide";
+  return `<div class="sigroup">Installation du serveur</div>${pathRow}${detail}
+    <div class="siacts">
+      <button class="btn" id="siChoose" type="button" ${busy ? "disabled" : ""} title="Choisir le dossier où se trouve le serveur de Project Zomboid (Steam ou SteamCMD). Ce n'est pas le dossier des fichiers .ini.">${chooseLabel}</button>
+      ${si.path ? `<button class="btn danger" id="siClear" type="button" ${busy ? "disabled" : ""} title="Oublier ce dossier pour ce profil ; les fichiers du serveur ne sont pas supprimés">${clearLabel}</button>` : ""}
+      ${refresh}
+    </div>
+    <div class="sigroup sub">Réglages du démarrage</div>
+    <div class="srform"><label>Mémoire du serveur (Mo)<input class="field srmem" id="srMem" type="number" min="${esc(lim.min)}" max="${esc(lim.max)}" step="256" value="${esc(mem)}" ${busy || running ? "disabled" : ""}></label></div>
+    <p class="sihint">4096 Mo conviennent à quelques joueurs ; plus de mods et de joueurs demandent plus de mémoire (repère indicatif).</p>
+    ${ports}
+    <div class="sigroup sub">Faire un test</div>
+    <p class="sihint">Démarre le serveur dans un dossier séparé, avec un monde vide et ses réglages par défaut : ta partie n'est pas touchée. Sert à vérifier que le serveur démarre ; tes mods ne sont pas copiés dans ce monde.</p>
+    <div class="srform"><label class="srdir">Dossier du test (vide = dossier proposé par l'application)<input class="field srdir" id="srDir" type="text" value="${esc(srForm.dir)}" placeholder="${esc(srDefaults?.defaultTrialDir || "")}" ${busy || running ? "disabled" : ""}></label></div>
+    <div class="siacts"><button class="btn" id="siTest" type="button" ${testOk ? "" : "disabled"} title="${esc(testOk ? "Démarre un serveur de test sur un monde vide, sans toucher à ta partie." : running ? "Un serveur lancé par l'application est déjà en cours." : "Indisponible tant que le serveur n'est pas installé en entier.")}">${testLabel}</button></div>`;
 }
 function siCandidatesHtml(){
   if(!si) return "";
   const busy = !!(siLoading || siBusy);
   if(!si.candidates.length){
     if(si.state === "detected") return "";
-    return `<p class="sihint">Steam ne signale aucune installation du serveur dédié (app 380870). Tu peux choisir un dossier SteamCMD ou toute installation complète avec « Choisir un dossier… ».</p>`;
+    return `<p class="sihint">Steam n'a trouvé aucun Project Zomboid Dedicated Server sur ce PC. Tu peux installer le serveur ci-dessus, ou choisir un dossier existant dans « Détails ».</p>`;
   }
   const rows = si.candidates.map((c, i) => {
     const linked = !!si.path && siNorm(si.path) === siNorm(c.path);
     const mine = siBusy === "set:" + i;
-    const label = linked ? "Associée ✓" : mine ? `<span class="sispin" aria-hidden="true"></span>Association…` : "Associer";
+    const label = linked ? "Choisi ✓" : mine ? `<span class="sispin" aria-hidden="true"></span>Choix…` : "Utiliser celui-ci";
     const miss = !c.valid
       ? (c.missing.length
-          ? `<ul class="simiss" aria-label="Éléments manquants dans cette installation">${c.missing.map(m => `<li>${esc(m)}</li>`).join("")}</ul>`
-          : `<span class="sihint">Fichiers du serveur dédié incomplets.</span>`)
+          ? `<ul class="simiss" aria-label="Éléments manquants dans ce dossier">${c.missing.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`
+          : `<span class="sihint">Fichiers du serveur incomplets.</span>`)
       : "";
-    const aria = linked ? `Installation déjà associée au profil ${siProfile}` : `Associer l'installation ${c.path} au profil ${siProfile}`;
+    const aria = linked ? `Dossier déjà choisi pour le profil ${siProfile}` : `Utiliser le dossier ${c.path} pour le profil ${siProfile}`;
     return `<div class="cand">
       <div class="ct"><code title="${esc(c.path)}">${esc(c.path)}</code>${miss}</div>
-      <span class="pill ${c.valid ? "ok" : "warn"}">${c.valid ? "Complète" : "Incomplète"}</span>
+      <span class="pill ${c.valid ? "ok" : "warn"}">${c.valid ? "Complet" : "Incomplet"}</span>
       <button class="btn small" type="button" data-si-link="${i}" ${linked || busy ? "disabled" : ""} aria-label="${esc(aria)}">${label}</button>
     </div>`;
   }).join("");
-  return `<div class="sicand"><div class="sigroup">Installations trouvées par Steam</div>${rows}</div>`;
+  return `<div class="sicand"><div class="sigroup">Serveurs trouvés par Steam</div>${rows}</div>`;
 }
 
 function siCaptureFocusBeforeRender(panel){
@@ -2143,7 +2441,7 @@ function siRestoreFocus(){
   let el = null;
   if(siFocus?.id){ const q = panel.querySelector("#" + CSS.escape(siFocus.id)); if(q && !q.disabled) el = q; }
   if(!el && siFocus?.link != null){ const q = panel.querySelector(`[data-si-link="${CSS.escape(String(siFocus.link))}"]`); if(q && !q.disabled) el = q; }
-  if(!el) el = ["siLaunch","siChoose","siRefresh"].map(id => panel.querySelector("#" + id)).find(x => x && !x.disabled) || null;
+  if(!el) el = ["siMain","siChoose","siRefresh"].map(id => panel.querySelector("#" + id)).find(x => x && !x.disabled && !x.hidden) || null;
   if(el){ el.focus({preventScroll:true}); siRestorePending = false; }
   else if(document.activeElement !== panel){ panel.focus({preventScroll:true}); }
 }
@@ -2153,19 +2451,15 @@ function renderServerInstall(){
   if(!active){ panel.hidden = true; siRestorePending = false; return; }
   const hadFocus = siCaptureFocusBeforeRender(panel);
   panel.hidden = false;
-  panel.classList.toggle("ok", si?.state === "detected");
-  panel.classList.toggle("warn", si?.state === "invalid");
   panel.setAttribute("aria-busy", String(!!(siLoading || siBusy)));
-  $("#siSub").innerHTML = `Profil « <b>${esc(siProfile)}</b> »`;
-  const pill = $("#siPill");
-  if(siLoading){ pill.className = "pill info"; pill.innerHTML = `<span class="sispin" aria-hidden="true"></span>Vérification…`; }
-  else if(!si){ pill.className = "pill"; pill.textContent = "État inconnu"; }
-  else { pill.className = "pill " + (SI_PILL[si.state] || ""); pill.textContent = SI_LABEL[si.state] || si.state; }
-  const refreshBtn = $("#siRefresh");
-  refreshBtn.disabled = !!(siLoading || siBusy);
-  refreshBtn.innerHTML = siBusy === "refresh" ? `<span class="sispin" aria-hidden="true"></span>Vérification…` : "↻ Revérifier";
-  $("#siBody").innerHTML = siStateHtml() + siActionsHtml() + siCandidatesHtml();
+  $("#siBody").innerHTML = siDetailsHtml() + siCandidatesHtml();
+  // SteamCMD : au premier plan quand le serveur n'est pas (bien) installé, sinon rangé dans « Détails » pour les mises à jour
+  const front = !!scRun || (!!si && si.state !== "detected" && si.candidates.filter(c => c.valid).length !== 1);
+  const box = $("#scBox"), slot = front ? $("#siScSlotCtx") : $("#siScSlotDet");
+  if(box.parentNode !== slot) slot.appendChild(box);
+  box.classList.toggle("front", front);
   if(hadFocus) siRestorePending = true;
+  siRenderCard();
   siRestoreFocus();
   scRender();
 }
@@ -2180,17 +2474,17 @@ async function siSetPath(path, index){
     const r = await invoke("server_install_set", {profile, path: target});
     if(seq !== siSeq || !siMatches(profile)) return;
     si = siNormalize(r, profile); siBusy = null;
-    if(si.state === "detected") setSiStatus(`Installation associée pour « ${profile} » : état détecté.`, "ok");
+    if(si.state === "detected") setSiStatus(`Dossier choisi pour « ${profile} » : le serveur est prêt.`, "ok");
     else if(si.state === "invalid"){
       const n = si.missing.length;
-      setSiStatus(`Installation associée pour « ${profile} », mais il manque ${n ? n + " élément" + (n > 1 ? "s" : "") : "des éléments"} pour lancer le serveur.`, "info");
+      setSiStatus(`Dossier choisi pour « ${profile} », mais il manque ${n ? n + " élément" + (n > 1 ? "s" : "") : "des éléments"} pour démarrer le serveur.`, "info");
     }
-    else setSiStatus(`Association enregistrée pour « ${profile} ».`, "info");
+    else setSiStatus(`Dossier choisi pour « ${profile} ».`, "info");
     renderServerInstall();
   }catch(err){
     if(seq !== siSeq || !siMatches(profile)) return;
     siBusy = null;
-    setSiError("Impossible d'associer cette installation : " + siErrText(err));
+    setSiError("Impossible d'utiliser ce dossier : " + siErrText(err));
     renderServerInstall();
   }
 }
@@ -2202,12 +2496,12 @@ async function siClear(){
     const r = await invoke("server_install_set", {profile, path: null});
     if(seq !== siSeq || !siMatches(profile)) return;
     si = siNormalize(r, profile); siBusy = null;
-    setSiStatus(`Association retirée pour « ${profile} ».`, "ok");
+    setSiStatus(`Dossier oublié pour « ${profile} ».`, "ok");
     renderServerInstall();
   }catch(err){
     if(seq !== siSeq || !siMatches(profile)) return;
     siBusy = null;
-    setSiError("Impossible de retirer l'association : " + siErrText(err));
+    setSiError("Impossible d'oublier ce dossier : " + siErrText(err));
     renderServerInstall();
   }
 }
@@ -2220,13 +2514,13 @@ async function siChoose(){
     if(seq !== siSeq || !siMatches(profile)) return;
     siBusy = null;
     if(r == null){
-      setSiStatus("Choix de dossier annulé : l'association n'a pas changé.", "info");
+      setSiStatus("Choix de dossier annulé : rien n'a changé.", "info");
       renderServerInstall(); return;
     }
     si = siNormalize(r, profile);
-    if(si.state === "detected") setSiStatus(`Dossier associé pour « ${profile} » : installation détectée.`, "ok");
-    else if(si.state === "invalid") setSiStatus(`Dossier associé pour « ${profile} », mais l'installation est incomplète : il manque ${si.missing.join(", ") || "des fichiers du serveur"}.`, "info");
-    else setSiStatus(`Dossier associé pour « ${profile} ».`, "info");
+    if(si.state === "detected") setSiStatus(`Dossier choisi pour « ${profile} » : le serveur est prêt.`, "ok");
+    else if(si.state === "invalid") setSiStatus(`Dossier choisi pour « ${profile} », mais l'installation est incomplète : il manque ${si.missing.join(", ") || "des fichiers du serveur"}.`, "info");
+    else setSiStatus(`Dossier choisi pour « ${profile} ».`, "info");
     renderServerInstall();
   }catch(err){
     if(seq !== siSeq || !siMatches(profile)) return;
@@ -2243,7 +2537,7 @@ async function siRefresh(){
     const r = await invoke("server_install_state", {profile});
     if(seq !== siSeq || !siMatches(profile)) return;
     si = siNormalize(r, profile); siBusy = null;
-    setSiStatus(`Installation vérifiée : ${SI_LABEL[si.state] || si.state}.`, si.state === "detected" ? "ok" : "info");
+    setSiStatus(`Fichiers du serveur vérifiés : ${(SI_LABEL[si.state] || si.state).toLowerCase()}.`, si.state === "detected" ? "ok" : "info");
     renderServerInstall();
   }catch(err){
     if(seq !== siSeq || !siMatches(profile)) return;
@@ -2252,29 +2546,62 @@ async function siRefresh(){
     renderServerInstall();
   }
 }
-async function siLaunch(){
+// action du bouton principal (ou du bouton secondaire) de la carte d'état
+function siAct(act){
+  if(act === "start") siLaunch("real");
+  else if(act === "test") siLaunch("trial");
+  else if(act === "install" || act === "fix") scPrimary();
+  else if(act === "adopt"){
+    const i = si ? si.candidates.findIndex(c => c.valid) : -1;
+    if(i >= 0) siSetPath(si.candidates[i].path, i);
+  }
+  else if(act === "choose") siChoose();
+  else if(act === "refresh") siRefresh();
+  else if(act === "log") siShowLog();
+}
+// « Installer » : un dossier d'abord (le sélecteur s'ouvre s'il n'y en a pas), puis l'installation elle-même
+function scPrimary(){
+  if(!siIdle() || scRun) return;
+  if(!scTarget && !sc?.path && si?.state === "invalid" && si.path) scTarget = si.path;
+  if(!(scTarget || sc?.path)){ scChoose(); return; }
+  scStart(false);
+}
+// runMode : "real" = ma vraie partie (confirmation tant qu'aucun monde n'existe) ; "trial" = test sur un monde vide
+async function siLaunch(runMode){
   if(!siIdle()) return;
   if(!si || si.state !== "detected"){
     setSiError(si?.state === "invalid"
-      ? `Lancement impossible : l'installation associée est incomplète.${si.missing.length ? " Il manque : " + si.missing.join(", ") + "." : ""}`
-      : "Lancement impossible : aucune installation du serveur dédié n'est associée à ce profil. Choisis d'abord un dossier.");
+      ? `Impossible de démarrer : l'installation du serveur est incomplète.${si.missing.length ? " Il manque : " + si.missing.join(", ") + "." : ""}`
+      : "Impossible de démarrer : aucun serveur n'est installé pour ce profil. Installe-le ou choisis son dossier.");
     renderServerInstall(); return;
   }
   const profile = siProfile, seq = siSeq;
+  const trial = runMode === "trial";
+  const stale = () => seq !== siSeq || !siMatches(profile) || !siIdle() || srActive(sr);
+  if(!trial){
+    await srRefreshDefaults(profile);
+    if(stale()) return;
+    if(dirty() && !await dialog("Modifications non enregistrées", `<p>Tu as des modifications de mods qui ne sont pas enregistrées : le serveur démarrera <b>sans elles</b>.</p>`, [["Annuler", null], ["Démarrer sans ces changements", true, true]])) return;
+    if(stale()) return;
+    // aucun monde détecté (ou détection impossible) : on prévient avant que le serveur écrive dans Zomboid
+    if(srDefaults?.worldExists !== true && !await dialog(`Démarrer ta partie « ${esc(profile)} » ?`,
+        `<p>Le serveur va utiliser tes mods et ta partie : il peut créer ou mettre à jour des fichiers dans ton dossier <code>Zomboid</code> (réglages, monde).</p><p class="muted">Aucun monde existant n'a été trouvé pour « ${esc(profile)} » : le serveur en créera un. Il n'y a pas de sauvegarde automatique.</p>`,
+        [["Annuler", null], ["Démarrer mon serveur", true, true]])) return;
+    if(stale()) return;
+  }
   const memory = Number(srForm.memory ?? srDefaults?.memory?.default ?? 4096);
-  const trial = srForm.mode === "trial";
-  siBusy = "launch"; clearSiMsg(); renderServerInstall();
+  siBusy = trial ? "test" : "launch"; clearSiMsg(); renderServerInstall();
   try{
-    const run = await invoke("server_run_start", {profile, memoryMb: memory, mode: srForm.mode, dataDir: trial ? (srForm.dir.trim() || null) : null});
+    const run = await invoke("server_run_start", {profile, memoryMb: memory, mode: trial ? "trial" : "real", dataDir: trial ? (srForm.dir.trim() || null) : null});
     setServerRun(run);
     if(seq !== siSeq || !siMatches(profile)) return;
     siBusy = null;
-    setSiStatus(trial ? `Essai lancé pour « ${profile} » : le serveur démarre, les journaux s'affichent ci-dessous.` : `Serveur lancé pour « ${profile} » : les journaux s'affichent ci-dessous.`, "ok");
     renderServerRun(); renderServerInstall();
+    $("#siTitle").focus({preventScroll:true});
   }catch(err){
     if(seq !== siSeq || !siMatches(profile)) return;
     siBusy = null;
-    setSiError("Impossible de lancer le serveur dédié : " + siErrText(err));
+    setSiError("Impossible de démarrer le serveur : " + siErrText(err));
     renderServerInstall();
   }
 }
@@ -2288,15 +2615,22 @@ $("#siPanel").addEventListener("input", e => {
   if(e.target.id === "srMem"){ const n = Number.parseInt(e.target.value, 10); srForm.memory = Number.isFinite(n) ? n : null; }
   else if(e.target.id === "srDir") srForm.dir = e.target.value;
 });
-$("#siPanel").addEventListener("change", e => {
-  if(e.target.id === "srMode"){ srForm.mode = e.target.value === "real" ? "real" : "trial"; renderServerInstall(); }
-});
 $("#siPanel").addEventListener("click", e => {
   const b = e.target.closest("button"); if(!b || b.disabled) return;
-  if(b.id === "siRefresh") siRefresh();
-  else if(b.id === "siLaunch") siLaunch();
+  if(b.id === "siMain" || b.id === "siAlt") siAct(b.dataset.act);
+  else if(b.id === "siRefresh") siRefresh();
+  else if(b.id === "siTest") siLaunch("trial");
   else if(b.id === "siChoose") siChoose();
   else if(b.id === "siClear") siClear();
+  else if(b.id === "siModsGo") siGoMods();
+  else if(b.id === "siDelayLog") siShowLog();
+  else if(b.id === "srPwShow") srToggleSecret($("#srPw"), b);
+  else if(b.id === "srPwGen"){ const i = $("#srPw"); i.value = srGenPassword(); i.type = "text"; $("#srPwShow").setAttribute("aria-pressed", "true"); $("#srPwShow").textContent = "Masquer"; i.focus(); }
+  else if(b.id === "srTrialShow") srToggleSecret($("#srTrialPw"), b);
+  else if(b.id === "srTrialCopy") srCopyText($("#srTrialPw").value, "Mot de passe du test copié");
+  else if(b.id === "srCopyLog") srCopyText([...$("#srLog").children].map(r => r.textContent).join("\n"), "Journal copié");
+  else if(b.dataset.srFilter) srSetFilter(b.dataset.srFilter);
+  else if(b.dataset.siCopy != null) srCopyText(b.dataset.siCopy, "Adresse copiée");
   else if(b.dataset.siLink != null){
     const i = Number(b.dataset.siLink);
     const c = si && si.candidates && Number.isInteger(i) ? si.candidates[i] : null;
@@ -2372,7 +2706,7 @@ function scRender(){
     </div>
     <div class="siacts">
       <button class="btn" id="scPick" type="button" ${busy ? "disabled" : ""} title="Choisir un dossier vide ou une installation existante du serveur dédié">Choisir le dossier…</button>
-      <button class="btn primary" id="scGo" type="button" ${busy || !target ? "disabled" : ""} title="Installer ou mettre à jour le serveur dédié (app 380870) dans ce dossier">${running && !scRun.validate ? `<span class="sispin" aria-hidden="true"></span>En cours…` : goLabel}</button>
+      <button class="btn" id="scGo" type="button" ${busy || !target ? "disabled" : ""} title="Installer ou mettre à jour le serveur dédié (app 380870) dans ce dossier">${running && !scRun.validate ? `<span class="sispin" aria-hidden="true"></span>En cours…` : goLabel}</button>
       <button class="btn" id="scValidate" type="button" ${busy || !target ? "disabled" : ""} aria-describedby="scValidateNote" title="Vérifier tous les fichiers du serveur">${running && scRun.validate ? `<span class="sispin" aria-hidden="true"></span>Validation…` : "Valider les fichiers"}</button>
     </div>
     <p class="sihint" id="scValidateNote">${esc(SC_VALIDATE_NOTE)}</p>`;

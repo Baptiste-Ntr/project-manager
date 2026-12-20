@@ -57,3 +57,83 @@ test("le rendu de la section n'insère que du texte échappé (chemin, branche, 
     assert.ok(new RegExp(`esc\\(${value.replace(".", "\\.")}\\)`).test(render), `esc(${value}) attendu dans scRender`);
   }
 });
+
+// ---------------------------------------------------------------- page « Mon serveur » (issue #28)
+const srConsts = "const SR_USUAL_SEC = 80, SR_LATE_SEC = 150;\n";
+const buildSr = (names, expr) => new Function(`${srConsts}${names.map(extract).join("\n")}\nreturn ${expr};`)();
+const srProgress = buildSr(["srProgress"], "srProgress");
+const srClock = buildSr(["srClock"], "srClock");
+const srSince = buildSr(["srSince"], "srSince");
+const srLineLevel = buildSr(["srLineLevel"], "srLineLevel");
+const srSummaryText = buildSr(["srSummaryText"], "srSummaryText");
+const siCardModel = buildSr(["srSince", "siCardModel"], "siCardModel");
+
+test("démarrage : la barre est plafonnée à 95 % et le délai dépassé n'arrive qu'au-delà du seuil", () => {
+  assert.equal(srProgress(0).pct, 0);
+  assert.equal(srProgress(40).pct, 50);
+  assert.equal(srProgress(80).pct, 95);
+  assert.equal(srProgress(5000).pct, 95);
+  assert.equal(srProgress(80).late, false);
+  assert.equal(srProgress(151).late, true);
+  for (const bad of [NaN, -3, undefined, "x"]) assert.deepEqual(srProgress(bad), {pct: 0, late: false});
+});
+
+test("durées du démarrage : m:ss et « depuis … »", () => {
+  assert.equal(srClock(52), "0:52");
+  assert.equal(srClock(125), "2:05");
+  assert.equal(srClock(-4), "0:00");
+  assert.equal(srSince(20), "moins d'une minute");
+  assert.equal(srSince(12 * 60 + 30), "12 min");
+  assert.equal(srSince(3600 + 5 * 60), "1 h 05");
+});
+
+test("niveau et résumé du journal (lecture seule : aucune insertion de HTML)", () => {
+  assert.equal(srLineLevel("WARN : Mod > mod introuvable", "out"), "warn");
+  assert.equal(srLineLevel("ERROR: General > boom", "out"), "err");
+  assert.equal(srLineLevel("anything", "err"), "err");
+  assert.equal(srLineLevel("LOG  : General > WARN dans le texte", "out"), "");
+  assert.equal(srSummaryText({lines: 0, warn: 0, err: 0, recent: []}), "Aucun message pour l'instant.");
+  assert.equal(srSummaryText({lines: 9, warn: 2, err: 1, recent: ["ERROR: boom"]}), "2 avertissements · 1 erreur · dernier message important : ERROR: boom");
+  assert.match(srSummaryText({lines: 1, warn: 1, err: 0, recent: ["W".repeat(500)]}), /…$/);
+});
+
+const base = {loading: false, hasState: true, installState: "detected", installing: "", run: null, profile: "servertest", nMods: 18, validCandidates: 0};
+const run = o => ({active: true, state: "starting", awaiting: false, mine: true, profile: "servertest", mode: "real", early: false, code: null, elapsed: 30, ...o});
+
+test("carte d'état : un seul bouton principal par état, jamais un faux « En marche »", () => {
+  const cases = [
+    [{loading: true, hasState: false}, "loading", null],
+    [{hasState: false}, "unknown", "refresh"],
+    [{installState: "notInstalled"}, "missing", "install"],
+    [{installState: "invalid"}, "incomplete", "fix"],
+    [{installState: "notInstalled", validCandidates: 1}, "adopt", "adopt"],
+    [{}, "ready", "start"],
+    [{installing: "install"}, "installing", null],
+    [{run: run({})}, "starting", null],
+    [{run: run({awaiting: true})}, "password", null],
+    [{run: run({state: "running", elapsed: 900})}, "running", null],
+    [{run: run({active: false, state: "stopped", code: 0})}, "stopped", "start"],
+    [{run: run({active: false, state: "failed", early: true})}, "failed", "start"],
+    [{run: run({active: false, state: "failed", mode: "trial"})}, "failed", "test"],
+    [{run: run({mine: false, profile: "autre"})}, "other", null],
+  ];
+  for (const [over, kind, act] of cases) {
+    const m = siCardModel({...base, ...over});
+    assert.equal(m.kind, kind, JSON.stringify(over));
+    assert.equal(m.main ? m.main.act : null, act, kind);
+  }
+  assert.equal(siCardModel({...base, run: run({})}).verb, "Démarrage…", "tant que le serveur n'a pas annoncé qu'il est prêt");
+  assert.equal(siCardModel({...base, run: run({active: false, state: "failed", early: true})}).verb, "Le serveur n'a pas démarré");
+  assert.equal(siCardModel({...base, run: run({active: false, state: "failed", early: false})}).verb, "Le serveur s'est arrêté");
+  assert.ok(!/bientôt|Arrêter/.test(JSON.stringify(["starting", "running"].map(s => siCardModel({...base, run: run({state: s})})))), "pas de bouton Arrêter avant #12");
+});
+
+test("page Mon serveur : le journal reste en textContent, le filtre passe par une classe, le démarrage réel est le défaut", () => {
+  assert.ok(!/#srLog"\)\.(innerHTML|outerHTML|insertAdjacentHTML)/.test(html));
+  assert.match(extract("srSetFilter"), /classList\.toggle\("only-err"/);
+  assert.ok(/mode: trial \? "trial" : "real"/.test(extract("siLaunch")), "le bouton principal lance la vraie partie");
+  assert.ok(/srDefaults\?\.worldExists !== true/.test(extract("siLaunch")), "confirmation tant qu'aucun monde n'est détecté");
+  const bar = html.slice(html.indexOf('id="siBar"'), html.indexOf('id="siBar"') + 200);
+  assert.ok(!/aria-valuenow/.test(bar), "pas d'aria-valuenow sur la barre de durée estimée");
+  assert.ok(!/\bdata-act="(stop|arreter)/.test(html), "pas de bouton Arrêter avant #12");
+});
